@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMasterLootLater"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMasterLootMember1_1"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "screenshot",
+      "value": "open_in_loot"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow2"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "open_selected"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "chat_contains",
+      "value": "wird bis zum Auswürfeln von {character} verwahrt."
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "parked"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRollHeading",
+      "value": "BEUTE (0)  |  1 OFFEN"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemRow2",
+      "value": "|Hitem:"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemRow1",
+      "value": "OFFENE ITEMS (1)"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemRow2Status",
+      "value": "bei {character}"
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerItemRow2"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerStart",
+      "value": "WÜRFELN"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRollDetail",
+      "value": "Offen: {character} hat es."
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

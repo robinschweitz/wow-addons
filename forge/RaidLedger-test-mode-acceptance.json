@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger test" },
+    { "type": "click", "value": "RaidLedgerItemRow1" },
+    { "type": "click", "value": "RaidLedgerStart" },
+    { "type": "wait", "value": 1 },
+    { "type": "click", "value": "RaidLedgerTestRolls" },
+    { "type": "wait", "value": 3 },
+    { "type": "screenshot", "value": "test_mode_rolls" },
+    { "type": "wait", "value": 35 },
+    { "type": "screenshot", "value": "test_mode_winner" }
+  ],
+  "checks": [
+    { "type": "chat_contains", "value": "Testmodus an: nichts wird geteilt oder exportiert", "covers": ["FR-RL-041"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerTestMode", "value": "TESTMODUS", "covers": ["FR-RL-041"] },
+    { "type": "frame_visible", "value": "RaidLedgerTestRolls", "covers": ["FR-RL-041"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerRollDetail", "value": "Testcharlie hat gewonnen (104).", "covers": ["FR-RL-041"] },
+    { "type": "no_lua_errors", "value": true }
+  ]
+}

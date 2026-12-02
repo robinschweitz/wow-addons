@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "addon": "RaidWishlist",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/wish"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistImportOpen"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidWishlistImportText",
+        "WL2;{character};1792130003;0\n40347;ms;0;1;Chat test"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistImportButton"
+    },
+    {
+      "type": "slash",
+      "value": "/wish auto off"
+    },
+    {
+      "type": "slash",
+      "value": "/wish remind on"
+    },
+    {
+      "type": "slash",
+      "value": "/wish remind all"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistSettingsOpen"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidWishlistReminderKeywords",
+        " "
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistReminderSave"
+    },
+    {
+      "type": "peer_say",
+      "value": [
+        "here it is",
+        40347
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "screenshot",
+      "value": "chat_prompt"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistSkip"
+    },
+    {
+      "type": "peer_say",
+      "value": [
+        "here it is",
+        40347
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "screenshot",
+      "value": "chat_prompt_repeat"
+    }
+  ],
+  "checks": [
+    {
+      "type": "event_fired",
+      "value": "CHAT_MSG_PARTY"
+    },
+    {
+      "type": "chat_contains",
+      "value": "item:40347"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.items.1.itemID",
+      "value": 40347
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.reminderOn",
+      "value": true
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.reminderAll",
+      "value": true
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidWishlistPrompt"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

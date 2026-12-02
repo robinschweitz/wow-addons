@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": ["master_loot", "boss_loot"],
+  "steps": [
+    {"type": "slash", "value": "/ledger newraid confirm"},
+    {"type": "slash", "value": "/ledger timer 3"},
+    {"type": "slash", "value": "/ledger byboss on"},
+    {"type": "boss_kill", "value": "blood_prince_council"},
+    {"type": "slash", "value": "/ledger start"},
+    {"type": "roll", "value": [1, 100]},
+    {"type": "wait_until", "value": ["chat", "gewonnen von", 10]},
+    {"type": "click", "value": "RaidLedgerAward"},
+    {"type": "screenshot", "value": "boss_council_loot"},
+    {"type": "boss_target", "value": "gunship_battle"},
+    {"type": "chest_open", "value": "gunship_armory"},
+    {"type": "slash", "value": "/ledger start"},
+    {"type": "roll", "value": [1, 100]},
+    {"type": "wait_until", "value": ["chat", "gewonnen von", 10]},
+    {"type": "click", "value": "RaidLedgerAward"},
+    {"type": "click", "value": "RaidLedgerTabawards"},
+    {"type": "screenshot", "value": "boss_awards_by_boss"}
+  ],
+  "checks": [
+    {"type": "player_in_world", "value": true},
+    {"type": "global_equals", "path": "RaidLedgerDB.groupByBoss", "value": true},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.2.npc", "value": 37970},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.2.recipient", "value": "{character}"},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.boss", "value": 36948},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.recipient", "value": "{character}"},
+    {"type": "no_lua_errors", "value": true}
+  ]
+}

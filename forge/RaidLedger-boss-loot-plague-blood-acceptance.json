@@ -1,0 +1,155 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger byboss on"
+    },
+    {
+      "type": "boss_kill",
+      "value": "rotface"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "boss_kill",
+      "value": "professor_putricide"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "boss_kill",
+      "value": "blood_queen_lanathel"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "screenshot",
+      "value": "boss_plague_blood_awards"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.groupByBoss",
+      "value": true
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.3.npc",
+      "value": 36627,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.3.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.npc",
+      "value": 36678,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.npc",
+      "value": 37955,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger rule del 20513"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger rule del 6948"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger rule off"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger rule announce on"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger settings"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerRuleItem",
+        "6948"
+      ]
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerRuleName",
+        "Heiler"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRuleAdd"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesToggle"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesAnnounce"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "item_rules_window"
+    }
+  ],
+  "checks": [
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerRulesWindow",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRule1Text",
+      "value": "-> Heiler",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerRule1Remove",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRulesToggle",
+      "value": "REGELN: AN",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRulesAnnounce",
+      "value": "ANSAGEN: AUS",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.rules.enabled",
+      "value": true,
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.rules.quiet",
+      "value": true,
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "boss_target",
+      "value": "deathbringer_saurfang"
+    },
+    {
+      "type": "chest_open",
+      "value": "deathbringers_cache"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "boss_target",
+      "value": "valithria_dreamwalker"
+    },
+    {
+      "type": "chest_open",
+      "value": "dreamwalker_cache"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "boss_kill",
+      "value": "sindragosa"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "screenshot",
+      "value": "boss_chests_awards"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.3.boss",
+      "value": 37813,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.3.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.boss",
+      "value": 36789,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.npc",
+      "value": 36853,
+      "covers": [
+        "FR-RL-040"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

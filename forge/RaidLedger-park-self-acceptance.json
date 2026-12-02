@@ -1,0 +1,134 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAwardPark"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow2"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerRecipient",
+        "{character}"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "chat_contains",
+      "value": "gewonnen von {character} ("
+    },
+    {
+      "type": "chat_contains",
+      "value": "wird bis zum Auswürfeln von {character} verwahrt."
+    },
+    {
+      "type": "chat_contains",
+      "value": "geht an {character}."
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "manual"
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerHistory1Recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}
