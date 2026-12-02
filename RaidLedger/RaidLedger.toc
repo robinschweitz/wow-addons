@@ -6,6 +6,7 @@
 ## SavedVariables: RaidLedgerDB
 Locales.lua
 RaidLedger.lua
+Modules.lua
 Bosses.lua
 UI.lua
 LootTab.lua

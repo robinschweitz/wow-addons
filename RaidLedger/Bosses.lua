@@ -157,10 +157,11 @@ function bosses.report(raid)
     end
 end
 
-ns.commands.bosses = function()
+local commands, help = {}, {}   -- registered at the end (FR-RL-060)
+commands.bosses = function()
     bosses.report(ns.core.shownRaid())
 end
-table.insert(ns.help, L["/ledger bosses - the shown raid's loot per boss"])
+table.insert(help, L["/ledger bosses - the shown raid's loot per boss"])
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
@@ -186,3 +187,5 @@ events:SetScript("OnEvent", function(_, event)
         bosses.scan()
     end
 end)
+
+RaidLedger:RegisterModule("Bosses", { commands = commands, help = help })   -- FR-RL-060

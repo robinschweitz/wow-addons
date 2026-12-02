@@ -111,9 +111,9 @@ local function onTradeComplete()
     if logged > 0 then ui.refresh() end
 end
 
--- ns.applyTrade takes a mate's trade: "X;session;receiver;itemID;at" from
+-- applyTrade takes a mate's trade: "X;session;receiver;itemID;at" from
 -- `sender`, who is the giver. Only for the current raid; malformed lines drop.
-function ns.applyTrade(f, sender)
+local function applyTrade(f, sender)
     local session = db().session
     if not session or f[2] ~= session or table.getn(f) ~= 5 then return end
     local receiver = f[3] or ""
@@ -204,3 +204,5 @@ local tab = ns.addTab("trades", function() return string.format(L["TRADES (%d)"]
     refresh, "RaidLedgerTabButtonTrades")
 ns.tip(tab.button, L["Who traded which raid loot to whom: yours and your raid mates' trades (it changes no award)"])
 ns.scrollable(list, function() return tradeOffset end, function(v) tradeOffset = v end, draw)
+
+RaidLedger:RegisterModule("Trades", { messages = { X = applyTrade } })   -- FR-RL-032, FR-RL-060
