@@ -166,7 +166,8 @@ local function parseWishlist(text)
     end
     if table.getn(lines) == 0 then return nil, L["Paste the wishlist export from the website first."] end
     local header = split(lines[1])
-    if header[1] ~= "WL2" or not header[2] or header[2] == "" or not tonumber(header[4]) then
+    -- MSG-RW-7: the header's character, export time and points must be there (SC-019).
+    if header[1] ~= "WL2" or not header[2] or header[2] == "" or not tonumber(header[3]) or not tonumber(header[4]) then
         return nil, L["That is not a wishlist export (it must start with WL2;). Export it again from the website."]
     end
     local items, bad = {}, {}
@@ -352,8 +353,26 @@ end
 -- applyOpenItems stores a ledger's list of loot still waiting in its roll list:
 -- "itemID:status:source:winner,...", status o/r/w, source c (corpse) or
 -- a<award id> (an open award being rolled later).
+-- A name from a ledger (origin, recipient, winner): a character name, never an escape code
+-- (Addon Forge SC-019: received text is checked and bounded before it is shown or kept).
+function ns.receivedName(value, optional)
+    if value == nil or value == "" then return optional end
+    return string.len(value) <= 48 and not string.find(value, "[|;%c]")
+end
+
+-- A positive whole number, as item IDs and roll lengths are.
+function ns.positiveWhole(value, max)
+    local n = tonumber(value)
+    return n and n >= 1 and n == math.floor(n) and (not max or n <= max) and n or nil
+end
+
 local function applyOpenItems(f)
-    if f[3] == "" then return false end
+    if f[3] == "" or not ns.receivedName(f[3]) then return false end
+    -- A malformed list is dropped whole (MSG-RW-3), never kept with its bad entries left out.
+    for item in string.gmatch(f[4] or "", "[^,]+") do
+        local itemID, _, _, winner = string.match(item, "^(%d+):(%a):(%w+):(.*)$")
+        if not itemID or not ns.receivedName(winner, true) then return false end
+    end
     if not followSession(f[2]) then manualSync.offerOlderRaid(f[2] or "", f[3]) return false end
     local list = {}
     for item in string.gmatch(f[4] or "", "[^,]+") do
@@ -370,6 +389,9 @@ end
 local function applyAward(f, sender)
     local id, rev = tonumber(f[4]), tonumber(f[5])
     if not id or not rev or f[3] == "" or table.getn(f) < 19 then return false end
+    -- A malformed award is dropped, never repaired (MSG-RW-2): time and item numbers, names names.
+    if not tonumber(f[6]) or not ns.positiveWhole(f[7]) then return false end
+    if not ns.receivedName(f[3]) or not ns.receivedName(f[9]) or not ns.receivedName(f[16], true) then return false end
     local db = ensureDatabase()
     local raid
     if f[20] == "1" or f[20] == "2" then
@@ -1618,6 +1640,9 @@ end)
 local function onRollStart(f)
     local itemID, seconds, round = tonumber(f[5]), tonumber(f[6]), tonumber(f[7]) or 1
     if not itemID or not seconds or f[4] == "" then return end
+    -- A malformed roll start is dropped before it touches anything (MSG-RW-1).
+    if not ns.positiveWhole(f[5]) or not ns.positiveWhole(f[6], 600) or not ns.positiveWhole(round, 20) then return end
+    if not ns.receivedName(f[3]) or string.len(f[4]) > 64 or string.find(f[4], "[|;%c]") then return end
     -- The first roll of a new raid can be its first message: switch to that
     -- raid before asking what was received (last raid's awards do not count).
     -- A ledger that still holds an older raid prompts too, but keeps this
@@ -1776,10 +1801,11 @@ local function onAddonMessage(prefix, message, channel, sender)
     elseif f[1] == "R" then
         manualSync.offerReopened(f)
     elseif f[1] == "WQ" then
-        shareAt = shareAt or (GetTime() + answerDelay())
+        -- A request names its sender; a malformed one gets no answer (MSG-RW-5).
+        if lower(f[2] or "") == lower(sender) then shareAt = shareAt or (GetTime() + answerDelay()) end
     elseif f[1] == "HQ" then
-        -- A ledger asks who runs which addon (its SETTINGS panel lists them).
-        helloAt = helloAt or (GetTime() + answerDelay())
+        -- A ledger asks who runs which addon (its SETTINGS panel lists them); MSG-RW-6.
+        if lower(f[2] or "") == lower(sender) then helloAt = helloAt or (GetTime() + answerDelay()) end
     end
 end
 

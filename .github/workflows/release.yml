@@ -1,0 +1,23 @@
+name: Release
+# A tag <Addon>-<version> (made by `forge release` after every live plan passed, then pushed by a
+# human) becomes a GitHub Release with the addon's zip. Players download released versions only;
+# main is the development state.
+on:
+  push:
+    tags: ['*-*']
+permissions:
+  contents: read
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
+        with:
+          python-version: '3.13'
+      - run: python .github/scripts/zip_addon.py "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" "$GITHUB_REF_NAME.zip" --title "$GITHUB_REF_NAME" --notes-from-tag
+        env:
+          GH_TOKEN: ${{ github.token }}

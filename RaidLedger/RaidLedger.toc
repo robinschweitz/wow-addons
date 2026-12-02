@@ -2,15 +2,19 @@
 ## Title: RaidLedger
 ## Notes: Raid setup (invites, groups, attendance), loot rolls, awards and website exports for WoW 3.3.5a
 ## Author: Addon Forge
-## Version: 2.10.1
+## Version: 2.11.0
 ## SavedVariables: RaidLedgerDB
 Locales.lua
 RaidLedger.lua
+Bosses.lua
 UI.lua
 LootTab.lua
 AwardsTab.lua
 TallyTab.lua
 HistoryTab.lua
+Trades.lua
 Raid.lua
+TestMode.lua
+Rules.lua
 Access.lua
 Minimap.lua

@@ -1,0 +1,142 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "companions": [
+    "RaidWishlist"
+  ],
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMinimap"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMinimap"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "slash",
+      "value": "/ledger roll 20513"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": ["chat", "gewonnen von", 10]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "screenshot",
+      "value": "bag_roll"
+    }
+  ],
+  "checks": [
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerMinimap"
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerFrame"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.itemID",
+      "value": 20513
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.winner",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.itemID",
+      "value": 20513
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.winner",
+      "value": "{character}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "manual"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.rolls",
+      "value": 1
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.spec",
+      "value": "ms"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

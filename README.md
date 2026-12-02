@@ -12,18 +12,15 @@ Purpose-built **World of Warcraft: Wrath of the Lich King (3.3.5a)** addons for 
 | **[RaidWishlist](#-raidwishlist)** | Raid members | Imports the member's wishlist from the website, prompts (or rolls automatically) when a wished item is rolled, shows open items and who got what, and shares the wishlist with the raid lead. | `/wish` or the minimap button |
 | **[InviteMailer](#%EF%B8%8F-invitemailer)** | Officers | Sends personalized in-game letters containing individual invite codes. | `/im` |
 
-**RaidLedger replaces RaidSync**, which used to live here: it does everything RaidSync did (invites, groups, attendance, loot) and more. All three addons can be installed and enabled independently. The source, offline tests and live acceptance plans of RaidLedger and RaidWishlist are in [robinschweitz/addon-forge](https://github.com/robinschweitz/addon-forge) (`examples/`).
+**RaidLedger replaces RaidSync**, which used to live here: it does everything RaidSync did (invites, groups, attendance, loot) and more. All three addons can be installed and enabled independently. The source, offline specs and live acceptance plans of RaidLedger and RaidWishlist live here and are tested with [Addon Forge](https://github.com/robinschweitz/addon-forge) (see [Testing and development](#-testing-and-development)).
 
 ## 📦 Installation
 
-Guild members can download RaidLedger and RaidWishlist as ready-made zips on the guild website's **Addons** page (one folder per zip, unzip into `Interface/AddOns/`). Or get them here:
+> **The `main` branch is the development state**, which may hold changes that are not released yet. Players take released versions only.
 
-1. Download this repository using **Code → Download ZIP**, or clone it:
+Guild members download RaidLedger and RaidWishlist as ready-made zips on the guild website's **Addons** page (one folder per zip). InviteMailer: take its folder from this repository.
 
-   ```bash
-   git clone https://github.com/robinschweitz/wow-addons.git
-   ```
-
+1. Download the released zip from the guild website's **Addons** page, or from this repository's [Releases](https://github.com/robinschweitz/wow-addons/releases), and unzip it.
 2. Copy **the individual addon folders** into your WoW installation's `Interface/AddOns/` directory: raid leads take `RaidLedger`, raid members `RaidWishlist`, officers who mail invite codes `InviteMailer`. Do **not** copy only their `.lua` files, and don't nest an extra `wow-addons` folder around them.
 3. Check that your files look like this:
 
@@ -225,7 +222,19 @@ The addons **do not make network requests to the guild website**. Transfers happ
 
 ## 🧪 Testing and development
 
-RaidLedger and RaidWishlist are developed in [robinschweitz/addon-forge](https://github.com/robinschweitz/addon-forge): offline specs (`examples/<Addon>/tests/*.spec.lua`, run with `forge spec`) and live acceptance plans that drive a real 3.3.5a test client on a local AzerothCore realm. Change them there and copy the addon folders here. No automated InviteMailer test suite is present in this repository.
+RaidLedger and RaidWishlist are developed here and tested with [Addon Forge](https://github.com/robinschweitz/addon-forge):
+
+- **Offline specs** in `<Addon>/tests/*.spec.lua` run in Forge's headless 3.3.5a emulation, in German and English. The client and the website's zips never load them. GitHub runs them with Forge's static check on every push and pull request (`.github/workflows/forge.yml`, Forge pinned to one commit).
+- **Requirements and live acceptance plans** are in `forge/`: `<Addon>-requirements.md` lists every rule with its status and the spec that proves it; `<Addon>-*-acceptance.json` drive a real 3.3.5a test client on a local AzerothCore test realm.
+
+With Addon Forge installed, from this folder:
+
+```bash
+forge test RaidLedger                                   # static check + offline specs
+forge test RaidLedger --live --approve-fixtures         # also the live plans (test realm and client)
+```
+
+Run evidence goes to `.forge-runs/` and is never committed. No automated InviteMailer test suite is present in this repository.
 
 ## 🛠️ Troubleshooting
 
@@ -245,11 +254,15 @@ RaidLedger and RaidWishlist are developed in [robinschweitz/addon-forge](https:/
 
 ```text
 .
-├── RaidLedger/
+├── RaidLedger/             the addon (what players install)
+│   └── tests/              its offline specs (never loaded by the client)
 ├── RaidWishlist/
+│   └── tests/
 ├── InviteMailer/
 │   ├── InviteMailer.lua
 │   └── InviteMailer.toc
+├── forge/                  requirements and live acceptance plans (Addon Forge)
+├── .github/workflows/      offline checks on every push
 └── README.md
 ```
 
