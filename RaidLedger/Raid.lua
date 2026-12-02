@@ -996,10 +996,11 @@ ns.tip(attendanceButton, L["Who was in the raid, for the website's roster import
 ns.tip(rosterText, L["Ctrl+C copies the attendance; paste it into the website"])
 ns.tip(sortButton, L["Sort the raid groups: tanks, healers, then the rest"])
 
-ns.commands.setup = function() showPanel(true) end
-ns.commands.invite = function(rest) startInvites(ns.lower(rest) == "missing") end
-ns.commands.groups = sortGroups
-ns.commands.lootbutton = function(rest)
+local commands, help = {}, {}   -- registered at the end (FR-RL-060)
+commands.setup = function() showPanel(true) end
+commands.invite = function(rest) startInvites(ns.lower(rest) == "missing") end
+commands.groups = sortGroups
+commands.lootbutton = function(rest)
     rest = ns.lower(ns.trim(rest or ""))
     if rest == "show" then
         lootForced = true
@@ -1013,8 +1014,8 @@ ns.commands.lootbutton = function(rest)
     updateLootButton()
     ns.refreshOptions()
 end
-ns.commands.calendar = function() createCalendarEvent() end
-ns.commands.whisper = function(rest)
+commands.calendar = function() createCalendarEvent() end
+commands.whisper = function(rest)
     local command, word = ns.trim(rest or ""):match("^(%S*)%s*(.-)$")
     command = ns.lower(command or "")
     if command == "off" or command == "list" or command == "open" then
@@ -1030,14 +1031,16 @@ ns.commands.whisper = function(rest)
         ns.say(L["usage: /ledger whisper off|list|open  or  /ledger whisper word <word>"])
     end
 end
-ns.commands.attendance = function()
+commands.attendance = function()
     showPanel(true)
     exportAttendance()
 end
-table.insert(ns.help, L["/ledger setup - invites, groups and attendance (RAID button)"])
-table.insert(ns.help, L["/ledger invite [missing] - invite the website's list (or retry the missing)"])
-table.insert(ns.help, L["/ledger groups - sort raid groups: tanks, healers, the rest"])
-table.insert(ns.help, L["/ledger calendar - calendar raid event from the invite list, everyone on it invited"])
-table.insert(ns.help, L["/ledger attendance - export who was in the raid for the website"])
-table.insert(ns.help, L["/ledger lootbutton on|off|show - the loot method button"])
-table.insert(ns.help, L["/ledger whisper off|list|open, /ledger whisper word <word> - whisper invites"])
+table.insert(help, L["/ledger setup - invites, groups and attendance (RAID button)"])
+table.insert(help, L["/ledger invite [missing] - invite the website's list (or retry the missing)"])
+table.insert(help, L["/ledger groups - sort raid groups: tanks, healers, the rest"])
+table.insert(help, L["/ledger calendar - calendar raid event from the invite list, everyone on it invited"])
+table.insert(help, L["/ledger attendance - export who was in the raid for the website"])
+table.insert(help, L["/ledger lootbutton on|off|show - the loot method button"])
+table.insert(help, L["/ledger whisper off|list|open, /ledger whisper word <word> - whisper invites"])
+
+RaidLedger:RegisterModule("RaidSetup", { commands = commands, help = help })   -- FR-RL-060

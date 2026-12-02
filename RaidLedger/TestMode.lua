@@ -104,7 +104,8 @@ end
 
 rollsButton:SetScript("OnClick", function() testMode.addRolls() end)
 
-ns.commands.test = function(rest)
+local commands, help = {}, {}   -- registered at the end (FR-RL-060)
+commands.test = function(rest)
     rest = ns.lower(ns.trim(rest or ""))
     if rest == "off" then
         testMode.stop()
@@ -116,7 +117,7 @@ ns.commands.test = function(rest)
         ns.say(L["usage: /ledger test [on|off|rolls]"])
     end
 end
-table.insert(ns.help, L["/ledger test [on|off|rolls] - test mode: try rolls without a raid"])
+table.insert(help, L["/ledger test [on|off|rolls] - test mode: try rolls without a raid"])
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
@@ -140,3 +141,5 @@ events:SetScript("OnEvent", function(_, event)
         ns.say(L["test mode ended: you joined a group."])
     end
 end)
+
+RaidLedger:RegisterModule("TestMode", { commands = commands, help = help })   -- FR-RL-060

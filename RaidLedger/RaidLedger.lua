@@ -1251,8 +1251,8 @@ local function onAddonMessage(prefix, message, channel, sender)
         roster.applyAdjust(f, sender)
     elseif f[1] == "D" then
         roster.applyDisenchanter(f, sender)
-    elseif f[1] == "X" and ns.applyTrade then
-        ns.applyTrade(f, sender)   -- a mate's trade (Trades.lua, FR-RL-032)
+    elseif ns.moduleMessage then
+        ns.moduleMessage(f, sender)   -- kinds of the modules, e.g. a mate's trade X (Modules.lua, FR-RL-060)
     end
 end
 
@@ -2605,7 +2605,7 @@ ns.ruleHooks = {
 -- Test mode (FR-RL-041, TestMode.lua): the current raid's data is put aside
 -- while it runs and comes back unchanged; test awards count on from the real
 -- award numbers, which come back afterwards too.
-local TEST_KEYS = { "history", "nextID", "session", "startedAt", "tallyAdjust", "disenchanter" }
+local TEST_KEYS = { "history", "nextID", "session", "startedAt", "tallyAdjust", "disenchanter", "modules" }
 ns.testHooks = {
     applyRoll = function(name, value, lo, hi) roster.applyRoll(name, value, lo, hi) end,
     rolling = function() return rollingEntry() end,
@@ -2619,6 +2619,7 @@ ns.testHooks = {
             roster.testBackup = {}
             for _, key in ipairs(TEST_KEYS) do roster.testBackup[key] = db[key] end
             db.history, db.session, db.startedAt, db.tallyAdjust, db.disenchanter = {}, nil, nil, {}, nil
+            db.modules = {}   -- the modules' data too (FR-RL-060)
         elseif roster.testBackup then
             for _, key in ipairs(TEST_KEYS) do db[key] = roster.testBackup[key] end
             roster.testBackup = nil
