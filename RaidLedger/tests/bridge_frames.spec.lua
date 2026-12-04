@@ -12,12 +12,12 @@ end)
 local RULES = {
     RaidLedgerRulesButton = "RaidLedgerRulesButton", RaidLedgerRulesWindow = "RaidLedgerRulesWindow",
     RaidLedgerRulesToggle = "RaidLedgerRulesToggle", RaidLedgerRulesAnnounce = "RaidLedgerRulesAnnounce",
-    RaidLedgerRuleItem = "RaidLedgerRuleItem", RaidLedgerRuleName = "RaidLedgerRuleName",
-    RaidLedgerRuleAdd = "RaidLedgerRuleAdd", RaidLedgerRule1Text = "RaidLedgerRule1Text",
-    RaidLedgerRule1Remove = "RaidLedgerRule1Remove",
+    RaidLedgerRuleName = "RaidLedgerRuleName",
+    RaidLedgerCollectToggle = "RaidLedgerCollectToggle", RaidLedgerCollectName = "RaidLedgerCollectName",
 }
 
-test("FR-RL-038 the item-rules window registers its controls and first rule row", function()
+-- Since 2026-12-02 the window holds the shard rule and the collector (FR-RL-038 change, FR-RL-065).
+test("FR-RL-038 FR-RL-065 the item-rules window registers the shard and collector controls", function()
     for name, global in pairs(RULES) do
         expect(registered[name]).toBeTruthy()
         expect(registered[name] == _G[global]).toBeTruthy()

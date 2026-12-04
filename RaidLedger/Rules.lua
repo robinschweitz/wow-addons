@@ -1,18 +1,25 @@
--- RaidLedger item rules (FR-RL-038) and counted items (FR-RL-039).
--- A rule hands an item to a fixed player as soon as the master looter opens
--- the corpse, e.g. every Shadowfrost Shard to the raider on the legendary
--- quest. It goes through GiveMasterLoot like any hand-out, so the core records
--- it only when the server's loot line confirms it: state `given` without a
--- spec, which counts for nobody and leaves the website export as it is.
--- Rules are off by default, act only on an editor's ledger while that player
--- is the master looter, and never touch an item that is being rolled, was won,
--- or was put aside. Counted items (the Shadowfrost Shard and every rule's item)
--- are counted per raid from the awards; nothing extra is saved or shared.
+-- RaidLedger loot assignment: the shard rule (FR-RL-038), counted shards
+-- (FR-RL-039) and the collector (FR-RL-065).
+-- The shard rule hands every Shadowfrost Shard to a fixed player (the raider
+-- on the legendary quest) as soon as the master looter opens the corpse; the
+-- award is `given` without a spec and counts for nobody. Since 2026-12-02 a
+-- rule exists only for the shard (the user's decision), and the collector
+-- takes everything else that reaches BEUTE: it is parked with the collector
+-- (the master looter unless a name is set), an open item to be rolled later.
+-- Both go through GiveMasterLoot like any hand-out, so the core records them
+-- only when the server's loot line confirms it. They are off by default, act
+-- only on an editor's ledger while that player is the master looter, never in
+-- test mode, and never touch an item that is being rolled, was won or was put
+-- aside. Live (2026-12-02): the server sends the candidates after LOOT_OPENED,
+-- and of three hand-outs at once one got lost, so the ledger's ticker calls
+-- rules.onLootOpened again while the window is open; items go one at a time,
+-- and a hand-out the server did not answer is tried again.
 local _, ns = ...
 local L = ns.L
 
 local SHARD = 50274    -- Shadowfrost Shard
-local MAX_ROWS = 6
+local RETRY = 3        -- seconds without an answer before a hand-out is tried again
+local TRIES = 3
 
 local rules = {}
 ns.rules = rules
@@ -25,7 +32,7 @@ local function db()
 end
 
 local function itemID(link)
-    if type(link) == "number" then return link end   -- a rule row keeps the ID as a number
+    if type(link) == "number" then return link end
     if type(link) ~= "string" then return nil end
     return tonumber(string.match(link, "item:(%d+)")) or tonumber(string.match(link, "^%s*(%d+)%s*$"))
 end
@@ -38,13 +45,24 @@ end
 
 function rules.enabled() return db().enabled and true or false end
 function rules.announces() return not db().quiet end
+function rules.setEnabled(on) db().enabled = on and true or nil end
+function rules.setAnnounce(on) db().quiet = not on or nil end
 
--- rules.add / rules.remove change the rule list; false with a reason when refused.
+-- The shard rule. Rules for other items, saved before 2026-12-02, are ignored.
+local function shardRule() return db().items[SHARD] end
+function rules.shardName() local rule = shardRule() return rule and rule.name end
+function rules.setShard(name)
+    name = ns.field(ns.trim(name or ""))
+    db().items[SHARD] = name ~= "" and { name = name, link = linkOf(SHARD) } or nil
+end
+
+-- rules.add / rules.remove: the chat commands; false with a reason when refused.
 function rules.add(item, name)
     if ns.mayEdit and not ns.mayEdit() then return false, ns.deniedText() end
     local id = itemID(item)
     name = ns.field(ns.trim(name or ""))
     if not id or name == "" then return false, L["usage: /ledger rule add <item link or ID> <name>"] end
+    if id ~= SHARD then return false, L["only Shadowfrost Shards have a rule; the collector takes everything else."] end
     db().items[id] = { name = name, link = linkOf(id, item) }
     return true, string.format(L["rule: %s goes to %s."], linkOf(id, item), name)
 end
@@ -58,51 +76,110 @@ function rules.remove(item)
     return true, string.format(L["rule removed: %s."], rule.link or id)
 end
 
-function rules.setEnabled(on) db().enabled = on and true or nil end
-function rules.setAnnounce(on) db().quiet = not on or nil end
-
--- rules.list: the rules sorted by item ID, as { id, name, link }.
+-- rules.list: the shard rule as { { id, name, link } }, or {}.
 function rules.list()
-    local list = {}
-    for id, rule in pairs(db().items) do table.insert(list, { id = id, name = rule.name, link = linkOf(id, rule.link) }) end
-    table.sort(list, function(a, b) return a.id < b.id end)
-    return list
+    local rule = shardRule()
+    if not rule then return {} end
+    return { { id = SHARD, name = rule.name, link = linkOf(SHARD, rule.link) } }
 end
 
--- An item a rule may still hand out: not rolled, won, set aside or handed out.
-local function untouched(entry)
+-- The collector (FR-RL-065): off by default; without a name, the master looter.
+function rules.collecting() return db().collect and true or false end
+function rules.collectorName() return db().collector end
+function rules.collector() return db().collector or ns.playerName() end
+function rules.setCollecting(on) db().collect = on and true or nil end
+function rules.setCollector(name)
+    name = ns.field(ns.trim(name or ""))
+    db().collector = name ~= "" and name or nil
+end
+
+-- An item that may still be handed out: not rolled, won or set aside ...
+local function free(entry)
     return entry and not entry.endsAt and not entry.winner and not entry.winners and not entry.nobody
         and not entry.rollLog and not entry.later and not entry.record and not entry.disenchanter
-        and not entry.free and not entry.ruleTarget
+        and not entry.free
+end
+-- ... and not handed out by rule or collector yet.
+local function untouched(entry)
+    return free(entry) and not entry.ruleTarget and not entry.collectTarget
 end
 
--- rules.waitingFor: the rule's player for an item in BEUTE that the rule has
--- not handed out yet (shown as RULE -> name), else nil.
+-- rules.waitingFor: the shard rule's player for a shard in BEUTE that the rule
+-- has not handed out yet (shown as RULE -> name), else nil.
 function rules.waitingFor(entry)
-    if not rules.enabled() or not untouched(entry) then return nil end
-    local rule = db().items[itemID(entry.item) or 0]
-    return rule and rule.name or nil
+    if not rules.enabled() or not untouched(entry) or itemID(entry.item) ~= SHARD then return nil end
+    return rules.shardName()
 end
 
--- rules.onLootOpened hands every rule's item in the window to its player.
+-- rules.lockedFor: the shard rule's player while the rule owns a shard in
+-- BEUTE (waiting or being handed out): BEUTE and the master-loot popup offer
+-- no roll or hand-out for it (raid feedback 2026-12-04). SPLITTER: AUS
+-- gives it back to the master looter.
+function rules.lockedFor(entry)
+    if not entry or not rules.enabled() or not free(entry) or itemID(entry.item) ~= SHARD then return nil end
+    return rules.shardName()
+end
+
+-- Who gets the item in `slot`: the shard rule's player, else the collector.
+local function targetOf(info, ruleOn, collector)
+    local rule = ruleOn and itemID(info.link) == SHARD and shardRule()
+    if rule then return rule.name, "rule" end
+    if collector then return collector, "collect" end
+end
+
+local attempts = {}   -- loot slot -> { link, at, tries }: this window's hand-outs
+
+function rules.onLootClosed() attempts = {} end
+
+local function warn(entry, kind, target, link)
+    if entry.warned then return end
+    entry.warned = true
+    local text = string.format(kind == "rule"
+        and L["Rule: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."]
+        or L["Collector: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."], target, link)
+    ns.setStatus(text)
+    ns.say(text)
+end
+
+-- rules.onLootOpened hands the next shard to the shard rule's player, else the
+-- next item to the collector: one at a time, each once the last was answered.
 function rules.onLootOpened()
     local hooks = ns.ruleHooks
-    if not rules.enabled() or ns.testMode or not hooks or not hooks.isMasterLooter() then return end
+    local ruleOn, collectOn = rules.enabled(), rules.collecting()
+    if not (ruleOn or collectOn) or ns.testMode or not hooks or not hooks.isMasterLooter() then return end
     if ns.mayEdit and not ns.mayEdit() then return end
-    for slot, info in pairs(hooks.slots()) do
+    -- The candidate list comes from the server a moment after the window opens.
+    if not hooks.hasCandidates() or hooks.busy(RETRY) then return end
+    local collector = collectOn and rules.collector()
+    local now = GetTime()
+    local slots = {}
+    for slot in pairs(hooks.slots()) do table.insert(slots, slot) end
+    table.sort(slots)
+    for _, slot in ipairs(slots) do
+        local info = hooks.slots()[slot]
         local entry = info.entry
-        local rule = db().items[itemID(info.link) or 0]
-        if rule and untouched(entry) and not hooks.pending(slot) and GetLootSlotLink(slot) == info.link then
-            local index = hooks.candidateIndex(rule.name)
-            if index then
-                entry.ruleTarget = rule.name
-                GiveMasterLoot(slot, index)
-            elseif not entry.ruleWarned then
-                entry.ruleWarned = true
-                local text = string.format(L["Rule: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."],
-                    rule.name, info.link)
-                ns.setStatus(text)
-                ns.say(text)
+        local target, kind = targetOf(info, ruleOn, collector)
+        local tried = attempts[slot]
+        if tried and tried.link ~= info.link then tried, attempts[slot] = nil, nil end
+        if target and GetLootSlotLink(slot) == info.link then
+            local mark = kind == "rule" and "ruleTarget" or "collectTarget"
+            -- A bundle's other copies follow the first one's target.
+            local fresh = not tried and not hooks.pending(slot)
+                and (untouched(entry) or (free(entry) and entry[mark] == target))
+            local again = tried and now - tried.at >= RETRY and tried.tries < TRIES and free(entry)
+                and entry[mark] == target
+            if fresh or again then
+                local index = hooks.candidateIndex(target)
+                if index then
+                    if again then hooks.drop(slot) end
+                    attempts[slot] = { link = info.link, at = now, tries = (tried and tried.tries or 0) + 1 }
+                    entry[mark] = target
+                    if kind == "collect" then hooks.park(slot) end
+                    GiveMasterLoot(slot, index)
+                    return   -- one at a time: the next once the server has answered
+                else
+                    warn(entry, kind, target, info.link)
+                end
             end
         end
     end
@@ -112,9 +189,7 @@ end
 -- Counted items (FR-RL-039): per raid, from its awards.
 ---------------------------------------------------------------------------
 function rules.countedIDs()
-    local ids = { [SHARD] = true }
-    for id in pairs(db().items) do ids[id] = true end
-    return ids
+    return { [SHARD] = true }
 end
 
 -- rules.count: { { id, link, total, players = { { name, count } } } } of `raid`.
@@ -168,15 +243,26 @@ function rules.countedLines(raid)
 end
 
 ---------------------------------------------------------------------------
--- The ITEM RULES window (SETTINGS > ITEM RULES, or /ledger rules).
+-- The ITEM RULES window (SETTINGS > ITEM RULES, or /ledger rules): the
+-- collector above, the shard rule below.
 ---------------------------------------------------------------------------
-local window = CreateFrame("Frame", "RaidLedgerRulesWindow", ns.Ledger)
-window:SetWidth(300)
-window:SetHeight(MAX_ROWS * 18 + 172)
-window:SetPoint("TOPLEFT", ns.Ledger, "TOPRIGHT", 4, 0)
-window:SetFrameLevel(ns.Ledger:GetFrameLevel() + 10)
+-- A narrow window of its own in the middle of the screen, movable, closed
+-- with Escape (raid feedback 2026-12-04: it was large and beside the ledger).
+local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
+window:SetWidth(232)
+window:SetHeight(216)
+window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
+window:SetFrameStrata("DIALOG")
+window:SetToplevel(true)
+window:SetClampedToScreen(true)
+window:EnableMouse(true)
+window:SetMovable(true)
+window:RegisterForDrag("LeftButton")
+window:SetScript("OnDragStart", function(self) self:StartMoving() end)
+window:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 ns.makeBackdrop(window, 0.018, 0.031, 0.055, 0.97)
 window:Hide()
+table.insert(UISpecialFrames, "RaidLedgerRulesWindow")
 
 local title = ns.label(window, "GameFontNormal", 12, {0.54, 0.88, 1.00})
 title:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -12)
@@ -186,113 +272,69 @@ close:SetHeight(20)
 close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -8, -8)
 close:SetScript("OnClick", function() window:Hide() end)
 
-local onButton = ns.flatButton(window, L["RULES: OFF"], 134, "RaidLedgerRulesToggle")
-onButton:SetHeight(20)
-onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
-local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 134, "RaidLedgerRulesAnnounce")
-announceButton:SetHeight(20)
-announceButton:SetPoint("LEFT", onButton, "RIGHT", 8, 0)
-
 local function box(name, caption, y)
     local text = ns.label(window, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
     text:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y - 5)
     text:SetText(caption)
     local edit = CreateFrame("EditBox", name, window, "InputBoxTemplate")
     edit:SetPoint("TOPLEFT", window, "TOPLEFT", 72, y)
-    edit:SetWidth(120)
+    edit:SetWidth(142)
     edit:SetHeight(22)
     edit:SetAutoFocus(false)
+    edit:SetMaxLetters(24)
     edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+    edit:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
     return edit
 end
-local itemBox = box("RaidLedgerRuleItem", L["Item"], -64)
-local nameBox = box("RaidLedgerRuleName", L["Player"], -90)
-nameBox:SetMaxLetters(24)
-local targetButton = ns.flatButton(window, L["+ TARGET"], 90, "RaidLedgerRuleTarget")
-targetButton:SetHeight(20)
-targetButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -91)
-local addButton = ns.flatButton(window, L["ADD"], 90, "RaidLedgerRuleAdd")
-addButton:SetHeight(20)
-addButton:SetPoint("TOPRIGHT", window, "TOPRIGHT", -12, -65)
 
-local hint = ns.label(window, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
-hint:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -118)
-hint:SetPoint("RIGHT", window, "RIGHT", -12, 0)
-hint:SetJustifyH("LEFT")
-hint:SetText(L["Shift-click an item or type its ID. Rule items count for nobody."])
-
-local rows = {}
-for i = 1, MAX_ROWS do
-    local row = CreateFrame("Frame", "RaidLedgerRule" .. i, window)
-    row:SetHeight(16)
-    row:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -136 - (i - 1) * 18)
-    row:SetPoint("RIGHT", window, "RIGHT", -12, 0)
-    row.text = ns.label(row, "GameFontNormalSmall", 10, {0.82, 0.91, 0.96}, "RaidLedgerRule" .. i .. "Text")
-    row.text:SetPoint("LEFT", row, "LEFT", 0, 0)
-    row.text:SetPoint("RIGHT", row, "RIGHT", -28, 0)
-    row.text:SetJustifyH("LEFT")
-    row.text:SetWordWrap(false)
-    row.remove = ns.flatButton(row, "X", 22, "RaidLedgerRule" .. i .. "Remove")
-    row.remove:SetHeight(16)
-    row.remove:SetPoint("RIGHT", row, "RIGHT", 0, 0)
-    row.remove:SetScript("OnClick", function()
-        local _, text = rules.remove(row.id)
-        ns.setStatus(text)
-        rules.refresh()
-    end)
-    ns.tip(row.remove, L["Remove this rule"])
-    rows[i] = row
+local function hint(name, y, text)
+    local label = ns.label(window, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68}, name)
+    label:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y)
+    label:SetPoint("RIGHT", window, "RIGHT", -12, 0)
+    label:SetJustifyH("LEFT")
+    label:SetText(text)
+    return label
 end
-local emptyText = ns.label(window, "GameFontNormalSmall", 10, {0.42, 0.61, 0.70})
-emptyText:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -138)
-emptyText:SetText(L["No rules yet."])
+
+-- The collector (FR-RL-065).
+local collectButton = ns.flatButton(window, L["COLLECT: OFF"], 101, "RaidLedgerCollectToggle")
+collectButton:SetHeight(20)
+collectButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
+local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
+announceButton:SetHeight(20)
+announceButton:SetPoint("LEFT", collectButton, "RIGHT", 6, 0)
+local collectBox = box("RaidLedgerCollectName", L["Collector"], -62)
+ns.attachNameMenu(collectBox, "RaidLedgerCollectNameMenu", "RaidLedgerCollectNameRaid")
+hint("RaidLedgerCollectHint", -88,
+    L["Empty: you. Every item in BEUTE without the shard rule goes to this player as an open item, rolled later."])
+
+-- The shard rule (FR-RL-038).
+local onButton = ns.flatButton(window, L["SHARDS: OFF"], 101, "RaidLedgerRulesToggle")
+onButton:SetHeight(20)
+onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -126)
+local nameBox = box("RaidLedgerRuleName", L["Shards"], -152)
+ns.attachNameMenu(nameBox, "RaidLedgerRuleNameMenu", "RaidLedgerRuleNameRaid")   -- FR-RL-061/062
+hint("RaidLedgerRuleHint", -178, L["Shadowfrost Shards go to this player and count for nobody."])
 
 function rules.refresh()
-    onButton:SetText(rules.enabled() and L["RULES: ON"] or L["RULES: OFF"])
+    collectButton:SetText(rules.collecting() and L["COLLECT: ON"] or L["COLLECT: OFF"])
+    onButton:SetText(rules.enabled() and L["SHARDS: ON"] or L["SHARDS: OFF"])
     announceButton:SetText(rules.announces() and L["ANNOUNCE: ON"] or L["ANNOUNCE: OFF"])
-    local list = rules.list()
-    for i, row in ipairs(rows) do
-        local rule = list[i]
-        if rule then
-            row.id = rule.id
-            row.text:SetText(string.format("%s -> %s", rule.link, rule.name))
-            row:Show()
-        else
-            row.id = nil
-            row:Hide()
-        end
+    for edit, value in pairs({ [collectBox] = rules.collectorName() or "", [nameBox] = rules.shardName() or "" }) do
+        if not edit:HasFocus() and edit:GetText() ~= value then edit:SetText(value) end
     end
-    if list[1] then emptyText:Hide() else emptyText:Show() end
     local mayEdit = not ns.mayEdit or ns.mayEdit()
-    for _, button in ipairs({ onButton, announceButton, addButton, targetButton }) do ns.setEnabled(button, mayEdit) end
+    for _, button in ipairs({ onButton, announceButton, collectButton }) do ns.setEnabled(button, mayEdit) end
     if ns.ui and ns.ui.refresh then ns.ui.refresh() end
 end
 
 function rules.toggleWindow()
     if window:IsShown() then window:Hide() else
-        if not ns.Ledger:IsShown() then ns.Ledger:Show() end
         rules.refresh()
         window:Show()
     end
 end
 
-local function addFromBoxes()
-    local ok, text = rules.add(itemBox:GetText(), nameBox:GetText())
-    ns.setStatus(text)
-    if ok then
-        itemBox:SetText("")
-        nameBox:SetText("")
-        itemBox:ClearFocus()
-        nameBox:ClearFocus()
-    end
-    rules.refresh()
-end
-addButton:SetScript("OnClick", addFromBoxes)
-nameBox:SetScript("OnEnterPressed", addFromBoxes)
-itemBox:SetScript("OnEnterPressed", function(self) nameBox:SetFocus() end)
-targetButton:SetScript("OnClick", function()
-    if UnitExists("target") and UnitIsPlayer("target") then nameBox:SetText(UnitName("target")) end
-end)
 onButton:SetScript("OnClick", function()
     rules.setEnabled(not rules.enabled())
     rules.refresh()
@@ -301,25 +343,23 @@ announceButton:SetScript("OnClick", function()
     rules.setAnnounce(not rules.announces())
     rules.refresh()
 end)
+collectButton:SetScript("OnClick", function()
+    rules.setCollecting(not rules.collecting())
+    rules.refresh()
+end)
+-- A typed or picked name counts at once.
+collectBox:SetScript("OnTextChanged", function(self)
+    if not ns.mayEdit or ns.mayEdit() then rules.setCollector(self:GetText()) end
+end)
+nameBox:SetScript("OnTextChanged", function(self)
+    if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) end
+end)
 
--- Shift-click on an item puts its link into the item box while it has focus.
-if ChatEdit_InsertLink then
-    local insertLink = ChatEdit_InsertLink
-    ChatEdit_InsertLink = function(text)
-        if itemBox:HasFocus() and text then
-            itemBox:SetText(text)
-            return true
-        end
-        return insertLink(text)
-    end
-end
-
-ns.tip(onButton, L["Rules act only while this is on, you are the master looter and an editor"])
-ns.tip(announceButton, L["Announce rule hand-outs in raid chat, or tell only you"])
-ns.tip(itemBox, L["The item: shift-click it, or type its item ID"])
-ns.tip(nameBox, L["Who gets it"])
-ns.tip(targetButton, L["Use your target's name"])
-ns.tip(addButton, L["Add the rule (an item has one rule; a new one replaces it)"])
+ns.tip(collectButton, L["Hand every item in BEUTE to one player as an open item, while you are the master looter"])
+ns.tip(collectBox, L["Who collects (empty: you)"])
+ns.tip(announceButton, L["Announce shard hand-outs in raid chat, or tell only you"])
+ns.tip(onButton, L["The shard rule acts only while this is on, you are the master looter and an editor"])
+ns.tip(nameBox, L["Who gets the Shadowfrost Shards"])
 
 -- Addon Forge's test bridge (test client only) may observe and click the window.
 local bridgeEvents = CreateFrame("Frame")
@@ -329,11 +369,9 @@ bridgeEvents:SetScript("OnEvent", function()
     ForgeTestBridge:RegisterFrame("RaidLedgerRulesWindow", window)
     ForgeTestBridge:RegisterFrame("RaidLedgerRulesToggle", onButton)
     ForgeTestBridge:RegisterFrame("RaidLedgerRulesAnnounce", announceButton)
-    ForgeTestBridge:RegisterFrame("RaidLedgerRuleItem", itemBox)
     ForgeTestBridge:RegisterFrame("RaidLedgerRuleName", nameBox)
-    ForgeTestBridge:RegisterFrame("RaidLedgerRuleAdd", addButton)
-    ForgeTestBridge:RegisterFrame("RaidLedgerRule1Text", rows[1].text)
-    ForgeTestBridge:RegisterFrame("RaidLedgerRule1Remove", rows[1].remove)
+    ForgeTestBridge:RegisterFrame("RaidLedgerCollectToggle", collectButton)
+    ForgeTestBridge:RegisterFrame("RaidLedgerCollectName", collectBox)
 end)
 
 ---------------------------------------------------------------------------
@@ -371,10 +409,33 @@ ns.commands.rules = function()
     if not list[1] then ns.say(L["No rules yet."]) end
     for _, rule in ipairs(list) do ns.say(string.format("  %s -> %s", rule.link, rule.name)) end
 end
+-- /ledger collect on|off|me|<name> (FR-RL-065)
+ns.commands.collect = function(rest)
+    local arg = ns.trim(rest or "")
+    local command = ns.lower(arg)
+    if command ~= "" and ns.mayEdit and not ns.mayEdit() then
+        ns.say(ns.deniedText())
+        return
+    end
+    if command == "on" or command == "off" then
+        rules.setCollecting(command == "on")
+    elseif command == "me" then
+        rules.setCollector(nil)
+    elseif command ~= "" then
+        rules.setCollector(arg)
+    end
+    if rules.collecting() then
+        ns.say(string.format(L["collector is on: loot goes to %s."], rules.collector()))
+    else
+        ns.say(string.format(L["collector is off (it would be %s)."], rules.collector()))
+    end
+    rules.refresh()
+end
 ns.commands.counted = function()
     local lines = rules.countedLines(ns.core.shownRaid())
     if not lines[1] then ns.say(L["no counted items in the shown raid."]) end
     for _, line in ipairs(lines) do ns.say(line) end
 end
-table.insert(ns.help, L["/ledger rule add <item> <name> | del <ID> | on | off, /ledger rules - item rules"])
+table.insert(ns.help, L["/ledger rule add 50274 <name> | del 50274 | on | off - the Shadowfrost Shard rule"])
 table.insert(ns.help, L["/ledger counted - counted items (Shadowfrost Shards) of the shown raid, per player"])
+table.insert(ns.help, L["/ledger collect on|off|me|<name> - every item in BEUTE to one player, as open items"])

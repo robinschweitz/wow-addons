@@ -125,6 +125,123 @@ local function applyTrade(f, sender)
     if addTrade(sender, receiver, itemID, at) then ui.refresh() end
 end
 
+---------------------------------------------------------------------------
+-- Trade the winner (FR-RL-066, raid feedback 2026-12-04, taken over from
+-- AutoInvite): HANDELN on an award the player holds for its winner opens a
+-- trade with the winner, and every trade window with a raider puts all items
+-- the player holds for that raider into the window (at most 6). It only fills
+-- the window: the player still accepts, and no award changes (FR-RL-003).
+---------------------------------------------------------------------------
+local TRADE_SLOTS = 6
+
+-- ns.heldFor: the awards of the current raid that the player holds for `name`
+-- and has not traded to them yet (by the trade log), oldest first.
+function ns.heldFor(name)
+    local me, list = lower(ns.playerName()), {}
+    if not name or lower(name) == me then return list end
+    local traded = {}
+    for _, t in ipairs(trades()) do
+        if lower(t.giver) == me and lower(t.receiver) == lower(name) then
+            traded[t.itemID] = (traded[t.itemID] or 0) + 1
+        end
+    end
+    local history = core.history()
+    for i = table.getn(history), 1, -1 do
+        local record = history[i]
+        if record.itemID and record.state ~= "deleted" and not core.isOpenAward(record)
+            and lower(record.holder) == me and lower(record.recipient) == lower(name) then
+            if (traded[record.itemID] or 0) > 0 then
+                traded[record.itemID] = traded[record.itemID] - 1
+            else
+                table.insert(list, record)
+            end
+        end
+    end
+    -- core.history() is newest first, so the loop above lists the oldest first.
+    return list
+end
+
+local function unitOf(name)
+    if lower(UnitName("target")) == lower(name) then return "target" end
+    local prefix, count = "raid", GetNumRaidMembers() or 0
+    if count == 0 then prefix, count = "party", GetNumPartyMembers() or 0 end
+    for i = 1, count do
+        if lower(UnitName(prefix .. i)) == lower(name) then return prefix .. i end
+    end
+end
+
+-- ns.tradeWith opens a trade with `name`; TRADE_SHOW then fills the window.
+function ns.tradeWith(name)
+    name = ns.trim(name or "")
+    if name == "" then return end
+    if ns.isPlayer(name) then
+        ui.status(L["You hold this item yourself: nothing to trade."])
+        return
+    end
+    if table.getn(ns.heldFor(name)) == 0 then
+        ui.status(string.format(L["You hold no won items for %s."], name))
+        return
+    end
+    local unit = unitOf(name)
+    if not unit then
+        ui.status(string.format(L["%s is not in your group."], name))
+        return
+    end
+    if CheckInteractDistance(unit, 2) ~= 1 then
+        ui.status(string.format(L["%s is too far away to trade."], name))
+        return
+    end
+    InitiateTrade(unit)
+end
+
+-- fillTrade puts the items the player holds for the trade partner into the
+-- window, each from its own bag slot.
+local function fillTrade()
+    local partner = UnitName("NPC")
+    if not partner or not inRaid(partner) then return end
+    local held = ns.heldFor(partner)
+    if table.getn(held) == 0 then return end
+    local used, placed, missing = {}, 0, 0
+    for _, record in ipairs(held) do
+        if placed >= TRADE_SLOTS then break end
+        local found
+        for bag = 0, 4 do
+            for slot = 1, GetContainerNumSlots(bag) or 0 do
+                local key = bag * 100 + slot
+                if not used[key] and core.itemIDFromLink(GetContainerItemLink(bag, slot)) == record.itemID then
+                    found = key
+                    break
+                end
+            end
+            if found then break end
+        end
+        if found then
+            used[found] = true
+            placed = placed + 1
+            ClearCursor()
+            PickupContainerItem(math.floor(found / 100), found % 100)
+            ClickTradeButton(placed)
+        else
+            missing = missing + 1
+        end
+    end
+    ClearCursor()
+    if placed > 0 then
+        ui.status(string.format(L["%d won items for %s are in the trade window: check them and accept."], placed, partner))
+    end
+    if missing > 0 then
+        ns.say(string.format(L["%d items for %s are not in your bags: put them in by hand."], missing, partner))
+    elseif table.getn(held) > TRADE_SLOTS then
+        ns.say(string.format(L["%s won more than 6 items from you: trade again for the rest."], partner))
+    end
+end
+
+ns.commands.trade = function(rest)
+    rest = ns.trim(rest or "")
+    ns.tradeWith(rest ~= "" and rest or UnitName("target"))
+end
+table.insert(ns.help, L["/ledger trade [name] - trade a winner the items you hold for them"])
+
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE" }) do
     events:RegisterEvent(event)
@@ -132,6 +249,7 @@ end
 events:SetScript("OnEvent", function(_, event, message)
     if event == "TRADE_SHOW" then
         trade = { partner = UnitName("NPC"), items = {} }
+        fillTrade()
     elseif event == "TRADE_PLAYER_ITEM_CHANGED" or event == "TRADE_ACCEPT_UPDATE" then
         snapshot()
     elseif event == "TRADE_CLOSED" then

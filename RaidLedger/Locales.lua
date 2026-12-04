@@ -727,6 +727,37 @@ L["/ledger rule add <item> <name> | del <ID> | on | off, /ledger rules - item ru
 L["/ledger counted - counted items (Shadowfrost Shards) of the shown raid, per player"] =
     "/ledger counted - gezählte Items (Schattenfrostsplitter) des angezeigten Raids, pro Spieler"
 
+-- The collector and the shard rule (FR-RL-066, FR-RL-038)
+L["COLLECT: ON"] = "SAMMELN: AN"
+L["COLLECT: OFF"] = "SAMMELN: AUS"
+L["Collector"] = "Sammler"
+L["SHARDS: ON"] = "SPLITTER: AN"
+L["SHARDS: OFF"] = "SPLITTER: AUS"
+L["Shards"] = "Splitter"
+L["Empty: you. Every item in BEUTE without the shard rule goes to this player as an open item, rolled later."] =
+    "Leer: du. Alle Items außer Splitter gehen als offene Items an diesen Spieler, gewürfelt wird später."
+L["Shadowfrost Shards go to this player and count for nobody."] =
+    "Schattenfrostsplitter gehen an diesen Spieler und zählen für niemanden."
+L["Hand every item in BEUTE to one player as an open item, while you are the master looter"] =
+    "Jedes Item in BEUTE als offenes Item an einen Spieler geben, solange du Plündermeister bist"
+L["Who collects (empty: you)"] = "Wer sammelt (leer: du)"
+L["Announce shard hand-outs in raid chat, or tell only you"] = "Splitter-Vergaben im Raidchat ansagen oder nur dir zeigen"
+L["The shard rule acts only while this is on, you are the master looter and an editor"] =
+    "Die Splitter-Regel wirkt nur, wenn dies an ist und du Plündermeister und Editor bist"
+L["Who gets the Shadowfrost Shards"] = "Wer die Schattenfrostsplitter bekommt"
+L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"] =
+    "Sammler und Splitter-Regel: Beute, die per Plündermeister sofort verteilt wird"
+L["only Shadowfrost Shards have a rule; the collector takes everything else."] =
+    "nur Schattenfrostsplitter haben eine Regel; alles andere nimmt der Sammler."
+L["Collector: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."] =
+    "Sammler: %s kann %s nicht erhalten (kein Plündermeister-Kandidat); es bleibt in BEUTE."
+L["collector is on: loot goes to %s."] = "Sammeln ist an: Beute geht an %s."
+L["collector is off (it would be %s)."] = "Sammeln ist aus (Sammler wäre %s)."
+L["/ledger collect on|off|me|<name> - every item in BEUTE to one player, as open items"] =
+    "/ledger collect on|off|me|<Name> - jedes Item in BEUTE als offenes Item an einen Spieler"
+L["/ledger rule add 50274 <name> | del 50274 | on | off - the Shadowfrost Shard rule"] =
+    "/ledger rule add 50274 <Name> | del 50274 | on | off - die Schattenfrostsplitter-Regel"
+
 -- Awards grouped by boss (FR-RL-042)
 L["BOSS"] = "BOSS"
 L["Group BEUTE and VERGABEN by boss (click again: as before)"] = "BEUTE und VERGABEN nach Boss gruppieren (nochmal klicken: wie vorher)"
@@ -734,3 +765,37 @@ L["usage: /ledger byboss [on|off]"] = "Verwendung: /ledger byboss [on|off]"
 L["BEUTE and VERGABEN are grouped by boss."] = "BEUTE und VERGABEN sind nach Boss gruppiert."
 L["BEUTE and VERGABEN are listed as before."] = "BEUTE und VERGABEN stehen wieder wie vorher."
 L["/ledger byboss [on|off] - group BEUTE and VERGABEN by boss"] = "/ledger byboss [on|off] - BEUTE und VERGABEN nach Boss gruppieren"
+
+-- Name menu (FR-RL-061)
+L["Nobody in the group."] = "Niemand in der Gruppe."
+L["Pick a member of your group (or type any name)"] = "Ein Gruppenmitglied auswählen (oder einen Namen eintippen)"
+
+-- Raid picker (FR-RL-062)
+L["Pick a player:"] = "Spieler wählen:"
+L["Pick a player from the whole raid, by group"] = "Einen Spieler aus dem ganzen Raid wählen, nach Gruppen"
+
+-- Chest bosses by hand (FR-RL-063)
+L["Which boss did this drop?"] = "Welcher Boss hat das fallen lassen?"
+L["(no boss)"] = "(kein Boss)"
+L["Click: choose the boss of these items"] = "Klick: den Boss dieser Items wählen"
+
+-- Trade the winner (FR-RL-066)
+L["TRADE (%d)"] = "HANDELN (%d)"
+L["Trade the winner: opens a trade and puts every item you hold for them in the window"] =
+    "Mit dem Gewinner handeln: öffnet den Handel und legt alle Items, die du für ihn hast, ins Fenster"
+L["You hold this item yourself: nothing to trade."] = "Das Item hast du selbst: nichts zu handeln."
+L["You hold no won items for %s."] = "Du hast keine gewonnenen Items für %s."
+L["%s is not in your group."] = "%s ist nicht in deiner Gruppe."
+L["%s is too far away to trade."] = "%s ist zu weit weg zum Handeln."
+L["%d won items for %s are in the trade window: check them and accept."] =
+    "%d gewonnene Items für %s liegen im Handelsfenster: prüfen und annehmen."
+L["%d items for %s are not in your bags: put them in by hand."] =
+    "%d Items für %s sind nicht in deinen Taschen: bitte von Hand hineinlegen."
+L["%s won more than 6 items from you: trade again for the rest."] =
+    "%s hat mehr als 6 Items bei dir gewonnen: für den Rest noch einmal handeln."
+L["/ledger trade [name] - trade a winner the items you hold for them"] =
+    "/ledger trade [Name] - einem Gewinner die Items handeln, die du für ihn hast"
+
+-- The shard rule owns its shards in BEUTE (raid feedback 2026-12-04)
+L["Goes to %s by the shard rule (SHARDS: OFF to hand it out yourself)."] =
+    "Geht per Splitter-Regel an %s (SPLITTER: AUS, um ihn selbst zu vergeben)."

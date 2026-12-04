@@ -578,6 +578,7 @@ local function recordAward(entry, recipient, state, confirmed)
         itemID = itemIDFromLink(entry.item),
         npc = entry.npc,
         boss = entry.boss,
+        chest = entry.chest,
         rule = byRule or nil,
         recipient = field(recipient),
         state = state,
@@ -767,17 +768,21 @@ local function ensureWindowSource()
     end
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
-    roster.windowBoss = nil
+    roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
+    roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
+        roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
-        roster.windowBoss = ns.chestBoss and ns.chestBoss() or nil
+        roster.windowChest = ns.chestName and ns.chestName() or nil   -- FR-RL-063
+        roster.windowBoss = ns.chestBoss and ns.chestBoss(roster.windowChest) or nil
     else
         windowKey, windowNpc = "window:" .. windowCount, nil
-        roster.windowBoss = ns.chestBoss and ns.chestBoss() or nil
+        roster.windowChest = ns.chestName and ns.chestName() or nil   -- FR-RL-063
+        roster.windowBoss = ns.chestBoss and ns.chestBoss(roster.windowChest) or nil
     end
 end
 
@@ -816,8 +821,10 @@ local function addMasterLootItem(slot, seen)
             end
         end
     end
-    entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, rolls = {}, window = windowKey }
+    entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest, rolls = {},
+        window = windowKey }
     table.insert(copies, entry)
+    table.insert(roster.windowEntries, entry)
     lootSlots[slot] = { entry = entry, link = item, key = key }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
@@ -849,7 +856,26 @@ local function captureMasterLoot()
     for slot in pairs(lootSlots) do
         if not oldSlots[slot] then changed = true end
     end
+    if changed then roster.refreshWindowBoss() end
     return changed
+end
+
+-- roster.refreshWindowBoss: the client lists an item it has not cached yet
+-- without a link and adds it a moment later (live, 2026-12-02: a first
+-- gunship chest showed only "NPC 37035"). When the items now name a boss
+-- (FR-RL-064), it becomes the window's boss, also for its items listed or
+-- handed out before that still carry the old guess; a boss picked by hand stays.
+function roster.refreshWindowBoss()
+    if not windowKey or not ns.lootWindowBoss then return end
+    local boss
+    if roster.windowCorpse then boss = ns.corpseBoss and ns.corpseBoss(windowNpc) else boss = ns.lootWindowBoss() end
+    local old = roster.windowBoss
+    if not boss or boss == old then return end
+    roster.windowBoss = boss
+    for _, entry in ipairs(roster.windowEntries or {}) do
+        if entry.boss == old then entry.boss = boss end
+        if entry.record and entry.record.boss == old then entry.record.boss = boss end
+    end
 end
 
 -- forgetCopy: a handed-out copy has left its source.
@@ -908,8 +934,9 @@ local function onGiveMasterLoot(slot, candidate)
     if not name or not link then return end
     local mode = parkSlots[slot]
     parkSlots[slot] = nil
-    local entry = info and info.entry or { item = link, npc = windowNpc, boss = roster.windowBoss, rolls = {} }
-    pendingHandouts[slot] = { slot = slot, info = info, entry = entry, link = link, name = name, mode = mode }
+    local entry = info and info.entry or { item = link, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest,
+        rolls = {} }
+    pendingHandouts[slot] = { slot = slot, info = info, entry = entry, link = link, name = name, mode = mode, at = GetTime() }
     ui.status(string.format(L["Giving %s to %s; waiting for loot confirmation."], link, name))
 end
 hooksecurefunc("GiveMasterLoot", onGiveMasterLoot)
@@ -2146,7 +2173,8 @@ local function startLaterRoll(record)
             return
         end
     end
-    local entry = { item = record.item, npc = record.npc, boss = record.boss, rolls = {}, record = record, later = true }
+    local entry = { item = record.item, npc = record.npc, boss = record.boss, chest = record.chest, rolls = {}, record = record,
+        later = true }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2160,7 +2188,8 @@ local function startLaterBundle(records)
     if table.getn(records) < 2 then return startLaterRoll(records[1]) end
     for _, record in ipairs(records) do record.nobody = nil end
     local first = records[1]
-    local entry = { item = first.item, npc = first.npc, boss = first.boss, rolls = {}, records = records, later = true, count = table.getn(records) }
+    local entry = { item = first.item, npc = first.npc, boss = first.boss, chest = first.chest, rolls = {}, records = records,
+        later = true, count = table.getn(records) }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2502,6 +2531,7 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
     elseif event == "LOOT_CLOSED" then
         lootSlots, handedSlots, pendingHandouts = {}, {}, {}
         windowKey, windowNpc = nil, nil
+        if ns.rules then ns.rules.onLootClosed() end
         ui.hideMasterLoot()
         ui.refresh()
     elseif event == "CHAT_MSG_SYSTEM" then
@@ -2530,6 +2560,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
             ui.refresh()
             ui.refreshMasterLoot()
         end
+        -- Rules and the collector act once the candidates have arrived (FR-RL-038/048).
+        if LootFrame and LootFrame:IsShown() and ns.rules then ns.rules.onLootOpened() end
         updateRollTimers()
         shareOpenItems()
         -- Shared ledger: at most four addon messages per second.
@@ -2596,6 +2628,23 @@ ns.ruleHooks = {
     slots = function() return lootSlots end,
     candidateIndex = candidateIndex,
     pending = function(slot) return pendingHandouts[slot] or handedSlots[slot] end,
+    -- The collector (FR-RL-065): the next hand-out of `slot` is parked, an open item.
+    park = function(slot) parkSlots[slot] = "parked" end,
+    -- The server sends the master-loot candidates after LOOT_OPENED (live, 2026-12-02).
+    hasCandidates = function()
+        for i = 1, 40 do
+            if GetMasterLootCandidate(i) then return true end
+        end
+        return false
+    end,
+    -- One hand-out at a time: busy while one waits for its answer (FR-RL-065).
+    busy = function(seconds)
+        for _, pending in pairs(pendingHandouts) do
+            if GetTime() - (pending.at or 0) < seconds then return true end
+        end
+        return false
+    end,
+    drop = function(slot) pendingHandouts[slot] = nil end,   -- an unanswered hand-out, tried again
     isMasterLooter = function()
         local method, partyLooter = GetLootMethod()
         return method == "master" and partyLooter == 0

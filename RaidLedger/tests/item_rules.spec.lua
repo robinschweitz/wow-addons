@@ -1,5 +1,5 @@
--- FR-RL-038 item rules and FR-RL-039 counted items (examples/RaidLedger-requirements.md).
--- A rule hands an item to a fixed player by master loot when the corpse opens;
+-- FR-RL-038 the shard rule and FR-RL-039 counted items (examples/RaidLedger-requirements.md).
+-- The rule hands the Shadowfrost Shard to a fixed player by master loot when the corpse opens;
 -- the award is `given` without a spec, so it counts for nobody. Shadowfrost
 -- Shards and rule items are counted per raid.
 local SHARD = "|cffa335ee|Hitem:50274:0:0:0:0:0:0:0:80|h[Shadowfrost Shard]|h|r"
@@ -77,6 +77,16 @@ test("FR-RL-038 a player who is no master-loot candidate does not get it; it sta
     expect(forge.english(forge.chat())).toContain("Rule: Tank cannot receive " .. SHARD .. " (not a master-loot candidate); it stays in BEUTE.")
 end)
 
+test("FR-RL-038 BEUTE offers no roll or hand-out for a shard the rule hands out (feedback 2026-12-04)", function()
+    if not RaidLedgerFrame:IsShown() then forge.slash("/ledger") end
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.click("RaidLedgerItemRow1")
+    expect(forge.findText("Goes to Tank by the shard rule (SHARDS: OFF to hand it out yourself).")).toBeTruthy()
+    expect(forge.frame("RaidLedgerStart"):IsEnabled()).toBeFalsy()
+    expect(forge.frame("RaidLedgerAward"):IsEnabled()).toBeFalsy()
+    expect(forge.frame("RaidLedgerDisenchant"):IsEnabled()).toBeFalsy()
+end)
+
 test("FR-RL-038 an item that is being rolled is left alone", function()
     local before = #forge.awards()
     forge.slash("/ledger start")                    -- the shard from the last test is selected
@@ -137,20 +147,24 @@ test("FR-RL-039 a saved raid shows its own count in VERLAUF", function()
     expect(forge.findText("x " .. SHARD, true)).toBeTruthy()
 end)
 
-test("FR-RL-038 the ITEM RULES window adds and removes rules", function()
+test("FR-RL-038 a rule exists only for the Shadowfrost Shard", function()
+    forge.slash("/ledger rule add 20513 Heiler")
+    expect(db().rules.items[20513]).toBeNil()
+    expect(forge.english(forge.chat())).toContain("RaidLedger: only Shadowfrost Shards have a rule; the collector takes everything else.")
+end)
+
+test("FR-RL-038 the ITEM RULES window sets the shard player and switches the rule", function()
     forge.slash("/ledger settings")
     forge.click("RaidLedgerRulesButton")
     expect("RaidLedgerRulesWindow").toBeShown()
-    expect(forge.english(forge.text("RaidLedgerRulesToggle"))).toBe("RULES: ON")
-    forge.type("RaidLedgerRuleItem", "20513")
+    expect(forge.english(forge.text("RaidLedgerRulesToggle"))).toBe("SHARDS: ON")
     forge.type("RaidLedgerRuleName", "Heiler")
-    forge.click("RaidLedgerRuleAdd")
-    expect(forge.english(db().rules.items[20513].name)).toBe("Heiler")
-    expect(forge.english(forge.text("RaidLedgerRule1Text"))).toBe(CREST .. " -> Heiler")
-    forge.click("RaidLedgerRule1Remove")
-    expect(db().rules.items[20513]).toBeNil()
+    expect(forge.english(db().rules.items[50274].name)).toBe("Heiler")
+    forge.type("RaidLedgerRuleName", "")
+    expect(db().rules.items[50274]).toBeNil()
     forge.click("RaidLedgerRulesToggle")
     expect(db().rules.enabled).toBeNil()
+    expect(forge.english(forge.text("RaidLedgerRulesToggle"))).toBe("SHARDS: OFF")
     forge.click("RaidLedgerRulesAnnounce")
     expect(db().rules.quiet).toBe(true)
     expect(forge.layoutIssues("RaidLedgerRulesWindow")).toEqual({})

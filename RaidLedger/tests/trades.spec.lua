@@ -13,6 +13,10 @@ before_load(function()
     forge.stub("ContainerFrameItemButton_OnModifiedClick", function() end)
     forge.stub("GetContainerItemLink", function(bag, slot) return bags[bag] and bags[bag][slot] end)
     forge.stub("GetContainerNumSlots", function(bag) return bags[bag] and 16 or 0 end)
+    -- Not emulated offline: HANDELN fills the window (FR-RL-066, trade_winner.spec.lua).
+    forge.stub("ClearCursor", function() end)
+    forge.stub("PickupContainerItem", function() end)
+    forge.stub("ClickTradeButton", function() end)
 end)
 
 local function db() return forge.saved("RaidLedgerDB") end
