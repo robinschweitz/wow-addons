@@ -214,7 +214,7 @@ local rulesButton = ns.flatButton(panel, L["ITEM RULES"], 136, "RaidLedgerRulesB
 rulesButton:SetHeight(20)
 rulesButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -304)
 rulesButton:SetScript("OnClick", function() if ns.rules then ns.rules.toggleWindow() end end)
-ns.tip(rulesButton, L["Items that go to a fixed player by master loot, e.g. Shadowfrost Shards"])
+ns.tip(rulesButton, L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"])
 
 function ns.refreshOptions()
     if not rollBox:HasFocus() then rollBox:SetText(tostring(ns.core.rollSeconds())) end

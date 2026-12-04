@@ -7,8 +7,10 @@
 Locales.lua
 RaidLedger.lua
 Modules.lua
-Bosses.lua
 UI.lua
+LootTable.lua
+Bosses.lua
+NameMenu.lua
 LootTab.lua
 AwardsTab.lua
 TallyTab.lua
