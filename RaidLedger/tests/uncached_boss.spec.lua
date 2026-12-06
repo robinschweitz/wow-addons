@@ -32,6 +32,7 @@ local function sourceOfRow(n)
 end
 
 test("FR-RL-064 an item that gets its link later still names the chest's boss", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     -- An add dies during the fight; its kill is the window's last kill.

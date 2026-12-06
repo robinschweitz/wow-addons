@@ -22,6 +22,7 @@ local function latestAward()
 end
 
 test("FR-RL-014 master loot opens a compact assignment popup and records its actions", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local names = { "Tester", "Alice", "Bob" }
     forge.raid(names)
     forge.masterLoot(names)

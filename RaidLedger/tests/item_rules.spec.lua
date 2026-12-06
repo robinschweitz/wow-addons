@@ -31,6 +31,7 @@ local function done()
 end
 
 test("FR-RL-038 with rules off nothing is handed out", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Tank", "Heiler" })
     forge.masterLoot({ "Tester", "Tank", "Heiler" })
     forge.slash("/ledger rule add 50274 Tank")
@@ -150,7 +151,7 @@ end)
 test("FR-RL-038 a rule exists only for the Shadowfrost Shard", function()
     forge.slash("/ledger rule add 20513 Heiler")
     expect(db().rules.items[20513]).toBeNil()
-    expect(forge.english(forge.chat())).toContain("RaidLedger: only Shadowfrost Shards have a rule; the collector takes everything else.")
+    expect(forge.english(forge.chat())).toContain("RaidLedger: only Shadowfrost Shards and the Acidic Bloods have a rule; the collector takes everything else.")
 end)
 
 test("FR-RL-038 the ITEM RULES window sets the shard player and switches the rule", function()

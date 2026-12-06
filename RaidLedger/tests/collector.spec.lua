@@ -36,6 +36,7 @@ local function done()
 end
 
 test("FR-RL-065 the collector is off by default and hands out nothing", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Tank", "Heiler" })
     forge.masterLoot({ "Tester", "Tank", "Heiler" })
     lootCorpse({ { id = 20513 }, { id = 49949 } })

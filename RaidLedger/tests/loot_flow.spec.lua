@@ -6,6 +6,7 @@ before_load(function()
 end)
 
 test("ledger is shown at login and /ledger toggles it", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     expect("RaidLedgerFrame").toBeShown()
     forge.slash("/ledger")
     expect("RaidLedgerFrame").toBeHidden()

@@ -1,6 +1,7 @@
 -- Raider feedback 2026-10-18: the ledger gets a minimap button like RaidWishlist's.
 
 test("the minimap button sits on the minimap and toggles the ledger", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local button = RaidLedgerMinimapButton
     expect(button:IsShown()).toBe(true)
     local _, anchor = button:GetPoint(1)

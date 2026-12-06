@@ -15,6 +15,7 @@ local function menuNames()
 end
 
 test("FR-RL-061 the BEUTE recipient box lists the raid, sorted, and a click fills it", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Zoe", "Alice", "Bob" })
     forge.click("RaidLedgerTabButtonLoot")
     forge.click("RaidLedgerRecipientMenu")

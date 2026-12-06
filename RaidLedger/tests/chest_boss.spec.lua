@@ -46,6 +46,7 @@ local function rows()
 end
 
 test("FR-RL-063 a known chest name gives the boss without a boss fight", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     openChest("Gunship Armory", 20513)

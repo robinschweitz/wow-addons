@@ -558,11 +558,13 @@ local function drawDetail()
         drawHandOut(false)
         drawRolls(entry)
     elseif entry and ns.rules and ns.rules.lockedFor(entry) then
-        -- The shard rule hands it out by itself (FR-RL-038): nothing to do here.
+        -- The shard or blood rule hands it out by itself (FR-RL-038/051): nothing to do here.
         local count = entry.count or 1
         itemTitle:SetText((count > 1 and (count .. "x ") or "") .. entry.item)
-        stateLine:SetText(string.format(L["Goes to %s by the shard rule (SHARDS: OFF to hand it out yourself)."],
-            ns.rules.lockedFor(entry)))
+        local who, kind = ns.rules.lockedFor(entry)
+        stateLine:SetText(string.format(kind == "blood"
+            and L["Goes to %s by the blood rule (SHARDS: OFF to hand it out yourself)."]
+            or L["Goes to %s by the shard rule (SHARDS: OFF to hand it out yourself)."], who))
         startButton:SetText(L["ROLL"])
         ns.setEnabled(startButton, false)
         ns.setEnabled(freeButton, false)

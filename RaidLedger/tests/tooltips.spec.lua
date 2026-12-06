@@ -37,6 +37,7 @@ local function untipped()
 end
 
 test("the loot view: every control explains itself", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

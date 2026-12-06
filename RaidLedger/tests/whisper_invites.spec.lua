@@ -20,6 +20,7 @@ local function whisper(text, sender)
 end
 
 test("FR-RL-020 the switch is off by default and nobody is invited", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerRaidButton")
     forge.type("RaidLedgerInviteText", INVITES)
     forge.clickText(forge.L("READ"))

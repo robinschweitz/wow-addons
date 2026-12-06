@@ -50,6 +50,7 @@ local function roll(id, rolls)
 end
 
 test("another ledger's award is not announced again when its loot line arrives", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara" })
     forge.slash("/ledger newraid confirm")
     receive("A;Alice-99;Alice;5;1;1281052900;21281;15209;Bob;given;0;os;12;1;99;Bob;2;;12:01")

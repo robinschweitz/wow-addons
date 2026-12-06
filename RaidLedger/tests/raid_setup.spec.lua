@@ -34,6 +34,7 @@ local function chatHas(text)
 end
 
 test("RAID opens the raid setup in place of the panes", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     stubGroupAPI()
     forge.click("RaidLedgerRaidButton")
     expect("RaidLedgerRaidPanel").toBeShown()

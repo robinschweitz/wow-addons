@@ -38,6 +38,7 @@ local function startsShared()
 end
 
 test("an item that does not bind on equip ends without takers as before", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara", "Dora" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

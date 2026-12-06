@@ -19,6 +19,7 @@ local function lootTemplar(items)
 end
 
 test("the award button hands the item to the roll winner and records the real recipient", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.party({ "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     lootTemplar({ { id = 20513 } })

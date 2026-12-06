@@ -14,10 +14,14 @@
 -- and of three hand-outs at once one got lost, so the ledger's ticker calls
 -- rules.onLootOpened again while the window is open; items go one at a time,
 -- and a hand-out the server did not answer is tried again.
+-- Since 2026-12-06 the bloods for the Shadowmourne quest (Festergut's and
+-- Rotface's Acidic Blood) have a rule of their own (FR-RL-068): same switch,
+-- same hand-out, their own player (empty: the shard player).
 local _, ns = ...
 local L = ns.L
 
 local SHARD = 50274    -- Shadowfrost Shard
+local BLOOD = { [50226] = true, [50231] = true }   -- Festergut's / Rotface's Acidic Blood
 local RETRY = 3        -- seconds without an answer before a hand-out is tried again
 local TRIES = 3
 
@@ -56,13 +60,33 @@ function rules.setShard(name)
     db().items[SHARD] = name ~= "" and { name = name, link = linkOf(SHARD) } or nil
 end
 
+-- The blood rule (FR-RL-068): its own player, else the shard player.
+function rules.isBlood(id) return BLOOD[itemID(id) or 0] and true or false end
+function rules.bloodSetName() return db().blood end
+function rules.bloodName() return db().blood or rules.shardName() end
+function rules.setBlood(name)
+    name = ns.field(ns.trim(name or ""))
+    db().blood = name ~= "" and name or nil
+end
+
+-- ruleName: the player a rule hands item `id` to, and the rule ("shard" or "blood").
+local function ruleName(id)
+    if id == SHARD then return rules.shardName(), "shard" end
+    if id and BLOOD[id] then return rules.bloodName(), "blood" end
+end
+rules.ruleName = function(item) return ruleName(itemID(item)) end
+
 -- rules.add / rules.remove: the chat commands; false with a reason when refused.
 function rules.add(item, name)
     if ns.mayEdit and not ns.mayEdit() then return false, ns.deniedText() end
     local id = itemID(item)
     name = ns.field(ns.trim(name or ""))
     if not id or name == "" then return false, L["usage: /ledger rule add <item link or ID> <name>"] end
-    if id ~= SHARD then return false, L["only Shadowfrost Shards have a rule; the collector takes everything else."] end
+    if BLOOD[id] then
+        rules.setBlood(name)
+        return true, string.format(L["rule: %s goes to %s."], linkOf(id, item), name)
+    end
+    if id ~= SHARD then return false, L["only Shadowfrost Shards and the Acidic Bloods have a rule; the collector takes everything else."] end
     db().items[id] = { name = name, link = linkOf(id, item) }
     return true, string.format(L["rule: %s goes to %s."], linkOf(id, item), name)
 end
@@ -70,17 +94,26 @@ end
 function rules.remove(item)
     if ns.mayEdit and not ns.mayEdit() then return false, ns.deniedText() end
     local id = itemID(item)
+    if id and BLOOD[id] and db().blood then
+        db().blood = nil
+        return true, string.format(L["rule removed: %s."], linkOf(id))
+    end
     if not id or not db().items[id] then return false, L["no rule for that item."] end
     local rule = db().items[id]
     db().items[id] = nil
     return true, string.format(L["rule removed: %s."], rule.link or id)
 end
 
--- rules.list: the shard rule as { { id, name, link } }, or {}.
+-- rules.list: the shard and blood rules as { { id, name, link } }, or {}.
 function rules.list()
-    local rule = shardRule()
-    if not rule then return {} end
-    return { { id = SHARD, name = rule.name, link = linkOf(SHARD, rule.link) } }
+    local list, rule = {}, shardRule()
+    if rule then table.insert(list, { id = SHARD, name = rule.name, link = linkOf(SHARD, rule.link) }) end
+    if rules.bloodName() then
+        for _, id in ipairs({ 50226, 50231 }) do
+            table.insert(list, { id = id, name = rules.bloodName(), link = linkOf(id) })
+        end
+    end
+    return list
 end
 
 -- The collector (FR-RL-065): off by default; without a name, the master looter.
@@ -107,8 +140,8 @@ end
 -- rules.waitingFor: the shard rule's player for a shard in BEUTE that the rule
 -- has not handed out yet (shown as RULE -> name), else nil.
 function rules.waitingFor(entry)
-    if not rules.enabled() or not untouched(entry) or itemID(entry.item) ~= SHARD then return nil end
-    return rules.shardName()
+    if not rules.enabled() or not untouched(entry) then return nil end
+    return (ruleName(itemID(entry.item)))
 end
 
 -- rules.lockedFor: the shard rule's player while the rule owns a shard in
@@ -116,14 +149,14 @@ end
 -- no roll or hand-out for it (raid feedback 2026-12-04). SPLITTER: AUS
 -- gives it back to the master looter.
 function rules.lockedFor(entry)
-    if not entry or not rules.enabled() or not free(entry) or itemID(entry.item) ~= SHARD then return nil end
-    return rules.shardName()
+    if not entry or not rules.enabled() or not free(entry) then return nil end
+    return ruleName(itemID(entry.item))
 end
 
 -- Who gets the item in `slot`: the shard rule's player, else the collector.
 local function targetOf(info, ruleOn, collector)
-    local rule = ruleOn and itemID(info.link) == SHARD and shardRule()
-    if rule then return rule.name, "rule" end
+    local name = ruleOn and ruleName(itemID(info.link))
+    if name then return name, "rule" end
     if collector then return collector, "collect" end
 end
 
@@ -189,7 +222,7 @@ end
 -- Counted items (FR-RL-039): per raid, from its awards.
 ---------------------------------------------------------------------------
 function rules.countedIDs()
-    return { [SHARD] = true }
+    return { [SHARD] = true, [50226] = true, [50231] = true }
 end
 
 -- rules.count: { { id, link, total, players = { { name, count } } } } of `raid`.
@@ -250,7 +283,7 @@ end
 -- with Escape (raid feedback 2026-12-04: it was large and beside the ledger).
 local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
 window:SetWidth(232)
-window:SetHeight(216)
+window:SetHeight(270)
 window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 window:SetFrameStrata("DIALOG")
 window:SetToplevel(true)
@@ -316,11 +349,18 @@ local nameBox = box("RaidLedgerRuleName", L["Shards"], -152)
 ns.attachNameMenu(nameBox, "RaidLedgerRuleNameMenu", "RaidLedgerRuleNameRaid")   -- FR-RL-061/062
 hint("RaidLedgerRuleHint", -178, L["Shadowfrost Shards go to this player and count for nobody."])
 
+-- The blood rule (FR-RL-068): Festergut's and Rotface's Acidic Blood.
+local bloodBox = box("RaidLedgerRuleBlood", L["Blood"], -204)
+ns.attachNameMenu(bloodBox, "RaidLedgerRuleBloodMenu", "RaidLedgerRuleBloodRaid")
+hint("RaidLedgerRuleBloodHint", -230,
+    L["Empty: like Shards. Festergut's and Rotface's Acidic Blood (Shadowmourne quest)."])
+
 function rules.refresh()
     collectButton:SetText(rules.collecting() and L["COLLECT: ON"] or L["COLLECT: OFF"])
     onButton:SetText(rules.enabled() and L["SHARDS: ON"] or L["SHARDS: OFF"])
     announceButton:SetText(rules.announces() and L["ANNOUNCE: ON"] or L["ANNOUNCE: OFF"])
-    for edit, value in pairs({ [collectBox] = rules.collectorName() or "", [nameBox] = rules.shardName() or "" }) do
+    for edit, value in pairs({ [collectBox] = rules.collectorName() or "", [nameBox] = rules.shardName() or "",
+        [bloodBox] = rules.bloodSetName() or "" }) do
         if not edit:HasFocus() and edit:GetText() ~= value then edit:SetText(value) end
     end
     local mayEdit = not ns.mayEdit or ns.mayEdit()
@@ -354,12 +394,16 @@ end)
 nameBox:SetScript("OnTextChanged", function(self)
     if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) end
 end)
+bloodBox:SetScript("OnTextChanged", function(self)
+    if not ns.mayEdit or ns.mayEdit() then rules.setBlood(self:GetText()) end
+end)
 
 ns.tip(collectButton, L["Hand every item in BEUTE to one player as an open item, while you are the master looter"])
 ns.tip(collectBox, L["Who collects (empty: you)"])
 ns.tip(announceButton, L["Announce shard hand-outs in raid chat, or tell only you"])
 ns.tip(onButton, L["The shard rule acts only while this is on, you are the master looter and an editor"])
 ns.tip(nameBox, L["Who gets the Shadowfrost Shards"])
+ns.tip(bloodBox, L["Who gets the Acidic Blood of Festergut and Rotface (empty: the shard player)"])
 
 -- Addon Forge's test bridge (test client only) may observe and click the window.
 local bridgeEvents = CreateFrame("Frame")
@@ -437,5 +481,6 @@ ns.commands.counted = function()
     for _, line in ipairs(lines) do ns.say(line) end
 end
 table.insert(ns.help, L["/ledger rule add 50274 <name> | del 50274 | on | off - the Shadowfrost Shard rule"])
+table.insert(ns.help, L["/ledger rule add 50226|50231 <name> | del 50226 - the Acidic Blood rule (Festergut, Rotface)"])
 table.insert(ns.help, L["/ledger counted - counted items (Shadowfrost Shards) of the shown raid, per player"])
 table.insert(ns.help, L["/ledger collect on|off|me|<name> - every item in BEUTE to one player, as open items"])

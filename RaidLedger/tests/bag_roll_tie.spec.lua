@@ -20,6 +20,7 @@ local function sentTo(chatType, needle)
 end
 
 test("a tie on a green item rolled from the bags starts a tie-break", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     forge.slash("/ledger roll 9999")

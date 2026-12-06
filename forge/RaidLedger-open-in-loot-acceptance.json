@@ -12,6 +12,10 @@
       "value": "/ledger newraid confirm"
     },
     {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
       "type": "wait",
       "value": 1
     },

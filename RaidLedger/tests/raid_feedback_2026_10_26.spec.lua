@@ -40,6 +40,7 @@ local function laterTo(name)
 end
 
 test("FR-RL-001 a corpse reopened after a hand-out lists no item twice", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     forge.unit("target", { name = "Crimson Templar", guid = BOSS, dead = true, isPlayer = false })

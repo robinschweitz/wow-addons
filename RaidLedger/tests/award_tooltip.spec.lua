@@ -28,6 +28,7 @@ local function joined(lines)
 end
 
 test("the award tooltip shows the award and the tally line, not the other items", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerTabButtonAwards")
     local names = { "Abyssal Crest", "Abyssal Ring", "Abyssal Boots" }   -- by award ID
     for row = 1, 2 do

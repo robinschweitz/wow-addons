@@ -27,6 +27,7 @@ local function tooltipHas(needle)
 end
 
 test("FR-RL-050 a hand-recorded award is announced to the raid", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

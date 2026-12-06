@@ -8,6 +8,7 @@ before_load(function()
 end)
 
 test("restored awards keep their numbers and new awards continue after them", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob" })
     expect(forge.saved("RaidLedgerDB").nextID).toBe(0)
     forge.fire("CHAT_MSG_ADDON", "FLLedger",

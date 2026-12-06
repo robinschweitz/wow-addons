@@ -47,6 +47,7 @@ local function told(text)
 end
 
 test("FR-RL-030 SHARE without a group sends nothing and says so", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     if not RaidLedgerFrame:IsShown() then forge.slash("/ledger") end
     forge.click("RaidLedgerTabButtonHistory")
     forge.click("RaidLedgerRaidRow1")

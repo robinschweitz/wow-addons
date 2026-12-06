@@ -42,6 +42,7 @@ local function button() return forge.frame("RaidLedgerLootMethod") end
 local function shown() return forge.shown("RaidLedgerLootMethod") end
 
 test("FR-RL-019 only a group's leader gets the button", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     method = "master"
     forge.fire("PLAYER_ENTERING_WORLD")
     expect(shown()).toBe(false)

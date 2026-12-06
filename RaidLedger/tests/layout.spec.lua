@@ -15,6 +15,7 @@ before_load(function()
 end)
 
 test("full window with long names has no overlapping or overflowing elements", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.party({ "Floleadygzmq", "Bernadettine", "Kristoffersen" })
     forge.openLoot({ { id = 40395 }, { id = 20513 }, { id = 20514 } })
     forge.slash("/ledger start")

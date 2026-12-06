@@ -36,6 +36,7 @@ local function laterTo(name)
 end
 
 test("parked and kept items stay in the loot list as OPEN; DE and bank items do not", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara" })
     forge.masterLoot({ "Tester", "Alice", "Bob", "Cara" })
     forge.openLoot({ { id = 20513 }, { id = 21281 }, { id = 20514 } })

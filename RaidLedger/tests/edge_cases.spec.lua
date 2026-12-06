@@ -15,6 +15,7 @@ local function sentTo(chatType, needle)
 end
 
 test("a running roll still finishes while the ledger window is hidden", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     forge.slash("/ledger")            -- hide the window mid-roll

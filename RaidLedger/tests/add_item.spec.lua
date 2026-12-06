@@ -39,6 +39,7 @@ local function setUp()
 end
 
 test("FR-RL-033 a shift-clicked token is added as an open item held by the named raider", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     setUp()
     forge.click("RaidLedgerAddItemOpen")
     expect("RaidLedgerAddItem").toBeShown()

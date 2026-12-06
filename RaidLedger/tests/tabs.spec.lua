@@ -37,6 +37,7 @@ local function tallyRow(name)
 end
 
 test("the window opens on BEUTE with five tabs", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara" })
     for _, tab in ipairs({ "LOOT (0)", "AWARDS (0)", "TALLY", "RAID", "SETTINGS" }) do
         expect(forge.findText(tab)).toBeTruthy()

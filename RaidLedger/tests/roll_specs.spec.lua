@@ -34,6 +34,7 @@ local function rollFor(id, rolls)
 end
 
 test("FR-RL-046 the roll announcement explains main spec, enhanced and off spec", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara", "Dora" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

@@ -27,6 +27,7 @@ before_load(function()
 end)
 
 test("a busy evening: many items, open awards, a long roll and award list", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local members = {}
     for i, name in ipairs(NAMES) do
         members[i] = { name = name, subgroup = math.ceil(i / 5), classToken = CLASSES[(i - 1) % 10 + 1], rank = i == 1 and 2 or 0 }

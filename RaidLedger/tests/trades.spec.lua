@@ -38,6 +38,7 @@ local function sentKind(kind, since)
 end
 
 test("FR-RL-032 a trade of raid loot is logged and shared, and no award changes", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local names = { "Tester", "Alice", "Bob", "Cara" }
     forge.raid(names)
     forge.masterLoot(names)

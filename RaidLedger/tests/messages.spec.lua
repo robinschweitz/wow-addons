@@ -124,6 +124,7 @@ end)
 
 -- What a hello carries shows in SETTINGS (who runs which version): an unchecked one would show there.
 local function settingsShow(text)
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerSettingsButton")
     local found = forge.findText(text, true)
     forge.click("RaidLedgerTabButtonLoot")

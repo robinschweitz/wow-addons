@@ -10,6 +10,7 @@ end)
 local function db() return forge.saved("RaidLedgerDB") end
 
 test("the roll countdown in the window ticks down without new rolls", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

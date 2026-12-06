@@ -27,6 +27,7 @@ local function db() return forge.saved("RaidLedgerDB") end
 local function tradeButton() return forge.frame("RaidLedgerAwardTrade") end
 
 test("FR-RL-066 HANDELN trades the winner every item the player holds for them", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local names = { "Tester", "Alice", "Bob" }
     forge.raid(names)
     forge.masterLoot(names)

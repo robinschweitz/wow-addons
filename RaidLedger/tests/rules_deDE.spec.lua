@@ -5,6 +5,7 @@ before_load(function()
 end)
 
 test("FR-RL-038 FR-RL-065 the German window fits with long names", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.slash("/ledger settings")
     expect(forge.text("RaidLedgerRulesButton")).toBe("BEUTEREGELN")
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})

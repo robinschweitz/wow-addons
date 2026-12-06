@@ -743,12 +743,10 @@ L["Hand every item in BEUTE to one player as an open item, while you are the mas
 L["Who collects (empty: you)"] = "Wer sammelt (leer: du)"
 L["Announce shard hand-outs in raid chat, or tell only you"] = "Splitter-Vergaben im Raidchat ansagen oder nur dir zeigen"
 L["The shard rule acts only while this is on, you are the master looter and an editor"] =
-    "Die Splitter-Regel wirkt nur, wenn dies an ist und du Plündermeister und Editor bist"
+    "Splitter- und Blut-Regel wirken nur, wenn dies an ist und du Plündermeister und Editor bist"
 L["Who gets the Shadowfrost Shards"] = "Wer die Schattenfrostsplitter bekommt"
 L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"] =
     "Sammler und Splitter-Regel: Beute, die per Plündermeister sofort verteilt wird"
-L["only Shadowfrost Shards have a rule; the collector takes everything else."] =
-    "nur Schattenfrostsplitter haben eine Regel; alles andere nimmt der Sammler."
 L["Collector: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."] =
     "Sammler: %s kann %s nicht erhalten (kein Plündermeister-Kandidat); es bleibt in BEUTE."
 L["collector is on: loot goes to %s."] = "Sammeln ist an: Beute geht an %s."
@@ -799,3 +797,16 @@ L["/ledger trade [name] - trade a winner the items you hold for them"] =
 -- The shard rule owns its shards in BEUTE (raid feedback 2026-12-04)
 L["Goes to %s by the shard rule (SHARDS: OFF to hand it out yourself)."] =
     "Geht per Splitter-Regel an %s (SPLITTER: AUS, um ihn selbst zu vergeben)."
+
+-- The blood rule for the Shadowmourne quest (FR-RL-068)
+L["Blood"] = "Blut"
+L["Empty: like Shards. Festergut's and Rotface's Acidic Blood (Shadowmourne quest)."] =
+    "Leer: wie Splitter. Ätzendes Blut von Fauldarm und Modermiene (Schattengram-Quest)."
+L["Who gets the Acidic Blood of Festergut and Rotface (empty: the shard player)"] =
+    "Wer das ätzende Blut von Fauldarm und Modermiene bekommt (leer: der Splitter-Spieler)"
+L["Goes to %s by the blood rule (SHARDS: OFF to hand it out yourself)."] =
+    "Geht per Blut-Regel an %s (SPLITTER: AUS, um es selbst zu vergeben)."
+L["only Shadowfrost Shards and the Acidic Bloods have a rule; the collector takes everything else."] =
+    "nur Schattenfrostsplitter und das ätzende Blut haben eine Regel; alles andere nimmt der Sammler."
+L["/ledger rule add 50226|50231 <name> | del 50226 - the Acidic Blood rule (Festergut, Rotface)"] =
+    "/ledger rule add 50226|50231 <Name> | del 50226 - die Blut-Regel (Fauldarm, Modermiene)"

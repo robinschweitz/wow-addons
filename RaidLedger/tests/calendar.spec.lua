@@ -86,6 +86,7 @@ local function called(name)
 end
 
 test("an invite list without a date reads as before but makes no event", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerRaidButton")
     forge.type("RaidLedgerInviteText", "RS2;INV;41;Naxx;10\nTank;TANK;Krieger;0")
     forge.clickText(forge.L("READ"))

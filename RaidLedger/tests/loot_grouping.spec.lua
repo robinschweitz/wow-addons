@@ -52,6 +52,7 @@ local function loot(guid, name, items)
 end
 
 test("FR-RL-043 BEUTE is not grouped by default", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     loot(MARROWGAR, "Lord Marrowgar", { { id = 20513 }, { id = 21281 } })

@@ -22,6 +22,7 @@ local function startRoll()
 end
 
 test("FR-RL-052 /ledger timer shows the defaults", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.slash("/ledger timer")
     expect(forge.english(forge.lastChat())).toBe("RaidLedger: roll timer: 30 seconds, tie-break: 15 seconds.")
 end)

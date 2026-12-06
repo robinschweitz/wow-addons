@@ -26,6 +26,7 @@ end
 local function rect(name) return forge.rect(name) end
 
 test("a full invite list fills the tab; its bottom lines up with the attendance field", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerRaidButton")
     forge.type("RaidLedgerInviteText", inviteList())
     forge.clickText("EINLESEN")

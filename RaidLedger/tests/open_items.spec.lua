@@ -44,6 +44,7 @@ local function laterTo(name)
 end
 
 test("PARK hands loot to a raider to hold until it is rolled", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara" })
     forge.masterLoot({ "Tester", "Alice", "Bob", "Cara" })
     forge.openLoot({ { id = 20513 }, { id = 21281 } })

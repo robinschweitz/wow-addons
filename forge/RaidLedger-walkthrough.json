@@ -6,6 +6,7 @@
   "fixtures": ["master_loot"],
   "steps": [
     {"type": "slash", "value": "/ledger newraid confirm"},
+    {"type": "slash", "value": "/ledger reset"},
     {"type": "screenshot", "value": "w01_loot_open"},
     {"type": "slash", "value": "/ledger start"},
     {"type": "wait", "value": 1},

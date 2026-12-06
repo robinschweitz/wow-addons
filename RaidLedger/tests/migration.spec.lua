@@ -16,6 +16,7 @@ before_load(function()
 end)
 
 test("old awards get IDs oldest first and appear in the export", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local db = forge.saved("RaidLedgerDB")
     -- FR-RL-023: a ledger from before the raid history keeps its awards as the current raid.
     expect(#db.history).toBe(2)

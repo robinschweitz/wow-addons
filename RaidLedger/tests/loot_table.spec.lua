@@ -54,6 +54,7 @@ local function done()
 end
 
 test("FR-RL-064 a chest without boss fight or name gets its boss from its items", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     noCorpse()

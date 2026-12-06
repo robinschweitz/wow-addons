@@ -61,6 +61,7 @@ local function fullRaid()
 end
 
 test("the window starts at 760x480 and scale 100%, and fits the screen", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     fullRaid()
     local w, h = size()
     expect(w).toBe(760)

@@ -40,6 +40,7 @@ local function settings()
 end
 
 test("after login the ledger says hello and asks who runs the addons", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ { name = "Tester", rank = 2 }, { name = "Alice", rank = 1 }, "Bob", "Cara", "Dora" })
     forge.advance(10, 0.25)
     local sent = table.concat(sentSince(0), "\n")

@@ -52,6 +52,7 @@ local function done()
 end
 
 test("FR-RL-040 a corpse shows the name the client gave it, and keeps it", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     corpse(MARROWGAR, "Lord Mark'gar")

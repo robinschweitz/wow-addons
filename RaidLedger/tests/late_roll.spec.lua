@@ -47,6 +47,7 @@ local function fresh(id)
 end
 
 test("FR-RL-034 a roll after the end is logged as too late and does not count", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     fresh()
     forge.roll("Alice", 80)
     forge.advance(31, 0.25)
