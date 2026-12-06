@@ -198,8 +198,11 @@ end
 
 -- ns.attachNameMenu puts the ▼ button into the right edge of a name box, and
 -- with `raidName` the raid picker's button left of it (FR-RL-062).
+local attached = {}   -- name -> button, for the test bridge below
+
 function ns.attachNameMenu(box, name, raidName)
     local button = CreateFrame("Button", name, box)
+    attached[name] = button
     button:SetWidth(16)
     button:SetHeight(16)
     button:SetPoint("RIGHT", box, "RIGHT", -2, 0)
@@ -221,7 +224,22 @@ function ns.attachNameMenu(box, name, raidName)
         raid:SetNormalTexture("Interface\\Icons\\Spell_Holy_PrayerofSpirit")
         raid:SetHighlightTexture("Interface\\Buttons\\UI-Common-MouseHilight")
         raid:SetScript("OnClick", function() ns.openRaidPicker(box) end)
+        attached[raidName] = raid
         ns.tip(raid, L["Pick a player from the whole raid, by group"])
     end
     return button
 end
+
+-- Addon Forge's test bridge (test client only) may click the menus and read
+-- their rows, so live plans can pick a name from them (FR-RL-061, FR-RL-062).
+local bridgeEvents = CreateFrame("Frame")
+bridgeEvents:RegisterEvent("PLAYER_LOGIN")
+bridgeEvents:SetScript("OnEvent", function()
+    if not (ForgeTestBridge and ForgeTestBridge.RegisterFrame) then return end
+    ForgeTestBridge:RegisterFrame("RaidLedgerNameMenu", menu)
+    for i, row in ipairs(rows) do
+        ForgeTestBridge:RegisterFrame("RaidLedgerNameMenu" .. i, row)
+        if row.text then ForgeTestBridge:RegisterFrame("RaidLedgerNameMenu" .. i .. "Text", row.text) end
+    end
+    for name, button in pairs(attached) do ForgeTestBridge:RegisterFrame(name, button) end
+end)
