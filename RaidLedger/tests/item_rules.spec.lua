@@ -155,6 +155,7 @@ test("FR-RL-038 a rule exists only for the Shadowfrost Shard", function()
 end)
 
 test("FR-RL-038 the ITEM RULES window sets the shard player and switches the rule", function()
+    forge.slash("/ledger rule on")          -- the NEW RAID above reset the item rules (FR-RL-069)
     forge.slash("/ledger settings")
     forge.click("RaidLedgerRulesButton")
     expect("RaidLedgerRulesWindow").toBeShown()

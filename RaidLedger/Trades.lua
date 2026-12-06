@@ -196,43 +196,72 @@ end
 
 -- fillTrade puts the items the player holds for the trade partner into the
 -- window, each from its own bag slot.
+-- fillTrade puts the won copies into the trade window (FR-RL-066; 2026-12-07):
+-- per award link the owed count, bag items with that exact link before ones that
+-- only share the item ID, and from a stack only what is owed (SplitContainerItem),
+-- never the player's whole stack. Two copies with one link cannot be told apart
+-- in a 3.3.5a client, so the "won copy" is a copy with the won link.
 local function fillTrade()
     local partner = UnitName("NPC")
     if not partner or not inRaid(partner) then return end
     local held = ns.heldFor(partner)
     if table.getn(held) == 0 then return end
-    local used, placed, missing = {}, 0, 0
+    local wants, order = {}, {}            -- link -> { link, id, count }, oldest award first
     for _, record in ipairs(held) do
-        if placed >= TRADE_SLOTS then break end
-        local found
+        local link = record.item
+        if not wants[link] then
+            wants[link] = { link = link, id = record.itemID, count = 0 }
+            table.insert(order, wants[link])
+        end
+        wants[link].count = wants[link].count + 1
+    end
+    local taken, placed, missing = {}, 0, 0   -- taken: bag*100+slot -> copies already used
+    local function stackOf(bag, slot)
+        local _, count = GetContainerItemInfo(bag, slot)
+        return count or 1
+    end
+    -- find: a bag slot with copies left, the exact link first, else the item ID.
+    local function find(want, exact)
         for bag = 0, 4 do
             for slot = 1, GetContainerNumSlots(bag) or 0 do
-                local key = bag * 100 + slot
-                if not used[key] and core.itemIDFromLink(GetContainerItemLink(bag, slot)) == record.itemID then
-                    found = key
-                    break
+                local key, link = bag * 100 + slot, GetContainerItemLink(bag, slot)
+                local left = link and (stackOf(bag, slot) - (taken[key] or 0)) or 0
+                if left > 0 and (exact and link == want.link
+                    or not exact and core.itemIDFromLink(link) == want.id) then
+                    return bag, slot, key, left
                 end
             end
-            if found then break end
         end
-        if found then
-            used[found] = true
-            placed = placed + 1
+    end
+    for _, want in ipairs(order) do
+        while want.count > 0 and placed < TRADE_SLOTS do
+            local bag, slot, key, left = find(want, true)
+            if not bag then bag, slot, key, left = find(want, false) end
+            if not bag then break end
+            local take = math.min(left, want.count)
             ClearCursor()
-            PickupContainerItem(math.floor(found / 100), found % 100)
+            if take < stackOf(bag, slot) then
+                SplitContainerItem(bag, slot, take)
+            else
+                PickupContainerItem(bag, slot)
+            end
+            placed = placed + 1
             ClickTradeButton(placed)
-        else
-            missing = missing + 1
+            taken[key] = (taken[key] or 0) + take
+            want.count = want.count - take
         end
+        missing = missing + want.count
     end
     ClearCursor()
     if placed > 0 then
-        ui.status(string.format(L["%d won items for %s are in the trade window: check them and accept."], placed, partner))
+        ui.status(string.format(L["%d won items for %s are in the trade window: check them and accept."], table.getn(held) - missing, partner))
     end
     if missing > 0 then
-        ns.say(string.format(L["%d items for %s are not in your bags: put them in by hand."], missing, partner))
-    elseif table.getn(held) > TRADE_SLOTS then
-        ns.say(string.format(L["%s won more than 6 items from you: trade again for the rest."], partner))
+        if placed >= TRADE_SLOTS then
+            ns.say(string.format(L["%s won more than 6 items from you: trade again for the rest."], partner))
+        else
+            ns.say(string.format(L["%d items for %s are not in your bags: put them in by hand."], missing, partner))
+        end
     end
 end
 

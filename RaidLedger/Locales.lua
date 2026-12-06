@@ -810,3 +810,8 @@ L["only Shadowfrost Shards and the Acidic Bloods have a rule; the collector take
     "nur Schattenfrostsplitter und das ätzende Blut haben eine Regel; alles andere nimmt der Sammler."
 L["/ledger rule add 50226|50231 <name> | del 50226 - the Acidic Blood rule (Festergut, Rotface)"] =
     "/ledger rule add 50226|50231 <Name> | del 50226 - die Blut-Regel (Fauldarm, Modermiene)"
+-- Item rules reset by NEW RAID (FR-RL-069); a hand-out nobody answered (FR-RL-065)
+L["the item rules are back to their defaults (collector and shard rule off, no names)."] =
+    "Beuteregeln sind zurückgesetzt (Sammeln und Splitter-Regel aus, keine Namen)."
+L["[Loot] %s could not be handed to %s after %d tries; hand it out by hand."] =
+    "[Loot] %s konnte nicht an %s gegeben werden (%d Versuche); bitte von Hand vergeben."

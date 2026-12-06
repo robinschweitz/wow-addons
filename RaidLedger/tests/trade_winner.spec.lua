@@ -15,6 +15,8 @@ before_load(function()
     forge.stub("ContainerFrameItemButton_OnModifiedClick", function() end)
     forge.stub("GetContainerItemLink", function(bag, slot) return bags[bag] and bags[bag][slot] end)
     forge.stub("GetContainerNumSlots", function(bag) return bags[bag] and 16 or 0 end)
+    -- Not emulated offline (a real 3.3.5a API, FR-RL-066 reads the stack size): one item per slot.
+    forge.stub("GetContainerItemInfo", function(bag, slot) if bags[bag] and bags[bag][slot] then return "icon", 1 end end)
     -- Not emulated offline; the AutoInvite version of this was used live.
     forge.stub("InitiateTrade", function(unit) table.insert(initiated, unit) end)
     forge.stub("CheckInteractDistance", function() return distance end)

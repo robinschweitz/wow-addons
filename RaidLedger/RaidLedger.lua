@@ -1373,6 +1373,8 @@ local function startNewRaid(quiet)
     ns.resetTallyAdjustments()
     saved.shown = nil
     if not quiet then say(L["new raid: the award ledger is empty; the last raid is kept under HISTORY."]) end
+    -- A reopened saved raid (quiet) keeps the item rules (FR-RL-069).
+    if not quiet and ns.rules and ns.rules.reset then ns.rules.reset() end
     ui.refresh()
 end
 
@@ -2626,6 +2628,7 @@ ns.help = {}
 -- Item rules (FR-RL-038, Rules.lua) read the open loot window's slots.
 ns.ruleHooks = {
     slots = function() return lootSlots end,
+    announce = function(text) announce(text) end,   -- the group's chat (FR-RL-065)
     candidateIndex = candidateIndex,
     pending = function(slot) return pendingHandouts[slot] or handedSlots[slot] end,
     -- The collector (FR-RL-065): the next hand-out of `slot` is parked, an open item.

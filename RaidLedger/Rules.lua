@@ -117,6 +117,16 @@ function rules.list()
 end
 
 -- The collector (FR-RL-065): off by default; without a name, the master looter.
+-- rules.reset (FR-RL-069): NEW RAID puts every ITEM RULES setting back to its
+-- default, so a collector left on never hands out the next raid's loot at once.
+function rules.reset()
+    local data = db()
+    data.enabled, data.quiet, data.collect, data.collector, data.blood = nil, nil, nil, nil, nil
+    data.items = {}
+    ns.say(L["the item rules are back to their defaults (collector and shard rule off, no names)."])
+    if rules.refresh then rules.refresh() end
+end
+
 function rules.collecting() return db().collect and true or false end
 function rules.collectorName() return db().collector end
 function rules.collector() return db().collector or ns.playerName() end
@@ -196,6 +206,13 @@ function rules.onLootOpened()
         if tried and tried.link ~= info.link then tried, attempts[slot] = nil, nil end
         if target and GetLootSlotLink(slot) == info.link then
             local mark = kind == "rule" and "ruleTarget" or "collectTarget"
+            -- The last try got no answer either: tell the group once (FR-RL-065, 2026-12-07).
+            if tried and not tried.reported and tried.tries >= TRIES and now - tried.at >= RETRY
+                and free(entry) and entry[mark] == target then
+                tried.reported = true
+                hooks.announce(string.format(L["[Loot] %s could not be handed to %s after %d tries; hand it out by hand."],
+                    info.link, target, TRIES))
+            end
             -- A bundle's other copies follow the first one's target.
             local fresh = not tried and not hooks.pending(slot)
                 and (untouched(entry) or (free(entry) and entry[mark] == target))
