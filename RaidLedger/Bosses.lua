@@ -305,7 +305,8 @@ function bosses.assign(items, npc)
     local function set(x)
         if not x then return end
         x.boss = npc
-        if npc and x.chest then chestNames()[x.chest] = npc end
+        -- (no boss) forgets a learned chest name too, so a wrong one can be undone (2026-12-07).
+        if x.chest then chestNames()[x.chest] = npc end
     end
     for _, item in ipairs(items or {}) do
         local x = item.entry or item.record or (not item.records and item) or nil

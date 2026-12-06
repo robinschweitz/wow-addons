@@ -839,6 +839,7 @@ local function currentMasterLooterName()
         return UnitName(partyMaster == 0 and "player" or "party" .. partyMaster)
     end
 end
+ns.masterLooterName = currentMasterLooterName   -- TELL THE RAID (FR-RL-071)
 
 ---------------------------------------------------------------------------
 -- Loot method button (FR-RL-019, FR-RL-021): the leader's reminder and

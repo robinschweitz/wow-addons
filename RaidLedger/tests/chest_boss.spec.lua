@@ -112,6 +112,15 @@ test("FR-RL-063 an award's boss is picked in VERGABEN, also back to no boss", fu
     forge.click("RaidLedgerAwardLine" .. otherLine)
     forge.click("RaidLedgerBossMenu13")
     expect(bobs.boss).toBeNil()
+    -- (no boss) also forgets the chest name it had learned (2026-12-07): the next loot is Other.
+    expect(db().chestNames["Irgendeine Kiste"]).toBeNil()
+    forge.slash("/ledger byboss off")
+    openChest("Irgendeine Kiste", 20513)
+    expect(forge.english(sourceOfRow1())).toContain("From: Other")
+    forge.closeLoot()
+    forge.slash("/ledger clear")
+    forge.slash("/ledger byboss on")              -- as the next test expects: grouped, on VERGABEN
+    forge.click("RaidLedgerTabButtonAwards")
     expect(forge.errors()).toEqual({})
 end)
 

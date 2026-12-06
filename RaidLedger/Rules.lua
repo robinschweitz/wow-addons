@@ -128,6 +128,19 @@ function rules.reset()
 end
 
 function rules.collecting() return db().collect and true or false end
+
+-- rules.summary: who gets loot by rule now, as display names (FR-RL-070):
+-- collector, shards, blood; L["off"] for a rule that is off.
+function rules.summary()
+    local off = L["off"]
+    local data = db()
+    local collector = data.collect and (data.collector or ns.playerName()) or off
+    local on = data.enabled
+    local shard = data.items[SHARD] and data.items[SHARD].name
+    local shards = on and shard or off
+    local blood = on and (data.blood or shard) or off
+    return collector, shards, blood
+end
 function rules.collectorName() return db().collector end
 function rules.collector() return db().collector or ns.playerName() end
 function rules.setCollecting(on) db().collect = on and true or nil end
@@ -300,7 +313,7 @@ end
 -- with Escape (raid feedback 2026-12-04: it was large and beside the ledger).
 local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
 window:SetWidth(232)
-window:SetHeight(270)
+window:SetHeight(298)
 window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 window:SetFrameStrata("DIALOG")
 window:SetToplevel(true)
@@ -411,6 +424,18 @@ end)
 nameBox:SetScript("OnTextChanged", function(self)
     if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) end
 end)
+-- TELL THE RAID (FR-RL-071): one line in the group's chat, only on a click.
+local tellButton = ns.flatButton(window, L["TELL THE RAID"], 208, "RaidLedgerRulesTell")
+tellButton:SetHeight(20)
+tellButton:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 12, 12)
+tellButton:SetScript("OnClick", function()
+    local collector, shards, blood = rules.summary()
+    local master = ns.masterLooterName and ns.masterLooterName() or nil
+    ns.ruleHooks.announce(string.format(L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s."],
+        master or L["none"], collector, shards, blood))
+end)
+ns.tip(tellButton, L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"])
+
 bloodBox:SetScript("OnTextChanged", function(self)
     if not ns.mayEdit or ns.mayEdit() then rules.setBlood(self:GetText()) end
 end)
@@ -433,6 +458,7 @@ bridgeEvents:SetScript("OnEvent", function()
     ForgeTestBridge:RegisterFrame("RaidLedgerRuleName", nameBox)
     ForgeTestBridge:RegisterFrame("RaidLedgerCollectToggle", collectButton)
     ForgeTestBridge:RegisterFrame("RaidLedgerCollectName", collectBox)
+    ForgeTestBridge:RegisterFrame("RaidLedgerRulesTell", tellButton)   -- FR-RL-071
 end)
 
 ---------------------------------------------------------------------------

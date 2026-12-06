@@ -33,9 +33,17 @@ emptyText:SetWidth(LEFT_WIDTH - 30)
 emptyText:SetText(L["Open the master loot window\nPlayers can then use /rnd"])
 emptyText:SetJustifyH("CENTER")
 
+-- The first line: who gets loot by rule (FR-RL-070); the loot rows start below it.
+local rulesLine = ns.label(itemPane, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92}, "RaidLedgerRulesLine")
+rulesLine:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 12, -30)
+rulesLine:SetPoint("RIGHT", itemPane, "RIGHT", -10, 0)
+rulesLine:SetJustifyH("LEFT")
+rulesLine:SetWordWrap(false)
+local LIST_TOP = 28 + ns.ROW_HEIGHT
+
 local itemRows = ns.rowList(function(i)
     local row = ns.listRow(itemPane, 0, { 66, 34 }, "RaidLedgerItemRow" .. i)
-    row:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 10, -28 - (i - 1) * ns.ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 10, -LIST_TOP - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", itemPane, "RIGHT", -10, 0)
     return row
 end)
@@ -203,7 +211,7 @@ ns.Ledger:HookScript("OnHide", function() picker:Hide() end)
 
 -- A larger window: more loot and roll rows, wider raid-group columns.
 ns.onResize(function(width, height)
-    itemRows.fit(ns.rowsFit(height, 28, RAID_BAR + 2))
+    itemRows.fit(ns.rowsFit(height, LIST_TOP, RAID_BAR + 2))
     layoutButtons(width)
     rollRows.fit(ns.rowsFit(height, ROLLS_TOP, ROLLS_BELOW))
     local cellWidth = math.floor((width - 22) / 5) - 4
@@ -398,6 +406,9 @@ local function allNobody(records)
 end
 
 local function drawItems()
+    if ns.rules and ns.rules.summary then
+        rulesLine:SetText(string.format(L["Collector: %s   Shards: %s   Blood: %s"], ns.rules.summary()))
+    end
     local lines, openCount = lootLines()
     local selected = core.selectedEntry()
     itemOffset = math.max(0, math.min(itemOffset, table.getn(lines) - table.getn(itemRows)))
@@ -1147,6 +1158,7 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItemOpen", addOpen)
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItem", addItem)
         ForgeTestBridge:RegisterFrame("RaidLedgerRecipient", recipientBox)
+        ForgeTestBridge:RegisterFrame("RaidLedgerRulesLine", rulesLine)   -- FR-RL-070
         ForgeTestBridge:RegisterFrame("RaidLedgerStart", startButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerFreeRoll", freeButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerDisenchant", deButton)

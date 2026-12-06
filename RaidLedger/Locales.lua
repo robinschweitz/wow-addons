@@ -815,3 +815,12 @@ L["the item rules are back to their defaults (collector and shard rule off, no n
     "Beuteregeln sind zurückgesetzt (Sammeln und Splitter-Regel aus, keine Namen)."
 L["[Loot] %s could not be handed to %s after %d tries; hand it out by hand."] =
     "[Loot] %s konnte nicht an %s gegeben werden (%d Versuche); bitte von Hand vergeben."
+-- Who gets loot by rule: BEUTE's first line (FR-RL-070) and TELL THE RAID (FR-RL-071)
+L["Collector: %s   Shards: %s   Blood: %s"] = "Sammler: %s   Splitter: %s   Blut: %s"
+L["off"] = "aus"
+L["none"] = "keiner"
+L["TELL THE RAID"] = "IM RAID ANSAGEN"
+L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s."] =
+    "[Loot] Plündermeister: %s, Sammler: %s, Splitter: %s, Blut: %s."
+L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"] =
+    "Im Gruppenchat ansagen, wer die Beute bekommt: Plündermeister, Sammler, Splitter und Blut"
