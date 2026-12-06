@@ -14,7 +14,7 @@
     },
     {
       "type": "slash",
-      "value": "/ledger collect off"
+      "value": "/ledger collect on"
     },
     {
       "type": "slash",
@@ -42,6 +42,17 @@
     {
       "type": "click",
       "value": "RaidLedgerRulesAnnounce"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerCollectToggle"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerCollectName",
+        "Heiler"
+      ]
     },
     {
       "type": "wait",
@@ -88,6 +99,14 @@
       "type": "frame_text_contains",
       "frame": "RaidLedgerCollectToggle",
       "value": "SAMMELN: AUS",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.rules.collector",
+      "value": "Heiler",
       "covers": [
         "FR-RL-065"
       ]
