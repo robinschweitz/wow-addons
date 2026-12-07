@@ -181,7 +181,7 @@ test("a roll start goes to the group first, and a tie-break names the tied playe
     forge.advance(0.3, 0.25)
     local start = sentSince(before, true)[1].message
     expect(start).toContain(";20513;30;1;")
-    expect(string.match(start, "^S;[^;]+;Tester;Tester%-%d+%-%d+;20513;30;1;$")).toBeTruthy()
+    expect(string.match(start, "^S;[^;]+;Tester;Tester%-%d+%-%d+;20513;30;1;;e$")).toBeTruthy()
     forge.roll("Alice", 77)
     forge.roll("Cara", 77)                          -- Bob has an item now: no tie with him
     forge.advance(31, 0.25)
@@ -190,7 +190,7 @@ test("a roll start goes to the group first, and a tie-break names the tied playe
         if string.sub(m.message, 1, 2) == "S;" and string.find(m.message, ";15;2;", 1, true) then tie = m.message end
     end
     expect(tie).toBeTruthy()
-    expect(forge.english(string.match(tie, ";2;(.*)$"))).toBe("Alice,Cara")
+    expect(forge.english(string.match(tie, ";2;([^;]*);e$"))).toBe("Alice,Cara")
     forge.closeLoot()
 end)
 

@@ -149,6 +149,16 @@ another raider (e.g. unique items), with where they are and their status:
 `WISHLIST`. An item parked with you is not yours yet: you still get the prompt
 or auto-roll when it is rolled.
 
+**Roll in advance** (2.6.0): click an item in OFFEN to choose what to roll on
+it: **MAIN SPEC 1-100**, **OFF SPEC 1-99**, **ENHANCED** (type 1-50 points,
+rolls 1+X to 100+X) or **FOCUS 101-200**, or **NO ROLL** to clear it. Only the
+rolls the raid's roll mode allows are offered (the raid lead sets it in
+RaidLedger: normal, enhanced or focus; focus only while you have won fewer than
+2 items with focus rolls this raid). The row shows your choice (`AUTO MS`).
+When the master looter's RaidLedger rolls the item, RaidWishlist rolls your
+choice by itself, also with auto-roll off and before your wishlist entry, and
+for every copy of the item in this raid. A new raid clears all choices.
+
 ## This raid
 
 **DIESER RAID** shows every award the raid lead's ledger shares: item,
