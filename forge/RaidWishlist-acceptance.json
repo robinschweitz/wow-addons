@@ -108,7 +108,7 @@
     {
       "type": "global_equals",
       "path": "RaidLedgerDB.history.1.low",
-      "value": 21
+      "value": 1
     },
     {
       "type": "global_equals",

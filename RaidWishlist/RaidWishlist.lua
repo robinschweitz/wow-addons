@@ -373,6 +373,9 @@ local function applyOpenItems(f)
         local itemID, _, _, winner = string.match(item, "^(%d+):(%a):(%w+):(.*)$")
         if not itemID or not ns.receivedName(winner, true) then return false end
     end
+    -- An empty list of another raid (a raider's own ledger answering a sync)
+    -- is no raid to follow: it would hide the master looter's BEUTE.
+    if (f[4] or "") == "" and f[2] ~= ensureDatabase().raid.session then return false end
     if not followSession(f[2]) then manualSync.offerOlderRaid(f[2] or "", f[3]) return false end
     local list = {}
     for item in string.gmatch(f[4] or "", "[^,]+") do

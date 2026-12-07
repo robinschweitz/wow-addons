@@ -1194,7 +1194,8 @@ local function acceptSession(session, sender, mark)
         -- An older raid never replaces the current one (owner report 2026-12-07:
         -- another player's ledger answered a sync with last week's raid).
         local current, theirs = sessionStart(db.session), sessionStart(session)
-        if db.session and current and theirs and theirs < current then
+        -- An empty current raid (no awards at all) holds nothing to protect.
+        if db.session and current and theirs and theirs < current and db.history[1] then
             return keepBeside(raid, session, sender)
         end
         if raid then
@@ -1318,6 +1319,10 @@ end
 local function shareOpenItems(force)
     if not groupChannel() then return end
     local snapshot = openSnapshot()
+    -- A ledger with no raid of its own has nothing to share: an empty list
+    -- would start a raid newer than the master looter's, and wishlists would
+    -- follow it and lose BEUTE (owner report 2026-12-07).
+    if snapshot == "" and not ensureDatabase().session then return end
     if snapshot == lastOpenSnapshot and not force then return end
     lastOpenSnapshot = snapshot
     queue(table.concat({ "O", currentSession(), field(playerName()), snapshot }, ";"))
