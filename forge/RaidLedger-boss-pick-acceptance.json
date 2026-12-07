@@ -1,0 +1,131 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger collect on"
+    },
+    {
+      "type": "chest_open",
+      "value": "deathbringers_cache"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "screenshot",
+      "value": "chest_opened"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "wait",
+      "value": 4
+    },
+    {
+      "type": "slash",
+      "value": "/ledger bosses"
+    },
+    {
+      "type": "screenshot",
+      "value": "chest_boss"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerGroupByBoss"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow2"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerBossMenu1"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "picked"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger bosses"
+    }
+  ],
+  "checks": [
+    {
+      "type": "chat_contains",
+      "value": "verwahrt.",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "Todesbringer Saurfang: ",
+      "covers": [
+        "FR-RL-064"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "Lord Mark'gar: ",
+      "covers": [
+        "FR-RL-063"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.boss",
+      "value": 36612,
+      "covers": [
+        "FR-RL-063"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemRow2",
+      "value": "Lord Mark'gar",
+      "covers": [
+        "FR-RL-063"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

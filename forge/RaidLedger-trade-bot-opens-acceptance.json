@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 10"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "peer_roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von {bot}",
+        15
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerRecipient",
+        "{character}"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1"
+    },
+    {
+      "type": "screenshot",
+      "value": "before_trade"
+    },
+    {
+      "type": "peer_trade_accept",
+      "value": [
+        "bot"
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1"
+    },
+    {
+      "type": "screenshot",
+      "value": "after_trade"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer reset"
+    }
+  ],
+  "checks": [
+    {
+      "type": "chat_contains",
+      "value": " gewonnen von {bot}"
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.holder",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-066"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.trades.1.giver",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-066",
+        "FR-RL-032"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.trades.1.itemID",
+      "value": 20513,
+      "covers": [
+        "FR-RL-066",
+        "FR-RL-032"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerAwardTrade",
+      "value": "HANDELN (0)",
+      "covers": [
+        "FR-RL-066"
+      ]
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerHistory1Received",
+      "covers": [
+        "FR-RL-072"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}
