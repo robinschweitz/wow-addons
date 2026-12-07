@@ -372,7 +372,7 @@ local function acceptEditors(f, sender)
     ns.ui.refresh()
 end
 
--- isVersion: an addon version as the hellos carry it, e.g. 2.11.0.
+-- isVersion: an addon version as the hellos carry it, e.g. 2.12.0.
 function ns.isVersion(value)
     return type(value) == "string" and string.len(value) <= 16 and string.find(value, "^%d+%.%d+%.?%d*$") ~= nil
 end
