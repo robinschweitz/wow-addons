@@ -1194,8 +1194,12 @@ local function acceptSession(session, sender, mark)
         -- An older raid never replaces the current one (owner report 2026-12-07:
         -- another player's ledger answered a sync with last week's raid).
         local current, theirs = sessionStart(db.session), sessionStart(session)
-        -- An empty current raid (no awards at all) holds nothing to protect.
-        if db.session and current and theirs and theirs < current and db.history[1] then
+        -- An empty current raid (no awards at all) holds nothing to protect,
+        -- but a NEW RAID the player pressed does: until its first loot, the
+        -- other ledgers still hold last week's raid (FR-RL-023).
+        local since = db.oldBefore
+        if db.session and current and db.history[1] then since = math.max(since or 0, current) end
+        if theirs and since and theirs < since then
             return keepBeside(raid, session, sender)
         end
         if raid then
@@ -1459,6 +1463,15 @@ local function startNewRaid(quiet)
     db.history = {}
     db.startedAt = nil
     db.raidID = nil
+    -- After a NEW RAID the player pressed, the raid it closed and every raid
+    -- started more than 6 hours before it are old: another ledger's sync
+    -- answer keeps them under HISTORY (acceptSession, FR-RL-023). A raid that
+    -- started tonight is still followed (a raider who joined late and pressed
+    -- NEW RAID). Reopening or following a raid (quiet) clears it.
+    db.oldBefore = nil
+    if not quiet then
+        db.oldBefore = math.max((tonumber(string.match(db.session or "", "%-(%d+)$")) or 0) + 1, time() - 6 * 3600)
+    end
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil

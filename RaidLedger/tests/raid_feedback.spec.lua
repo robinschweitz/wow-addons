@@ -53,19 +53,19 @@ test("another ledger's award is not announced again when its loot line arrives",
     forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara" })
     forge.slash("/ledger newraid confirm")
-    receive("A;Alice-99;Alice;5;1;1281052900;21281;15209;Bob;given;0;os;12;1;99;Bob;2;;12:01")
+    receive("A;Alice-1281052000;Alice;5;1;1281052900;21281;15209;Bob;given;0;os;12;1;99;Bob;2;;12:01")
     local before = #forge.sent()
     forge.fire("CHAT_MSG_LOOT", "Bob receives loot: " .. TOME .. ".")
     expect(#sentSince(before)).toBe(0)
     -- Alice's ledger confirms it and shares that; this copy stays as received.
     expect(db().history[1].confirmed).toBe(false)
-    receive("A;Alice-99;Alice;5;2;1281052900;21281;15209;Bob;given;1;os;12;1;99;Bob;2;;12:01")
+    receive("A;Alice-1281052000;Alice;5;2;1281052900;21281;15209;Bob;given;1;os;12;1;99;Bob;2;;12:01")
     expect(db().history[1].confirmed).toBe(true)
     expect(#sentSince(before)).toBe(0)
 end)
 
 test("a shared award of an item this client has not seen gets its link once the item is known", function()
-    receive("A;Alice-99;Alice;6;1;1281052950;50667;36597;Cara;given;1;ms;80;1;100;Cara;3;;12:05")
+    receive("A;Alice-1281052000;Alice;6;1;1281052950;50667;36597;Cara;given;1;ms;80;1;100;Cara;3;;12:05")
     local record = db().history[1]
     expect(record.itemID).toBe(50667)
     forge.item(50667, { name = "Waistband of Righteous Fury", link = BELT, quality = 4 })
