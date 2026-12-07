@@ -431,8 +431,8 @@ tellButton:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 12, 12)
 tellButton:SetScript("OnClick", function()
     local collector, shards, blood = rules.summary()
     local master = ns.masterLooterName and ns.masterLooterName() or nil
-    ns.ruleHooks.announce(string.format(L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s."],
-        master or L["none"], collector, shards, blood))
+    ns.ruleHooks.announce(string.format(L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s, rolls: %s."],
+        master or L["none"], collector, shards, blood, L[ns.core.roster.rollMode()]))
 end)
 ns.tip(tellButton, L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"])
 

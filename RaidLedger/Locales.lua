@@ -820,10 +820,30 @@ L["Collector: %s   Shards: %s   Blood: %s"] = "Sammler: %s   Splitter: %s   Blut
 L["off"] = "aus"
 L["none"] = "keiner"
 L["TELL THE RAID"] = "IM RAID ANSAGEN"
-L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s."] =
-    "[Loot] Plündermeister: %s, Sammler: %s, Splitter: %s, Blut: %s."
+L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s, rolls: %s."] =
+    "[Loot] Plündermeister: %s, Sammler: %s, Splitter: %s, Blut: %s, Würfelart: %s."
 L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"] =
     "Im Gruppenchat ansagen, wer die Beute bekommt: Plündermeister, Sammler, Splitter und Blut"
+-- The roll mode (FR-RL-073)
+L["normal"] = "Normal"
+L["enhanced"] = "Enhanced"
+L["focus"] = "Fokus"
+L["focus roll"] = "Fokus-Wurf"
+L["no focus left"] = "kein Fokus mehr"
+L["ROLLS: NORMAL"] = "WÜRFELART: NORMAL"
+L["ROLLS: ENHANCED"] = "WÜRFELART: ENHANCED"
+L["ROLLS: FOCUS"] = "WÜRFELART: FOKUS"
+L["roll mode: %s."] = "Würfelart: %s."
+L["usage: /ledger rollmode normal|enhanced|focus"] = "Verwendung: /ledger rollmode normal|enhanced|focus"
+L["/ledger rollmode normal|enhanced|focus - which rolls count (enhanced: 1+X to 100+X, focus: 101-200)"] =
+    "/ledger rollmode normal|enhanced|focus - welche Würfe zählen (Enhanced: 1+X bis 100+X, Fokus: 101-200)"
+L["Which rolls count: NORMAL /rnd 100 and 99; ENHANCED also 1+X to 100+X; FOCUS also 101-200, 2 won per player and raid"] =
+    "Welche Würfe zählen: NORMAL /rnd 100 und 99; ENHANCED auch 1+X bis 100+X; FOKUS auch 101-200, 2 Gewinne pro Spieler und Raid"
+L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec, /rnd 99 off spec."] =
+    "[Loot] %s - jetzt /rnd! %d Sekunden. /rnd 100 Main-Spec, /rnd 99 Second-Spec."
+L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec, /rnd 99 off spec, /rnd 101-200 focus (2 per raid)."] =
+    "[Loot] %s - jetzt /rnd! %d Sekunden. /rnd 100 Main-Spec, /rnd 99 Second-Spec, /rnd 101-200 Fokus (2 pro Raid)."
+L[" Only main-spec roll: %s keeps the points."] = " Einziger Main-Spec-Wurf: %s behält die Punkte."
 -- Whether the winner has the item, in VERGABEN (FR-RL-072)
 L["%s has the item."] = "%s hat das Item."
 L["%s still holds it for %s."] = "%s hat es noch für %s."

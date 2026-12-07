@@ -106,7 +106,7 @@
     },
     {
       "type": "chat_contains",
-      "value": "[Loot] Plündermeister: {character}, Sammler: {character}, Splitter: aus, Blut: aus.",
+      "value": "[Loot] Plündermeister: {character}, Sammler: {character}, Splitter: aus, Blut: aus, Würfelart: Enhanced.",
       "covers": [
         "FR-RL-071"
       ]
