@@ -197,6 +197,13 @@ local function warn(entry, kind, target, link)
     ns.say(text)
 end
 
+local function give(hooks, slot, info, entry, mark, target, kind, index, tried, now)
+    attempts[slot] = { link = info.link, at = now, tries = (tried and tried.tries or 0) + 1 }
+    entry[mark] = target
+    if kind == "collect" then hooks.park(slot) end
+    GiveMasterLoot(slot, index)
+end
+
 -- rules.onLootOpened hands the next shard to the shard rule's player, else the
 -- next item to the collector: one at a time, each once the last was answered.
 function rules.onLootOpened()
@@ -211,6 +218,10 @@ function rules.onLootOpened()
     local slots = {}
     for slot in pairs(hooks.slots()) do table.insert(slots, slot) end
     table.sort(slots)
+    -- Items not tried yet go before a retry, so an item the server never
+    -- answers (a second Acidic Blood, live run c71bb0403d5e) holds back no
+    -- other item behind it (FR-RL-065, 2026-12-07).
+    local retry
     for _, slot in ipairs(slots) do
         local info = hooks.slots()[slot]
         local entry = info.entry
@@ -233,18 +244,21 @@ function rules.onLootOpened()
                 and entry[mark] == target
             if fresh or again then
                 local index = hooks.candidateIndex(target)
-                if index then
-                    if again then hooks.drop(slot) end
-                    attempts[slot] = { link = info.link, at = now, tries = (tried and tried.tries or 0) + 1 }
-                    entry[mark] = target
-                    if kind == "collect" then hooks.park(slot) end
-                    GiveMasterLoot(slot, index)
-                    return   -- one at a time: the next once the server has answered
-                else
+                if not index then
                     warn(entry, kind, target, info.link)
+                elseif fresh then
+                    give(hooks, slot, info, entry, mark, target, kind, index, nil, now)
+                    return   -- one at a time: the next once the server has answered
+                elseif not retry then
+                    retry = { slot, info, entry, mark, target, kind, index, tried }
                 end
             end
         end
+    end
+    if retry then
+        local slot, info, entry, mark, target, kind, index, tried = unpack(retry)
+        hooks.drop(slot)
+        give(hooks, slot, info, entry, mark, target, kind, index, tried, now)
     end
 end
 
