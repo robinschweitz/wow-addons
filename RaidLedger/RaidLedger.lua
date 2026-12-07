@@ -1137,6 +1137,25 @@ end
 -- its own awards keeps its raid and stores the other one beside it
 -- (FR-RL-026). `closed` marks a correction of a finished raid, which only
 -- ledgers holding that raid apply (FR-RL-027).
+-- sessionStart: the start time in a raid session ("Name-<time>"), or nil.
+local function sessionStart(session)
+    return tonumber(string.match(session or "", "%-(%d+)$"))
+end
+
+-- keepBeside stores another ledger's raid under HISTORY without switching to it
+-- (one stored raid per sender, so a spammer cannot fill the list).
+local function keepBeside(raid, session, sender)
+    if raid then return raid end
+    local db = ensureDatabase()
+    local key = lower(sender)
+    if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
+    saved.storedBy[key] = session
+    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
+    table.insert(db.raids, 1, raid)
+    saved.trim()
+    return saved.find(session)
+end
+
 local function acceptSession(session, sender, mark)
     local db = ensureDatabase()
     if session == "" then return nil end
@@ -1171,6 +1190,12 @@ local function acceptSession(session, sender, mark)
         if lower(record.origin or playerName()) == lower(playerName()) then own = true break end
     end
     if not own then
+        -- An older raid never replaces the current one (owner report 2026-12-07:
+        -- another player's ledger answered a sync with last week's raid).
+        local current, theirs = sessionStart(db.session), sessionStart(session)
+        if db.session and current and theirs and theirs < current then
+            return keepBeside(raid, session, sender)
+        end
         if raid then
             saved.reopen(raid, true)
         else
@@ -1179,14 +1204,8 @@ local function acceptSession(session, sender, mark)
         end
         return db
     end
-    if not raid then
-        local key = lower(sender)
-        if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
-        saved.storedBy[key] = session
-        raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
-        table.insert(db.raids, 1, raid)
-        saved.trim()
-    end
+    raid = keepBeside(raid, session, sender)
+    if not raid then return nil end
     saved.offer(session, sender)
     return raid
 end
