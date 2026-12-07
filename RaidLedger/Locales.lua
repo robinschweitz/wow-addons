@@ -824,3 +824,6 @@ L["[Loot] Master looter: %s, collector: %s, shards: %s, blood: %s."] =
     "[Loot] Plündermeister: %s, Sammler: %s, Splitter: %s, Blut: %s."
 L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"] =
     "Im Gruppenchat ansagen, wer die Beute bekommt: Plündermeister, Sammler, Splitter und Blut"
+-- Whether the winner has the item, in VERGABEN (FR-RL-072)
+L["%s has the item."] = "%s hat das Item."
+L["%s still holds it for %s."] = "%s hat es noch für %s."

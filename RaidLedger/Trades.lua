@@ -290,6 +290,39 @@ events:SetScript("OnEvent", function(_, event, message)
     end
 end)
 
+-- ns.deliveries (FR-RL-072): for each award of `raid` whether its recipient
+-- has the item ("has") or another player still holds it for them ("waiting").
+-- No holder means the recipient has it; otherwise a logged trade of that item
+-- from the holder to the recipient answers one award, oldest award first.
+-- Open items, disenchanted, guild-bank and removed awards are left out.
+local DELIVERED = { given = true, manual = true, held = true }
+function ns.deliveries(raid)
+    local traded, result = {}, {}
+    for _, t in ipairs(raid.trades or {}) do
+        local key = lower(t.giver) .. ";" .. lower(t.receiver) .. ";" .. tostring(t.itemID)
+        traded[key] = (traded[key] or 0) + 1
+    end
+    local history = raid.history or {}
+    for i = table.getn(history), 1, -1 do   -- newest first, so this goes oldest first
+        local record = history[i]
+        if DELIVERED[record.state] and not core.isOpenAward(record) and record.recipient then
+            local holder = record.holder
+            if not holder or holder == "" or lower(holder) == lower(record.recipient) then
+                result[record] = "has"
+            else
+                local key = lower(holder) .. ";" .. lower(record.recipient) .. ";" .. tostring(record.itemID)
+                if (traded[key] or 0) > 0 then
+                    traded[key] = traded[key] - 1
+                    result[record] = "has"
+                else
+                    result[record] = "waiting"
+                end
+            end
+        end
+    end
+    return result
+end
+
 ---------------------------------------------------------------------------
 -- HANDEL tab: the raid's trades, newest first
 ---------------------------------------------------------------------------

@@ -55,6 +55,16 @@ local awardRows = ns.rowList(function(i)
     local row = ns.listRow(list, 0, { 64, 86 }, "RaidLedgerAwardLine" .. i)
     row:SetPoint("TOPLEFT", list, "TOPLEFT", 10, -28 - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", list, "RIGHT", -10, 0)
+    -- Whether the recipient has the item (FR-RL-072): a 12 px mark between the
+    -- recipient and the state, taken from the recipient column's right end.
+    row.columns[2]:SetWidth(72)
+    row.columns[2]:ClearAllPoints()
+    row.columns[2]:SetPoint("RIGHT", row, "RIGHT", -90, 0)
+    row.received = row:CreateTexture("RaidLedgerAwardLine" .. i .. "Received", "OVERLAY")
+    row.received:SetWidth(12)
+    row.received:SetHeight(12)
+    row.received:SetPoint("RIGHT", row, "RIGHT", -77, 0)
+    row.received:Hide()
     return row
 end)
 
@@ -288,6 +298,7 @@ local function drawList()
     bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -6, 0)
     ns.setPrimary(bossButton, groupedByBoss())
     local selected = selectedRecord()
+    local delivered = ns.deliveries and ns.deliveries(core.shownRaid()) or {}
     for i, row in ipairs(awardRows) do
         local line = lines[i + awardOffset]
         local record = line and line.record
@@ -296,6 +307,7 @@ local function drawList()
             row:SetText("|cffffcc52" .. line.heading .. "|r")
             row.columns[1]:SetText("")
             row.columns[2]:SetText("")
+            row.received:Hide()
             ns.highlight(row, "heading")
             row:Show()
         elseif record then
@@ -307,6 +319,10 @@ local function drawList()
             row.columns[1]:SetTextColor(color[1], color[2], color[3])
             row.columns[2]:SetText(record.recipient or "")
             ns.classColor(row.columns[2], record.recipient)
+            local mark = delivered[record]
+            row.received:SetTexture(mark == "has" and "Interface\\RaidFrame\\ReadyCheck-Ready"
+                or "Interface\\RaidFrame\\ReadyCheck-Waiting")
+            if mark then row.received:Show() else row.received:Hide() end
             ns.highlight(row, record == selected and "selected" or (record.state == "deleted" and "muted") or nil)
             row:Show()
         else
@@ -487,6 +503,12 @@ for _, row in ipairs(awardRows) do
                 kind = record.spec, low = record.low, high = record.high }) or L["spec unknown"]), 0.8, 0.8, 0.8)
         end
         if ns.addSourceLine then ns.addSourceLine(record) end   -- FR-RL-040
+        local mark = ns.deliveries and ns.deliveries(core.shownRaid())[record]   -- FR-RL-072
+        if mark == "has" then
+            GameTooltip:AddLine(string.format(L["%s has the item."], record.recipient), 0.45, 0.85, 0.55)
+        elseif mark == "waiting" then
+            GameTooltip:AddLine(string.format(L["%s still holds it for %s."], record.holder, record.recipient), 1.00, 0.82, 0.30)
+        end
         ns.addPlayerLines(record.recipient, true)
         GameTooltip:Show()
     end)
