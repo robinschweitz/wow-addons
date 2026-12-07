@@ -100,6 +100,17 @@ test("FR-RL-040 a boss in no table and without a name shows its ID", function()
     done()
 end)
 
+test("FR-RL-040 a creature ID above 65535 is read whole from the GUID", function()
+    -- 3.3.5a GUIDs carry the creature ID in six hex digits (0xF130 + ID + counter):
+    -- Forge's loot boss 9500002 is 0x90F562 (FR-10.22 in addon-forge).
+    forge.stub("UnitClassification", function() return "worldboss" end)
+    corpse("0xF13090F562000001", nil)
+    loot(20513)
+    forge.stub("UnitClassification", function() return "normal" end)
+    expect(forge.english(lootTooltip())).toContain("From: NPC 9500002")
+    done()
+end)
+
 test("FR-RL-074 a trash creature in no table leaves BEUTE alone", function()
     corpse(TEMPLAR, "Crimson Templar")
     loot(20513)

@@ -146,7 +146,7 @@
     {
       "type": "frame_text_contains",
       "frame": "RaidLedgerExportText",
-      "value": ";15209;20513;{character};given;"
+      "value": ";9500002;20513;{character};given;"
     },
     {
       "type": "frame_text_contains",

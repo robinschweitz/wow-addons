@@ -67,7 +67,7 @@ local function npcFromGUID(guid)
     if type(guid) ~= "string" then return nil end
     local kind = string.sub(guid, 3, 5)
     if kind ~= "F13" and kind ~= "F15" then return nil end
-    return tonumber(string.sub(guid, 9, 12), 16)
+    return tonumber(string.sub(guid, 7, 12), 16)   -- six hex digits: 0xF130 + ID + counter
 end
 
 local function names()
