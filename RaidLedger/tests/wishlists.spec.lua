@@ -26,6 +26,7 @@ local function rowOf(link)
 end
 
 test("without any shared wishlist the rows show no WL count", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara" })
     forge.masterLoot({ "Tester", "Alice", "Bob", "Cara" })
     forge.openLoot({ { id = 20513 }, { id = 21281 } })

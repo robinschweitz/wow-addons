@@ -35,6 +35,7 @@ before_load(function()
 end)
 
 test("VERLAUF fits 30 saved raids with 25 raiders each", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local members = {}
     for i, name in ipairs(NAMES) do members[i] = { name = name, subgroup = math.ceil(i / 5) } end
     forge.raid(members)

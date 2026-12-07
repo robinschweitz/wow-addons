@@ -1,0 +1,137 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger rule add 50274 {character}"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger rule on"
+    },
+    {
+      "type": "quest_add",
+      "value": "shadowmourne_shards"
+    },
+    {
+      "type": "quest_add",
+      "value": "shadowmourne_blood"
+    },
+    {
+      "type": "shard_kill",
+      "value": "festergut_25h"
+    },
+    {
+      "type": "wait",
+      "value": 8
+    },
+    {
+      "type": "screenshot",
+      "value": "shard_and_blood"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRulesLine",
+      "value": "Splitter: {character}   Blut: {character}",
+      "covers": [
+        "FR-RL-070"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.rule",
+      "value": true,
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.confirmed",
+      "value": true,
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.rule",
+      "value": true,
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.recipient",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "[Schattenfrostsplitter]",
+      "covers": [
+        "FR-RL-038"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "[Fauldarms ätzendes Blut]",
+      "covers": [
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "geht an {character}.",
+      "covers": [
+        "FR-RL-038",
+        "FR-RL-068"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

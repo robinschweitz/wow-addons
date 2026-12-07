@@ -36,6 +36,7 @@ local function laterTo(name)
 end
 
 test("FR-RL-006 BEUTE states the loot result without numbered steps or instructions", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid(NAMES)
     forge.masterLoot(NAMES)
     forge.unit("target", { name = "Templer", guid = "0xF130003B69000101", dead = true, isPlayer = false })

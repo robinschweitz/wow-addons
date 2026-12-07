@@ -6,19 +6,19 @@
   "steps": [
     {
       "type": "slash",
-      "value": "/ledger rule del 20513"
-    },
-    {
-      "type": "slash",
-      "value": "/ledger rule del 6948"
-    },
-    {
-      "type": "slash",
       "value": "/ledger rule off"
     },
     {
       "type": "slash",
       "value": "/ledger rule announce on"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger collect on"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger collect me"
     },
     {
       "type": "slash",
@@ -31,20 +31,9 @@
     {
       "type": "paste",
       "value": [
-        "RaidLedgerRuleItem",
-        "6948"
-      ]
-    },
-    {
-      "type": "paste",
-      "value": [
         "RaidLedgerRuleName",
         "Heiler"
       ]
-    },
-    {
-      "type": "click",
-      "value": "RaidLedgerRuleAdd"
     },
     {
       "type": "click",
@@ -53,6 +42,17 @@
     {
       "type": "click",
       "value": "RaidLedgerRulesAnnounce"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerCollectToggle"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidLedgerCollectName",
+        "Heiler"
+      ]
     },
     {
       "type": "wait",
@@ -73,15 +73,8 @@
     },
     {
       "type": "frame_text_contains",
-      "frame": "RaidLedgerRule1Text",
-      "value": "-> Heiler",
-      "covers": [
-        "FR-RL-038"
-      ]
-    },
-    {
-      "type": "frame_visible",
-      "value": "RaidLedgerRule1Remove",
+      "frame": "RaidLedgerRuleName",
+      "value": "Heiler",
       "covers": [
         "FR-RL-038"
       ]
@@ -89,7 +82,7 @@
     {
       "type": "frame_text_contains",
       "frame": "RaidLedgerRulesToggle",
-      "value": "REGELN: AN",
+      "value": "SPLITTER: AN",
       "covers": [
         "FR-RL-038"
       ]
@@ -100,6 +93,22 @@
       "value": "ANSAGEN: AUS",
       "covers": [
         "FR-RL-038"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerCollectToggle",
+      "value": "SAMMELN: AUS",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.rules.collector",
+      "value": "Heiler",
+      "covers": [
+        "FR-RL-065"
       ]
     },
     {

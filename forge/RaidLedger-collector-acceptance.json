@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger collect on"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "wird bis zum Auswürfeln von {character} verwahrt",
+        20
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "collector_line"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger settings"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesTell"
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "screenshot",
+      "value": "rules_tell"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "chat_contains",
+      "value": "wird bis zum Auswürfeln von {character} verwahrt.",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "parked",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.recipient",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.confirmed",
+      "value": true,
+      "covers": [
+        "FR-RL-065"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRulesLine",
+      "value": "Sammler: {character}",
+      "covers": [
+        "FR-RL-070"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "[Loot] Plündermeister: {character}, Sammler: {character}, Splitter: aus, Blut: aus, Würfelart: Enhanced.",
+      "covers": [
+        "FR-RL-071"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

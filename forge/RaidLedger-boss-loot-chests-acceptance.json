@@ -13,6 +13,10 @@
       "value": "/ledger newraid confirm"
     },
     {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
       "type": "boss_target",
       "value": "deathbringer_saurfang"
     },

@@ -839,6 +839,7 @@ local function currentMasterLooterName()
         return UnitName(partyMaster == 0 and "player" or "party" .. partyMaster)
     end
 end
+ns.masterLooterName = currentMasterLooterName   -- TELL THE RAID (FR-RL-071)
 
 ---------------------------------------------------------------------------
 -- Loot method button (FR-RL-019, FR-RL-021): the leader's reminder and
@@ -855,6 +856,11 @@ lootButton:SetScript("OnDragStart", function(self) self:StartMoving() end)
 lootButton:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 lootButton:Hide()
 local inBossFight, lootForced
+-- After a boss fight in an instance the button stays quiet about master loot
+-- while the boss is looted: until the next fight starts, at most LOOT_QUIET
+-- seconds (raid feedback 2026-12-04). In a trash fight it shows again.
+local LOOT_QUIET = 300
+local bossFightEndedAt
 
 local function isGroupLeader()
     if (GetNumRaidMembers() or 0) > 0 then return IsRaidLeader() end
@@ -863,28 +869,43 @@ end
 
 -- A boss fight is a boss unit, or combat while the player or a group member
 -- targets a boss. It lasts until combat ends, so turning to an add keeps it.
+local function isBoss(unit)
+    if ns.isBossUnit then return ns.isBossUnit(unit) end
+    return UnitClassification(unit) == "worldboss"
+end
+
 local function bossTargeted()
-    if UnitClassification("target") == "worldboss" then return true end
+    if isBoss("target") then return true end
     local prefix, count = "raid", GetNumRaidMembers() or 0
     if count == 0 then prefix, count = "party", GetNumPartyMembers() or 0 end
     for i = 1, count do
-        if UnitClassification(prefix .. i .. "target") == "worldboss" then return true end
+        if isBoss(prefix .. i .. "target") then return true end
     end
     return false
 end
 
 local function readBossFight()
+    local was = inBossFight
+    local inCombat = UnitAffectingCombat("player")
+    if inCombat then bossFightEndedAt = nil end
     for i = 1, 4 do
         if UnitExists("boss" .. i) then
             inBossFight = true
             return
         end
     end
-    if not UnitAffectingCombat("player") then
+    if not inCombat then
         inBossFight = false
+        if was and IsInInstance() then bossFightEndedAt = GetTime() end
     elseif bossTargeted() then
         inBossFight = true
     end
+end
+
+-- lootQuiet: a boss fight ended a moment ago and no new fight has started.
+local function lootQuiet()
+    if bossFightEndedAt and GetTime() - bossFightEndedAt >= LOOT_QUIET then bossFightEndedAt = nil end
+    return bossFightEndedAt ~= nil
 end
 
 local LOOT_TEXTS = { group = L["LOOT: GROUP"], master = L["LOOT: MASTER"] }
@@ -898,7 +919,8 @@ local LOOT_CHANGES = {
 local function updateLootButton()
     readBossFight()
     local method = GetLootMethod()
-    local wrong = IsInInstance() and (inBossFight and method ~= "master" or not inBossFight and method == "master")
+    local wrong = IsInInstance() and (inBossFight and method ~= "master"
+        or not inBossFight and method == "master" and not lootQuiet())
     if ns.ensureDatabase().lootButtonHidden or not isGroupLeader() or not (wrong or lootForced) then
         lootButton:Hide()
         return
@@ -976,6 +998,7 @@ events:SetScript("OnEvent", function(_, event, ...)
 end)
 events:SetScript("OnUpdate", function(_, elapsed)
     calendarStep(elapsed)
+    if bossFightEndedAt and GetTime() - bossFightEndedAt >= LOOT_QUIET then updateLootButton() end
     if not inviting then return end
     inviteDelay = inviteDelay - elapsed
     if inviteDelay <= 0 then inviteStep() end

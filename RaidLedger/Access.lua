@@ -179,6 +179,12 @@ local tieBox = secondsBox("RaidLedgerTieSeconds", L["Tie-break (s)"], -82)
 local timerButton = ns.flatButton(panel, L["APPLY"], 136, "RaidLedgerApplyTimers")
 timerButton:SetHeight(20)
 timerButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -108)
+-- The roll mode (FR-RL-073): one button goes round normal -> enhanced -> focus.
+local ROLL_MODE_ORDER = { normal = "enhanced", enhanced = "focus", focus = "normal" }
+local ROLL_MODE_TEXT = { normal = L["ROLLS: NORMAL"], enhanced = L["ROLLS: ENHANCED"], focus = L["ROLLS: FOCUS"] }
+local rollModeButton = ns.flatButton(panel, ROLL_MODE_TEXT.enhanced, 136, "RaidLedgerRollMode")
+rollModeButton:SetHeight(20)
+rollModeButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -134)
 
 local miscHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
 miscHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -166)
@@ -214,11 +220,12 @@ local rulesButton = ns.flatButton(panel, L["ITEM RULES"], 136, "RaidLedgerRulesB
 rulesButton:SetHeight(20)
 rulesButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -304)
 rulesButton:SetScript("OnClick", function() if ns.rules then ns.rules.toggleWindow() end end)
-ns.tip(rulesButton, L["Items that go to a fixed player by master loot, e.g. Shadowfrost Shards"])
+ns.tip(rulesButton, L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"])
 
 function ns.refreshOptions()
     if not rollBox:HasFocus() then rollBox:SetText(tostring(ns.core.rollSeconds())) end
     if not tieBox:HasFocus() then tieBox:SetText(tostring(ns.core.tieSeconds())) end
+    rollModeButton:SetText(ROLL_MODE_TEXT[ns.core.roster.rollMode()])
     minimapButton:SetText(ns.ensureDatabase().minimapHidden and L["MINIMAP: OFF"] or L["MINIMAP: ON"])
     lootButtonOption:SetText(ns.ensureDatabase().lootButtonHidden and L["LOOT BUTTON: OFF"] or L["LOOT BUTTON: ON"])
     scaleValue:SetText(string.format("%d%%", math.floor(ns.ui.scale() * 100 + 0.5)))
@@ -237,6 +244,19 @@ timerButton:SetScript("OnClick", function()
     end
     ns.refreshOptions()
 end)
+-- setRollMode: editors only, like every other change to how loot is decided.
+local function setRollMode(mode)
+    if ns.core.roster.denied() then return end
+    if ns.core.roster.setRollMode(mode) then
+        ns.say(string.format(L["roll mode: %s."], L[mode]))
+    else
+        ns.say(L["usage: /ledger rollmode normal|enhanced|focus"])
+    end
+    ns.refreshOptions()
+end
+rollModeButton:SetScript("OnClick", function() setRollMode(ROLL_MODE_ORDER[ns.core.roster.rollMode()]) end)
+ns.commands.rollmode = function(rest) setRollMode(string.lower(ns.trim(rest or ""))) end
+table.insert(ns.help, L["/ledger rollmode normal|enhanced|focus - which rolls count (enhanced: 1+X to 100+X, focus: 101-200)"])
 minimapButton:SetScript("OnClick", function()
     ns.commands.minimap(ns.ensureDatabase().minimapHidden and "on" or "off")
     ns.refreshOptions()
@@ -250,6 +270,7 @@ lootButtonOption:SetScript("OnClick", function()
 end)
 ns.tip(rollBox, L["How long a roll runs; reminders come at half and a quarter of it"])
 ns.tip(tieBox, L["How long a tie-break runs"])
+ns.tip(rollModeButton, L["Which rolls count: NORMAL /rnd 100 and 99; ENHANCED also 1+X to 100+X; FOCUS also 101-200, 2 won per player and raid"])
 ns.tip(timerButton, L["Use these lengths for the next rolls (a running roll keeps its time)"])
 ns.tip(minimapButton, L["Show or hide the minimap button"])
 ns.tip(centerButton, L["Move this window back to the middle of the screen, at its normal size and scale"])
@@ -372,7 +393,7 @@ local function acceptEditors(f, sender)
     ns.ui.refresh()
 end
 
--- isVersion: an addon version as the hellos carry it, e.g. 2.11.0.
+-- isVersion: an addon version as the hellos carry it, e.g. 2.12.0.
 function ns.isVersion(value)
     return type(value) == "string" and string.len(value) <= 16 and string.find(value, "^%d+%.%d+%.?%d*$") ~= nil
 end

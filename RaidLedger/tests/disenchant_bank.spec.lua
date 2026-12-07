@@ -20,6 +20,7 @@ local function raidSaid(text)
 end
 
 test("DE hands the item to the enchanter named in the box; it counts for nobody", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     forge.openLoot({ { id = 20513 }, { id = 21281 }, { id = 20514 } })

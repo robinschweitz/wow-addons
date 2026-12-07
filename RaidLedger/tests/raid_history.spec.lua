@@ -50,6 +50,7 @@ end
 local firstSession, firstExport
 
 test("FR-RL-023 NEW RAID keeps the finished raid with all its awards", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara" })
     forge.advance(9, 0.25)
     award(20513, { { "Bob", 70 } })

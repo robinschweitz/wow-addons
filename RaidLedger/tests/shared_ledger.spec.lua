@@ -43,6 +43,7 @@ end
 local captured = {}
 
 test("after login the addon asks its group for the shared ledger and the wishlists", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara" })
     expect(#forge.addonMessages()).toBe(0)
     forge.advance(9, 0.25)

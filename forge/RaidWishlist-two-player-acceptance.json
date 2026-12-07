@@ -17,6 +17,10 @@
     },
     {
       "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
       "value": "/ledger timer reset"
     },
     {

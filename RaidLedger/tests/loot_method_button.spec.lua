@@ -42,6 +42,7 @@ local function button() return forge.frame("RaidLedgerLootMethod") end
 local function shown() return forge.shown("RaidLedgerLootMethod") end
 
 test("FR-RL-019 only a group's leader gets the button", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     method = "master"
     forge.fire("PLAYER_ENTERING_WORLD")
     expect(shown()).toBe(false)
@@ -93,8 +94,25 @@ test("FR-RL-019 turning to an add keeps the boss fight until combat ends", funct
     targets("target", false)
     expect(shown()).toBe(false)
     combat(false)
+    -- Raid feedback 2026-12-04: quiet while the boss is looted, then the reminder.
+    expect(shown()).toBe(false)
+    forge.advance(301, 1)
     expect(shown()).toBe(true)
     expect(forge.text("RaidLedgerLootMethod")).toBe("! BEUTE: PLÜNDERMEISTER > GRUPPE")
+end)
+
+test("FR-RL-019 after a boss kill master loot stays quiet until the next pull, which shows it in combat", function()
+    targets("target", true)
+    combat(true)
+    expect(shown()).toBe(false)
+    targets("target", false)
+    combat(false)
+    expect(shown()).toBe(false)
+    combat(true)
+    expect(shown()).toBe(true)
+    expect(forge.text("RaidLedgerLootMethod")).toBe("! BEUTE: PLÜNDERMEISTER > GRUPPE")
+    combat(false)
+    expect(shown()).toBe(true)
 end)
 
 test("FR-RL-019 master loot in a fight with trash only asks for group loot", function()

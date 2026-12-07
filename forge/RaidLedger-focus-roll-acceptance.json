@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger timer 10" },
+    { "type": "slash", "value": "/ledger rollmode focus" },
+    { "type": "slash", "value": "/ledger settings" },
+    { "type": "screenshot", "value": "settings_focus" },
+    { "type": "click", "value": "RaidLedgerTabloot" },
+    { "type": "slash", "value": "/ledger start" },
+    { "type": "wait", "value": 1 },
+    { "type": "roll", "value": [1, 100] },
+    { "type": "peer_roll", "value": [101, 200] },
+    { "type": "wait_until", "value": ["chat", "gewonnen von {bot}", 15] },
+    { "type": "wait", "value": 1 },
+    { "type": "click", "value": "RaidLedgerAward" },
+    { "type": "wait", "value": 3 },
+    { "type": "screenshot", "value": "focus_won" },
+    { "type": "slash", "value": "/ledger timer reset" },
+    { "type": "slash", "value": "/ledger rollmode enhanced" }
+  ],
+  "checks": [
+    {
+      "type": "chat_contains",
+      "value": "/rnd 101-200 Fokus (2 pro Raid)",
+      "covers": ["FR-RL-073"]
+    },
+    {
+      "type": "chat_contains",
+      "value": "Fokus-Wurf 101-200",
+      "covers": ["FR-RL-073"]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.spec",
+      "value": "fr",
+      "covers": ["FR-RL-073"]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.low",
+      "value": 101,
+      "covers": ["FR-RL-073"]
+    },
+    { "type": "no_lua_errors", "value": true }
+  ]
+}

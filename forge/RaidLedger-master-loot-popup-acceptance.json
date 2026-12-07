@@ -12,10 +12,6 @@
       "value": "/ledger newraid confirm"
     },
     {
-      "type": "slash",
-      "value": "/ledger"
-    },
-    {
       "type": "screenshot",
       "value": "master_loot_popup"
     },

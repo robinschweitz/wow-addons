@@ -6,6 +6,7 @@ before_load(function()
 end)
 
 test("unrelated system messages do not raise Lua errors", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.fire("CHAT_MSG_SYSTEM", "Ihr wart für einige Zeit inaktiv und werdet jetzt vom Spiel abgemeldet.")
     expect(#forge.errors()).toBe(0)
 end)

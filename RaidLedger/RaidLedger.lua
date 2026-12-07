@@ -22,7 +22,10 @@ local EXPORT_FORMAT = "RS2"
 local TOKEN_NAMES = { "Weiheabzeichen" }
 -- "boe": a free roll for any character on a bind-on-equip item nobody wanted
 -- for this character; it counts in no tally (the website's BOE method).
-local SPEC_NAMES = { ms = L["main spec"], os = L["off spec"], boe = L["BoE"] }
+local SPEC_NAMES = { ms = L["main spec"], os = L["off spec"], boe = L["BoE"], fr = L["focus roll"] }
+-- The roll mode (FR-RL-073): which rolls count. Focus rolls are 101-200, 2 won per player and raid.
+local ROLL_MODES = { normal = true, enhanced = true, focus = true }
+local FOCUS_ROLLS = 2
 -- Items nobody wants go to the disenchanter or the guild bank: they keep their
 -- holder (who has the item) but count for nobody.
 local NO_TALLY = { disenchanted = true, bank = true }
@@ -115,6 +118,7 @@ local function rollKind(low, high)
     if low == 1 and high == 100 then return "ms" end
     if low == 1 and high == 99 then return "os" end
     if high == low + 99 and low >= 2 and low <= 51 then return "ms" end
+    if low == 101 and high == 200 then return "fr" end   -- focus roll (FR-RL-073)
 end
 
 -- isBindOnEquip reads the item's tooltip (3.3.5a has no bind type in
@@ -170,8 +174,9 @@ end
 
 -- ranksAbove orders counted rolls: main spec first, then the fewest items, then
 -- the highest roll.
+local KIND_RANK = { fr = 3, ms = 2, os = 1 }   -- a focus roll beats main spec (FR-RL-073)
 local function ranksAbove(a, b)
-    if a.kind ~= b.kind then return a.kind == "ms" end
+    if a.kind ~= b.kind then return (KIND_RANK[a.kind] or 0) > (KIND_RANK[b.kind] or 0) end
     if (a.tally or 0) ~= (b.tally or 0) then return (a.tally or 0) < (b.tally or 0) end
     return a.value > b.value
 end
@@ -449,7 +454,8 @@ end
 ---------------------------------------------------------------------------
 local SYNC_PREFIX = "FLLedger"
 local outbox = {}
-local NOTE_CODES = { ["re-roll"] = "r", ["not in tie-break"] = "t", passed = "p", ["not counted"] = "n", ["too late"] = "l" }
+local NOTE_CODES = { ["re-roll"] = "r", ["not in tie-break"] = "t", passed = "p", ["not counted"] = "n", ["too late"] = "l",
+    ["no focus left"] = "f" }
 
 local function groupChannel()
     if GetNumRaidMembers() and GetNumRaidMembers() > 0 then return "RAID" end
@@ -578,6 +584,7 @@ local function recordAward(entry, recipient, state, confirmed)
         itemID = itemIDFromLink(entry.item),
         npc = entry.npc,
         boss = entry.boss,
+        chest = entry.chest,
         rule = byRule or nil,
         recipient = field(recipient),
         state = state,
@@ -655,6 +662,62 @@ local stateLabels = { given = L["GIVEN"], held = L["HELD BY YOU"], manual = L["M
 
 -- The core's functions that do not fit in the main chunk's 200 locals.
 local roster = { offeredRaids = {} }
+
+-- The roll mode (FR-RL-073): "normal", "enhanced" (default) or "focus".
+function roster.rollMode() return ensureDatabase().rollMode or "enhanced" end
+function roster.setRollMode(mode)
+    if not ROLL_MODES[mode] then return false end
+    ensureDatabase().rollMode = mode ~= "enhanced" and mode or nil
+    ui.refresh()
+    return true
+end
+-- roster.modeKind: the kind of a roll in this mode; nil when it does not count.
+function roster.modeKind(low, high)
+    local kind, mode = rollKind(low, high), roster.rollMode()
+    if kind == "fr" and mode ~= "focus" then return nil end
+    if kind == "ms" and low > 1 and mode ~= "enhanced" then return nil end
+    return kind
+end
+-- roster.rollStartText: the roll start line names the rolls that count.
+function roster.rollStartText()
+    local mode = roster.rollMode()
+    if mode == "normal" then return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec, /rnd 99 off spec."] end
+    if mode == "focus" then
+        return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec, /rnd 99 off spec, /rnd 101-200 focus (2 per raid)."]
+    end
+    return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec (enhanced: 1+X to 100+X, X up to 50), /rnd 99 off spec."]
+end
+-- roster.focusWon: items `name` won with a focus roll this raid, decided ones
+-- included; a lost focus roll is not used up (FR-RL-073).
+function roster.focusWon(name)
+    local key, n = lower(name), 0
+    for _, r in ipairs(ensureDatabase().history) do
+        if r.spec == "fr" and r.state ~= "deleted" and lower((r.state == "held" and r.winner) or r.recipient or "") == key then
+            n = n + 1
+        end
+    end
+    for _, entry in ipairs(active) do
+        for _, w in ipairs(entry.winners or { entry.winner }) do
+            if w.kind == "fr" and lower(w.name) == key then n = n + 1 end
+        end
+    end
+    return n
+end
+-- roster.soleEnhanced: when the item's only main-spec roll is enhanced, it
+-- counts as plain main spec without its points, which the player keeps (FR-RL-073).
+function roster.soleEnhanced(entry)
+    local main
+    for _, r in ipairs(entry.rolls) do
+        if r.kind == "ms" then
+            if main then return end
+            main = r
+        end
+    end
+    if main and main.low and main.low > 1 then
+        main.value = main.value - (main.low - 1)
+        main.low, main.high, main.kept = 1, 100, true
+    end
+end
 
 -- roster.denied stops a change by someone who is not an editor (Access.lua)
 -- and says why, in the window and in chat.
@@ -767,17 +830,21 @@ local function ensureWindowSource()
     end
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
-    roster.windowBoss = nil
+    roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
+    roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
+        roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
-        roster.windowBoss = ns.chestBoss and ns.chestBoss() or nil
+        roster.windowChest = ns.chestName and ns.chestName() or nil   -- FR-RL-063
+        roster.windowBoss = ns.chestBoss and ns.chestBoss(roster.windowChest) or nil
     else
         windowKey, windowNpc = "window:" .. windowCount, nil
-        roster.windowBoss = ns.chestBoss and ns.chestBoss() or nil
+        roster.windowChest = ns.chestName and ns.chestName() or nil   -- FR-RL-063
+        roster.windowBoss = ns.chestBoss and ns.chestBoss(roster.windowChest) or nil
     end
 end
 
@@ -816,8 +883,10 @@ local function addMasterLootItem(slot, seen)
             end
         end
     end
-    entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, rolls = {}, window = windowKey }
+    entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest, rolls = {},
+        window = windowKey }
     table.insert(copies, entry)
+    table.insert(roster.windowEntries, entry)
     lootSlots[slot] = { entry = entry, link = item, key = key }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
@@ -849,7 +918,26 @@ local function captureMasterLoot()
     for slot in pairs(lootSlots) do
         if not oldSlots[slot] then changed = true end
     end
+    if changed then roster.refreshWindowBoss() end
     return changed
+end
+
+-- roster.refreshWindowBoss: the client lists an item it has not cached yet
+-- without a link and adds it a moment later (live, 2026-12-02: a first
+-- gunship chest showed only "NPC 37035"). When the items now name a boss
+-- (FR-RL-064), it becomes the window's boss, also for its items listed or
+-- handed out before that still carry the old guess; a boss picked by hand stays.
+function roster.refreshWindowBoss()
+    if not windowKey or not ns.lootWindowBoss then return end
+    local boss
+    if roster.windowCorpse then boss = ns.corpseBoss and ns.corpseBoss(windowNpc) else boss = ns.lootWindowBoss() end
+    local old = roster.windowBoss
+    if not boss or boss == old then return end
+    roster.windowBoss = boss
+    for _, entry in ipairs(roster.windowEntries or {}) do
+        if entry.boss == old then entry.boss = boss end
+        if entry.record and entry.record.boss == old then entry.record.boss = boss end
+    end
 end
 
 -- forgetCopy: a handed-out copy has left its source.
@@ -908,8 +996,9 @@ local function onGiveMasterLoot(slot, candidate)
     if not name or not link then return end
     local mode = parkSlots[slot]
     parkSlots[slot] = nil
-    local entry = info and info.entry or { item = link, npc = windowNpc, boss = roster.windowBoss, rolls = {} }
-    pendingHandouts[slot] = { slot = slot, info = info, entry = entry, link = link, name = name, mode = mode }
+    local entry = info and info.entry or { item = link, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest,
+        rolls = {} }
+    pendingHandouts[slot] = { slot = slot, info = info, entry = entry, link = link, name = name, mode = mode, at = GetTime() }
     ui.status(string.format(L["Giving %s to %s; waiting for loot confirmation."], link, name))
 end
 hooksecurefunc("GiveMasterLoot", onGiveMasterLoot)
@@ -998,7 +1087,8 @@ end
 
 -- Receiving the shared ledger -------------------------------------------------
 local STATES = { given = true, held = true, manual = true, deleted = true, parked = true, disenchanted = true, bank = true }
-local NOTE_NAMES = { r = "re-roll", t = "not in tie-break", p = "passed", n = "not counted", l = "too late" }
+local NOTE_NAMES = { r = "re-roll", t = "not in tie-break", p = "passed", n = "not counted", l = "too late",
+    f = "no focus left" }
 
 local function split(text)
     local fields = {}
@@ -1139,7 +1229,7 @@ local function applyRecord(f, sender)
         scanTip:Hide()
     end
     record.recipient, record.state, record.confirmed = f[9], STATES[f[10]] and f[10] or "manual", f[11] == "1"
-    record.spec = (f[12] == "ms" or f[12] == "os" or f[12] == "boe") and f[12] or nil
+    record.spec = (f[12] == "ms" or f[12] == "os" or f[12] == "boe" or f[12] == "fr") and f[12] or nil
     record.roll, record.low, record.high = tonumber(f[13]), tonumber(f[14]), tonumber(f[15])
     record.winner = f[16] ~= "" and f[16] or nil
     record.rolls, record.token = tonumber(f[17]) or 0, f[18] == "1" or nil
@@ -1346,6 +1436,10 @@ local function startNewRaid(quiet)
     ns.resetTallyAdjustments()
     saved.shown = nil
     if not quiet then say(L["new raid: the award ledger is empty; the last raid is kept under HISTORY."]) end
+    -- A reopened saved raid (quiet) keeps the item rules (FR-RL-069) and the roll mode (FR-RL-073).
+    if not quiet and ns.rules and ns.rules.reset then ns.rules.reset() end
+    if not quiet then db.rollMode = nil end
+    if ns.refreshOptions then ns.refreshOptions() end
     ui.refresh()
 end
 
@@ -1463,7 +1557,7 @@ end
 -- running roll it is a late roll (FR-RL-034).
 function roster.applyRoll(name, value, lo, hi)
     local low, high = lo, hi
-    local kind = rollKind(lo, hi)
+    local kind = roster.modeKind(lo, hi)
     local entry = rollingEntry()
     if not entry then return roster.lateRoll(name, value, lo, hi, kind) end
     -- A free BoE roll takes plain /rnd 100 only.
@@ -1477,6 +1571,8 @@ function roster.applyRoll(name, value, lo, hi)
     elseif entry.tieBreak and not entry.tieBreak[name] then
         -- During a tie-break only the tied players may roll.
         note = "not in tie-break"
+    elseif kind == "fr" and roster.focusWon(name) >= FOCUS_ROLLS then
+        note = "no focus left"   -- FR-RL-073: 2 focus wins per raid
     else
         -- The first roll counts; re-rolls are ignored.
         for _, existing in ipairs(entry.rolls) do
@@ -1532,8 +1628,7 @@ local function startSelectedRoll(free)
         ui.status(string.format(L["%d-second free BoE roll started."], seconds))
     else
         local item = (entry.count or 1) > 1 and (entry.count .. "x " .. entry.item) or entry.item
-        announce(string.format(L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec (enhanced: 1+X to 100+X, X up to 50), /rnd 99 off spec."],
-            item, seconds), true)
+        announce(string.format(roster.rollStartText(), item, seconds), true)
         shareRollStart(entry, seconds)
         ui.status(string.format(L["%d-second raid roll started."], seconds))
     end
@@ -1608,6 +1703,7 @@ local function finishRoll(entry)
     local counts = tallies(isToken(entry.item), entry)   -- tokens rank by the token tally
     for _, roll in ipairs(entry.rolls) do roll.tally = tallyOf(counts, roll.name, roll.kind) end
     table.sort(entry.rolls, ranksAbove)
+    if not entry.free then roster.soleEnhanced(entry) end
     if (entry.count or 1) > 1 and not entry.free then return roster.finishBundle(entry) end
     local best = entry.rolls[1]
     local top = best.value
@@ -1644,7 +1740,8 @@ local function finishRoll(entry)
     announce(string.format(L["[Loot] %s won by %s (%d) - %s%s, %s so far."], entry.item, best.name, best.value,
         SPEC_NAMES[best.kind], best.low and best.low > 1 and (" " .. best.low .. "-" .. best.high) or "",
         ns.specCounts(counts, best.name, isToken(entry.item)))
-        .. (beaten and string.format(L[" %s (%d) has more items this raid."], beaten.name, beaten.value) or ""))
+        .. (beaten and string.format(L[" %s (%d) has more items this raid."], beaten.name, beaten.value) or "")
+        .. (best.kept and string.format(L[" Only main-spec roll: %s keeps the points."], best.name) or ""))
     if entry.later then finishLaterRoll(entry, best.name) end
 end
 
@@ -2146,7 +2243,8 @@ local function startLaterRoll(record)
             return
         end
     end
-    local entry = { item = record.item, npc = record.npc, boss = record.boss, rolls = {}, record = record, later = true }
+    local entry = { item = record.item, npc = record.npc, boss = record.boss, chest = record.chest, rolls = {}, record = record,
+        later = true }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2160,7 +2258,8 @@ local function startLaterBundle(records)
     if table.getn(records) < 2 then return startLaterRoll(records[1]) end
     for _, record in ipairs(records) do record.nobody = nil end
     local first = records[1]
-    local entry = { item = first.item, npc = first.npc, boss = first.boss, rolls = {}, records = records, later = true, count = table.getn(records) }
+    local entry = { item = first.item, npc = first.npc, boss = first.boss, chest = first.chest, rolls = {}, records = records,
+        later = true, count = table.getn(records) }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2502,6 +2601,7 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
     elseif event == "LOOT_CLOSED" then
         lootSlots, handedSlots, pendingHandouts = {}, {}, {}
         windowKey, windowNpc = nil, nil
+        if ns.rules then ns.rules.onLootClosed() end
         ui.hideMasterLoot()
         ui.refresh()
     elseif event == "CHAT_MSG_SYSTEM" then
@@ -2530,6 +2630,8 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
             ui.refresh()
             ui.refreshMasterLoot()
         end
+        -- Rules and the collector act once the candidates have arrived (FR-RL-038/048).
+        if LootFrame and LootFrame:IsShown() and ns.rules then ns.rules.onLootOpened() end
         updateRollTimers()
         shareOpenItems()
         -- Shared ledger: at most four addon messages per second.
@@ -2594,8 +2696,26 @@ ns.help = {}
 -- Item rules (FR-RL-038, Rules.lua) read the open loot window's slots.
 ns.ruleHooks = {
     slots = function() return lootSlots end,
+    announce = function(text) announce(text) end,   -- the group's chat (FR-RL-065)
     candidateIndex = candidateIndex,
     pending = function(slot) return pendingHandouts[slot] or handedSlots[slot] end,
+    -- The collector (FR-RL-065): the next hand-out of `slot` is parked, an open item.
+    park = function(slot) parkSlots[slot] = "parked" end,
+    -- The server sends the master-loot candidates after LOOT_OPENED (live, 2026-12-02).
+    hasCandidates = function()
+        for i = 1, 40 do
+            if GetMasterLootCandidate(i) then return true end
+        end
+        return false
+    end,
+    -- One hand-out at a time: busy while one waits for its answer (FR-RL-065).
+    busy = function(seconds)
+        for _, pending in pairs(pendingHandouts) do
+            if GetTime() - (pending.at or 0) < seconds then return true end
+        end
+        return false
+    end,
+    drop = function(slot) pendingHandouts[slot] = nil end,   -- an unanswered hand-out, tried again
     isMasterLooter = function()
         local method, partyLooter = GetLootMethod()
         return method == "master" and partyLooter == 0

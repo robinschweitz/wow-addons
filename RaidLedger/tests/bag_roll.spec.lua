@@ -38,6 +38,7 @@ local function raidSaid(text)
 end
 
 test("only Alt+click starts a roll; Shift or Ctrl clicks are left to the game", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })   -- the master looter is raid1
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     clickBag(0, 1, { shift = true })

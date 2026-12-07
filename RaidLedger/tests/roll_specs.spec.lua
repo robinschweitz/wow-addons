@@ -34,6 +34,7 @@ local function rollFor(id, rolls)
 end
 
 test("FR-RL-046 the roll announcement explains main spec, enhanced and off spec", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara", "Dora" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
@@ -134,7 +135,8 @@ end)
 
 test("FR-RL-057 the export carries spec and roll range for the website", function()
     forge.slash("/ledger newraid confirm")
-    rollFor(20513, { { "Alice", 130, 31, 130 } })
+    -- Cara also rolls main spec, so Alice spends her points (FR-RL-073).
+    rollFor(20513, { { "Alice", 130, 31, 130 }, { "Cara", 20 } })
     rollFor(21281, { { "Bob", 12, 1, 99 } })
     forge.slash("/ledger raid 9")
     forge.slash("/ledger export")

@@ -20,6 +20,7 @@ local function wheel(pane, delta)
 end
 
 test("the roll log keeps counted, ignored and tie-break rolls in order", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")

@@ -26,6 +26,7 @@ local function awardByHand(id, name)
 end
 
 test("without master loot an award is recorded by hand", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.party({ "Alice", "Bob" })
     awardByHand(20513, "Alice")
     awardByHand(21281, "Bob")

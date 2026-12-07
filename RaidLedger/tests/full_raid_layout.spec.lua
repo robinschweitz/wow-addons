@@ -43,6 +43,7 @@ local function laterTo(name)
 end
 
 test("before anyone rolls, ALLE counts the whole raid", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local members = {}
     for i, name in ipairs(NAMES) do
         members[i] = { name = name, subgroup = math.ceil(i / 5), classToken = CLASSES[(i - 1) % 10 + 1] }

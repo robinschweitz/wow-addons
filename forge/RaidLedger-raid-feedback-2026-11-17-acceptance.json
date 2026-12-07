@@ -8,6 +8,7 @@
   ],
   "steps": [
     { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
     { "type": "slash", "value": "/ledger timer 10" },
     { "type": "slash", "value": "/ledger start" },
     { "type": "wait", "value": 1 },
@@ -24,8 +25,11 @@
     { "type": "peer_trade", "value": 20513 },
     { "type": "wait", "value": 3 },
     { "type": "click", "value": "RaidLedgerAddItemOpen" },
+    { "type": "screenshot", "value": "add_item" },
     { "type": "click", "value": "RaidLedgerTabtrades" },
-    { "type": "screenshot", "value": "trades_and_add_item" },
+    { "type": "screenshot", "value": "trades" },
+    { "type": "click", "value": "RaidLedgerTabloot" },
+    { "type": "click", "value": "RaidLedgerAddItemOpen" },
     { "type": "slash", "value": "/ledger timer reset" }
   ],
   "checks": [

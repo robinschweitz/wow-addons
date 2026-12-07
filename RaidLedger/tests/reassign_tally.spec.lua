@@ -45,6 +45,7 @@ local function award(id, rolls)
 end
 
 test("an award counts for its winner", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara", "Dora" })
     award(20513, { { "Alice", 70 } })
     local t = tally()

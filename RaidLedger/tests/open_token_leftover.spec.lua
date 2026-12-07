@@ -74,6 +74,7 @@ test("FR-RL-059 open copies go round to the rollers", function()
 end)
 
 test("FR-RL-031 the leftover copy stays in BEUTE and says nobody wanted it", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     rollThree({})
     local row = rowShowing("3x " .. TOKEN)
     expect(row).toBeTruthy()

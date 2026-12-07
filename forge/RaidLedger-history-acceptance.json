@@ -8,6 +8,7 @@
   ],
   "steps": [
     { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
     { "type": "slash", "value": "/ledger timer 3" },
     { "type": "slash", "value": "/ledger start" },
     { "type": "wait", "value": 1 },

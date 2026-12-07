@@ -41,6 +41,7 @@ local function tokenRoll(copies, rolls)
 end
 
 test("FR-RL-056 identical tokens from one corpse are one row with their count", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara", "Dora" })
     forge.openLoot({ { id = 52025 }, { id = 52025 }, { id = 20513 }, { id = 52025 } })
     expect(forge.findText("3x " .. TOKEN)).toBeTruthy()

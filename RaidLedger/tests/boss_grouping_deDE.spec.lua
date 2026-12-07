@@ -17,6 +17,7 @@ before_load(function()
 end)
 
 test("FR-RL-042 the German BOSS button fits with 30 awards, grouped and not", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerTabButtonAwards")
     expect(forge.findText("VERGABEN (30, SCROLLEN)")).toBeTruthy()
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})

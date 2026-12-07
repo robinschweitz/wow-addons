@@ -24,6 +24,7 @@ local function db() return forge.saved("RaidLedgerDB") end
 local function line(i) return forge.text("RaidLedgerAwardLine" .. i) end
 
 test("FR-RL-042 the award list is newest first by default", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.click("RaidLedgerTabButtonAwards")
     expect(line(1)).toBe("#4  21:40  " .. CREST)
     expect(line(4)).toBe("#1  21:10  " .. TOME)

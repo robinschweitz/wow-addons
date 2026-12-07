@@ -53,6 +53,7 @@ local function rollRow(name)
 end
 
 test("a pass during the roll takes the roller out of the ranking", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Alice", "Bob", "Cara", "Dora", "Emil" })
     forge.masterLoot({ "Alice", "Bob", "Cara", "Dora", "Emil" })
     fresh()

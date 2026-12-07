@@ -27,6 +27,7 @@ local function lootFrom(guid, name)
 end
 
 test("FR-RL-040 German clients show German table names", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob" })
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     expect(lootFrom(VALANAR, "Prinz Valanar")).toContain("Von: Blutprinzenrat")

@@ -7,6 +7,7 @@ before_load(function()
 end)
 
 test("FR-RL-015 a rejected hand-out records nothing and leaves one loot row", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.masterLoot({ "Tester", "Alice" })
     forge.openLoot({ { id = 20513 } })
     forge.type("RaidLedgerRecipient", "Alice")

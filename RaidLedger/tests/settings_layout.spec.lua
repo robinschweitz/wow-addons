@@ -20,6 +20,7 @@ local function receive(message, sender)
 end
 
 test("the German settings panel fits a full raid", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local members = {}
     for i, name in ipairs(NAMES) do members[i] = { name = name, subgroup = math.ceil(i / 5), rank = i == 1 and 2 or 0 } end
     forge.raid(members)

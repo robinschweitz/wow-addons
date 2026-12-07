@@ -6,6 +6,7 @@ before_load(function()
 end)
 
 test("FR-RL-004 LEEREN removes open items and their saved awards", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice" })
     forge.masterLoot({ "Tester", "Alice" })
     forge.openLoot({ { id = 20513 } })

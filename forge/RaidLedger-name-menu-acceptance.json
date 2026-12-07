@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow1"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRecipientMenu"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "name_menu_open"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerNameMenu2"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "name_menu_picked"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerNameMenu1Text",
+      "value": "{bot}",
+      "covers": [
+        "FR-RL-061"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerNameMenu2Text",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-061"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRecipient",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-061"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

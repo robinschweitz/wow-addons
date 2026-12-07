@@ -14,6 +14,7 @@ local function sentTo(chatType, needle)
 end
 
 test("FR-RL-044 a re-roll does not replace a player's first roll", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     forge.roll("Alice", 42)

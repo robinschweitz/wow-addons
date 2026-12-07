@@ -35,6 +35,7 @@ local sentBefore
 local realExport
 
 test("FR-RL-041 the real raid's export, before test mode", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     realExport = export()
     expect(forge.english(realExport)).toContain("1;100;-;20513;Alice;manual;-;ms;-;-")
     expect(forge.english(realExport)).toContain("2;200;-;20513;Bob;manual;-;ms;-;-")
