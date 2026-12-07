@@ -2130,12 +2130,18 @@ StaticPopupDialogs["RAIDLEDGER_POINTS"] = {
     hideOnEscape = 1,
 }
 
+-- The window shows whole seconds (math.ceil), so it is redrawn only when one
+-- of them changes, not on every 0.25 s tick (a full redraw of a busy loot
+-- list each tick ran out of the offline instruction budget, 2026-12-07).
+local shownSeconds
 local function updateRollTimers()
     local running = false
+    local seconds = 0
     for _, entry in ipairs(active) do
         if entry.endsAt and not entry.winner then
             running = true
             local remaining = entry.endsAt - GetTime()
+            seconds = seconds + math.ceil(remaining)
             if remaining <= 0 then
                 finishRoll(entry)
                 ui.refresh()
@@ -2150,7 +2156,12 @@ local function updateRollTimers()
         end
     end
     -- Keep the countdown in the window ticking between rolls.
-    if running and ui.shown() then ui.refresh() end
+    if not running then
+        shownSeconds = nil
+    elseif seconds ~= shownSeconds and ui.shown() then
+        shownSeconds = seconds
+        ui.refresh()
+    end
 end
 
 -- The disenchanter roll (raid of 2026-10-26): once per raid everyone may roll
