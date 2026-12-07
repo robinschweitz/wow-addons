@@ -89,10 +89,22 @@ test("FR-RL-040 without a learned name the table's name shows", function()
     done()
 end)
 
-test("FR-RL-040 a creature in no table and without a name shows its ID", function()
+test("FR-RL-040 a boss in no table and without a name shows its ID", function()
+    -- A boss RaidLedger's tables do not know counts by the client's world-boss
+    -- classification (FR-RL-074); its loot shows the creature ID.
+    forge.stub("UnitClassification", function() return "worldboss" end)
     corpse(TEMPLAR, nil)
     loot(20513)
+    forge.stub("UnitClassification", function() return "normal" end)
     expect(forge.english(lootTooltip())).toContain("From: NPC 15209")
+    done()
+end)
+
+test("FR-RL-074 a trash creature in no table leaves BEUTE alone", function()
+    corpse(TEMPLAR, "Crimson Templar")
+    loot(20513)
+    local count = string.match(forge.english(forge.text("RaidLedgerTabButtonLoot") or ""), "%((%d+)%)")
+    expect(count).toBe("0")
     done()
 end)
 

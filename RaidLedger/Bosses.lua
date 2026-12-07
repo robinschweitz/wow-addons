@@ -170,6 +170,13 @@ function ns.lootWindowBoss()
     return bosses.fromItems(links)
 end
 
+-- ns.isBossNpc: whether a creature entry is a known boss (the boss list or the
+-- loot table, FR-RL-040/063); FR-RL-074 keeps other corpses' loot out of BEUTE.
+function ns.isBossNpc(npc)
+    npc = tonumber(npc)
+    return npc ~= nil and (BOSSES[npc] ~= nil or tableName(npc) ~= nil)
+end
+
 -- ns.corpseBoss: for a corpse that is no known boss (trash, a wrong
 -- mouse-over), the boss of its items; nil for a boss's own corpse.
 function ns.corpseBoss(npc)

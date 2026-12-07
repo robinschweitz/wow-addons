@@ -822,20 +822,24 @@ end
 local function ensureWindowSource()
     if windowKey then return end
     windowCount = windowCount + 1
-    local guid, name
+    local guid, name, worldBoss
     for _, unit in ipairs({ "target", "mouseover" }) do
         if not guid and UnitExists(unit) and UnitIsDead(unit) and not UnitIsPlayer(unit) then
             guid, name = UnitGUID(unit), UnitName(unit)
+            worldBoss = UnitClassification and UnitClassification(unit) == "worldboss"
         end
     end
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
     roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
+    roster.windowTrash = nil
     roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
+        -- FR-RL-074: a corpse that is no boss and holds no boss's items is trash.
+        roster.windowTrash = not (worldBoss or roster.windowBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -861,6 +865,7 @@ local function addMasterLootItem(slot, seen)
     local threshold = GetLootThreshold()
     if quality and threshold and quality < threshold then return end
     ensureWindowSource()
+    if roster.windowTrash then return end   -- FR-RL-074: trash loot stays out of BEUTE
     local key = windowKey .. ":" .. item
     seen[key] = (seen[key] or 0) + 1
     local copies = drops[key] or {}
