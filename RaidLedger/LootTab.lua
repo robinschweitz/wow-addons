@@ -917,6 +917,9 @@ addOpen:SetScript("OnClick", function()
 end)
 addClose:SetScript("OnClick", function() addItem:Hide() end)
 addItem:SetScript("OnHide", function() addLink:ClearFocus() addHolder:ClearFocus() end)
+-- The dialog belongs to BEUTE: leaving the tab or closing the window closes it, so it
+-- never shows through another tab (Robin's live review, 2026-12-07).
+panel:HookScript("OnHide", function() addItem:Hide() end)
 addButton:SetScript("OnClick", function()
     addLink:ClearFocus()
     addHolder:ClearFocus()
