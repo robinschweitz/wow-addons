@@ -13,6 +13,7 @@ before_load(function()
     forge.item(50231, { name = "Rotface's Acidic Blood", link = ROT, quality = 4 })
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.stub("UNKNOWNOBJECT", "Unknown")
+    forge.stub("UnitClassification", function() return "worldboss" end)   -- the corpses are bosses
 end)
 
 local function db() return forge.saved("RaidLedgerDB") end

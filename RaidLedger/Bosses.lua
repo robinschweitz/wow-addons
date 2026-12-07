@@ -177,6 +177,20 @@ function ns.isBossNpc(npc)
     return npc ~= nil and (BOSSES[npc] ~= nil or tableName(npc) ~= nil)
 end
 
+-- ns.canComeFromBoss: whether a boss or boss chest can drop the item of `link`
+-- (an item link or ID) and no raid trash does (LootTable.lua `bossItems`);
+-- FR-RL-074 lists such an item from any corpse.
+local bossItems
+function ns.canComeFromBoss(link)
+    local id = tonumber(link) or tonumber(string.match(link or "", "item:(%d+)"))
+    if not id then return false end
+    if not bossItems then
+        bossItems = {}
+        for _, item in ipairs(TABLE.bossItems or {}) do bossItems[item] = true end
+    end
+    return bossItems[id] == true
+end
+
 -- ns.corpseBoss: for a corpse that is no known boss (trash, a wrong
 -- mouse-over), the boss of its items; nil for a boss's own corpse.
 function ns.corpseBoss(npc)

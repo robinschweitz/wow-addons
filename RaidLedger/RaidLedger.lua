@@ -838,8 +838,8 @@ local function ensureWindowSource()
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
-        -- FR-RL-074: a corpse that is no boss and holds no boss's items is trash.
-        roster.windowTrash = not (worldBoss or roster.windowBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
+        -- FR-RL-074: a corpse that is no boss is trash; its items are checked one by one.
+        roster.windowTrash = not (worldBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -865,7 +865,8 @@ local function addMasterLootItem(slot, seen)
     local threshold = GetLootThreshold()
     if quality and threshold and quality < threshold then return end
     ensureWindowSource()
-    if roster.windowTrash then return end   -- FR-RL-074: trash loot stays out of BEUTE
+    -- FR-RL-074: from a trash corpse only an item a boss can drop reaches BEUTE.
+    if roster.windowTrash and not (ns.canComeFromBoss and ns.canComeFromBoss(item)) then return end
     local key = windowKey .. ":" .. item
     seen[key] = (seen[key] or 0) + 1
     local copies = drops[key] or {}
