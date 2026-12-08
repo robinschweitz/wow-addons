@@ -54,6 +54,15 @@ test("FR-RL-023 after NEW RAID an even older raid stays under HISTORY too", func
     expect(#db().history).toBe(0)
 end)
 
+-- Robin's review of PR #23 (2026-12-08): no 6-hour limit. A raid newer than
+-- the closed one is followed, however old; the instance ID will decide later.
+test("FR-RL-023 after NEW RAID a raid started after the closed one is followed, with no 6-hour limit", function()
+    local twoDays = "Cara-" .. (time() - 2 * 86400)
+    awardFrom(twoDays, "Cara", 1, 21281, "Cara")
+    expect(db().session).toBe(twoDays)
+    expect(#db().history).toBe(1)
+end)
+
 test("FR-RL-023 a raid that started tonight before NEW RAID is still followed (a raider who joined late)", function()
     local tonight = "Cara-" .. (time() - 3600)
     awardFrom(tonight, "Cara", 2, 21281, "Cara")
