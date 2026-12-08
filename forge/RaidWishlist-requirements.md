@@ -103,6 +103,13 @@
 - **Acceptance criteria:** Given RaidWishlist follows today's raid, when Monday's raid is shared, then today's raid stays followed, < on THIS RAID shows Monday with its awards, and Monday's items do not count as received.
 - **Evidence:** `RaidWishlist/tests/shared_raids.spec.lua::FR-RW-011 a shared older raid becomes a past raid and today stays followed`, `::FR-RW-011 a shared newer raid does not take over either`. The user reported it working in the game on 2026-11-07 (Monday's raid shared from Kleinermagus to Kleinbutoho); no Forge live run yet.
 
+### FR-RW-012 - Choose a roll for a dropped item in advance
+- **Status:** Verified Live
+- **Source:** Owner idea, worked out 2026-12-07, robinschweitz/wow-addons#18 (Robin agreed): choose a roll type per dropped item, then roll automatically when the master looter rolls it.
+- **Statement:** Each row of OPEN MUST let the player choose, with a click on the row, a roll for that item: none, main spec (1-100), off spec (1-99), enhanced (1+X..100+X, X 1-50 typed when chosen, prefilled with the current balance at most 50, FR-RW-004) or focus (101-200). Only the rolls that count in the raid's roll mode are offered (RaidLedger FR-RL-073: normal main and off spec; enhanced adds enhanced; focus adds focus, while the player has won fewer than 2 items with focus rolls this raid). The choice belongs to the item ID in the followed raid: it holds for every copy rolled in that raid, until the player sets none or a new raid starts. When a RaidLedger in the group starts a roll on that item (MSG-RW-1), RaidWishlist MUST roll the chosen range after the automatic-roll delay, also when the general auto-roll is off, and before a wishlist entry of the same item; in a tie-break only when the player is tied. A choice the raid's mode no longer allows (focus after 2 focus wins, or a mode changed since) MUST NOT be rolled: RaidWishlist says so and falls back to the wishlist entry, if any. The row shows the choice in words (`AUTO MS`, `AUTO OS`, `AUTO MS 21-120`, `AUTO FOCUS`). Reacting to a roll announcement in chat without RaidLedger (FR-RW-002) is `TO BE DECIDED` (#18).
+- **Acceptance criteria:** Given an item in OPEN with main spec chosen and auto-roll off, when the master looter's ledger starts its roll, then the player rolls 1-100. Given normal mode, then neither enhanced nor focus is offered; given focus mode and 2 focus wins of the player, then focus is not offered and a focus choice is not rolled. Given enhanced with 20 points, then 21-120 is rolled. Given a second copy of the item, then it is rolled too. Given a new raid, then no choice is left. Given a German client and a full OPEN list, then `forge.layoutIssues` finds nothing.
+- **Evidence:** `RaidWishlist/Preselect.lua` (choices per character in `preselect`, reset with the raid session; the menu `RaidWishlistPreselect`), `RaidWishlist.lua` (`onRollStart`, the `auto` column of OPEN); RaidLedger sends the mode in S and O (FR-RL-073). Offline: `RaidWishlist/tests/preselect.spec.lua` (11 tests: main spec with auto-roll off, precedence over the wishlist and the second copy, enhanced 21-120 and the 1-50 limit, normal mode, 2 focus wins, tie-break, new raid, malformed mode in MSG-RW-1 and MSG-RW-3, German layout and the sketch `RaidWishlist-preselect.svg`); `RaidLedger/tests/roll_mode.spec.lua::FR-RL-073 the roll start and the open items tell wishlist addons the roll mode`. Live: `forge/RaidWishlist-preselect-acceptance.json` passed 8/8 (run `2a73fd0e6f25`, 2026-12-07, wotlk-client `3c9ab6b`): main spec chosen on the parked crest in OPEN with auto-roll off, the row read `AUTO MS`, and on RaidLedger's roll start Test rolled 11 (1-100) by itself and won (`step-preselect_menu.png`, `step-preselect_rolled.png`). Enhanced, focus and the tie-break are checked offline only.
+
 ## Non-Functional Requirements
 
 ### NFR-RW-001 - Compatibility and layout
@@ -117,7 +124,7 @@ Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the gro
 ### MSG-RW-1 - S: a roll start
 - **Status:** Implemented (offline)
 - **Accepted from:** a RaidLedger in the group (FR-RW-008).
-- **Fields:** session, origin name, roll key (at most 64 characters, no `|`), item ID, seconds 1-600, round 1-20, tied names.
+- **Fields:** session, origin name, roll key (at most 64 characters, no `|`), item ID, seconds 1-600, round 1-20, tied names, roll mode (`n`, `e` or `f`; empty or missing from an older ledger means enhanced; FR-RW-012).
 
 ### MSG-RW-2 - A: an award
 - **Status:** Implemented (offline)
@@ -127,7 +134,7 @@ Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the gro
 ### MSG-RW-3 - O: a ledger's open items
 - **Status:** Implemented (offline)
 - **Accepted from:** a RaidLedger in the group.
-- **Fields:** session, origin name, item:status:source:winner entries; one bad entry drops the list.
+- **Fields:** session, origin name, item:status:source:winner entries; one bad entry drops the list; roll mode (`n`, `e` or `f`, as MSG-RW-1).
 
 ### MSG-RW-4 - R: a raid reopened in a ledger
 - **Status:** Implemented (offline)

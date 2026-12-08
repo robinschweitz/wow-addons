@@ -138,6 +138,7 @@ end
 -- The roll range for a wishlist entry: main spec 1-100 (1+X..100+X when the
 -- website marked it enhanced and EP are left), off spec always 1-99.
 local function rollRange(entry)
+    if entry.low then return entry.low, entry.high end   -- a roll chosen in OPEN (FR-RW-012)
     if entry.spec == "os" then return 1, 99 end
     local x = 0
     if entry.enhanced then
@@ -148,6 +149,7 @@ local function rollRange(entry)
 end
 
 local function rangeLabel(entry)
+    if entry.label then return entry.label end
     local low, high = rollRange(entry)
     if entry.spec == "os" then return "OS 1-99" end
     return low > 1 and ("MS " .. low .. "-" .. high) or "MS 1-100"
@@ -360,6 +362,13 @@ function ns.receivedName(value, optional)
     return string.len(value) <= 48 and not string.find(value, "[|;%c]")
 end
 
+-- The raid's roll mode in S and O (FR-RW-012, RaidLedger FR-RL-073): n, e or f;
+-- empty or missing (an older ledger) is enhanced; anything else is malformed (nil).
+function ns.rollModeCode(value)
+    if value == nil or value == "" then return "e" end
+    if value == "n" or value == "e" or value == "f" then return value end
+end
+
 -- A positive whole number, as item IDs and roll lengths are.
 function ns.positiveWhole(value, max)
     local n = tonumber(value)
@@ -367,7 +376,7 @@ function ns.positiveWhole(value, max)
 end
 
 local function applyOpenItems(f)
-    if f[3] == "" or not ns.receivedName(f[3]) then return false end
+    if f[3] == "" or not ns.receivedName(f[3]) or not ns.rollModeCode(f[5]) then return false end
     -- A malformed list is dropped whole (MSG-RW-3), never kept with its bad entries left out.
     for item in string.gmatch(f[4] or "", "[^,]+") do
         local itemID, _, _, winner = string.match(item, "^(%d+):(%a):(%w+):(.*)$")
@@ -383,6 +392,7 @@ local function applyOpenItems(f)
         end
     end
     ensureDatabase().raid.corpse[lower(f[3])] = list
+    ensureDatabase().raid.mode = ns.rollModeCode(f[5])
     return true
 end
 
@@ -416,7 +426,7 @@ local function applyAward(f, sender)
     award.rev, award.at, award.itemID = rev, tonumber(f[6]) or 0, itemID
     award.item = itemLink(itemID)
     award.recipient, award.state = f[9], f[10]
-    award.spec = (f[12] == "ms" or f[12] == "os") and f[12] or nil
+    award.spec = (f[12] == "ms" or f[12] == "os" or f[12] == "fr") and f[12] or nil
     award.roll, award.winner = tonumber(f[13]), f[16] ~= "" and f[16] or nil
     award.token = f[18] == "1" or isToken(award.item) or nil
     raid.awards[key] = award
@@ -784,7 +794,7 @@ local wishList = addList("wish", "RaidWishlistWish", counted(L["WISHLIST"]),
     { { "note", 140, "dim", "LEFT" }, { "range", 70 } },
     L["No wishlist yet.\nCopy the export on the guild website, then IMPORT."])
 local openList = addList("open", "RaidWishlistOpen", counted(L["OPEN"]),
-    { { "where", 110, "soft", "LEFT" }, { "tag", 130 } },
+    { { "where", 110, "soft", "LEFT" }, { "auto", 84, {0.45, 0.85, 0.55} }, { "tag", 130 } },
     L["No loot is waiting to be rolled."])
 local raidList = addList("raid", "RaidWishlistRaid", counted(L["THIS RAID"]),
     { { "recipient", 100, "text", "LEFT" }, { "tag", 70 } },
@@ -1253,6 +1263,9 @@ local function updateOpen()
                 row.columns.tag:SetTextColor(1.00, 0.82, 0.30)
             end
             row:SetBackdropColor(palette.row[1], palette.row[2], palette.row[3], wished and 0.9 or 0)
+            -- A click chooses a roll for the item (FR-RW-012, Preselect.lua).
+            row.columns.auto:SetText(ns.preselect and ns.preselect.label(item.itemID) or "")
+            if ns.preselect then row:SetScript("OnClick", ns.preselect.onRowClick) end
             row:Show()
         else
             row:Hide()
@@ -1643,6 +1656,7 @@ local function onRollStart(f)
     -- A malformed roll start is dropped before it touches anything (MSG-RW-1).
     if not ns.positiveWhole(f[5]) or not ns.positiveWhole(f[6], 600) or not ns.positiveWhole(round, 20) then return end
     if not ns.receivedName(f[3]) or string.len(f[4]) > 64 or string.find(f[4], "[|;%c]") then return end
+    if not ns.rollModeCode(f[9]) then return end
     -- The first roll of a new raid can be its first message: switch to that
     -- raid before asking what was received (last raid's awards do not count).
     -- A ledger that still holds an older raid prompts too, but keeps this
@@ -1650,7 +1664,9 @@ local function onRollStart(f)
     if (f[2] or "") == "" then return end
     local before = ensureDatabase().raid.session
     if followSession(f[2]) and ensureDatabase().raid.session ~= before then refresh() end
-    local entry = findWish(itemID)
+    if f[2] == ensureDatabase().raid.session then ensureDatabase().raid.mode = ns.rollModeCode(f[9]) end
+    -- A roll chosen in OPEN goes first (FR-RW-012), then the wishlist entry.
+    local entry = (ns.preselect and ns.preselect.entryFor(itemID, ns.rollModeCode(f[9]))) or findWish(itemID)
     if not entry then return end
     if round > 1 then
         local tied = false
@@ -1667,7 +1683,7 @@ local function onRollStart(f)
         Wishlist:Show()
     end
     local _, char = ensureDatabase()
-    if char.auto then
+    if char.auto or entry.chosen then
         pendingRoll = { entry = entry, key = key, at = GetTime() + AUTO_DELAY }
         status:SetText(string.format(L["Auto-roll: %s for %s in a moment."], rangeLabel(entry), itemLink(entry.itemID)))
     else
@@ -2334,3 +2350,11 @@ SlashCmdList["RAIDWISHLIST"] = function(message)
         for _, line in ipairs(HELP) do say(line) end
     end
 end
+
+-- What Preselect.lua (FR-RW-012) needs from this file; a table, so this file's
+-- 200-local limit is not touched.
+ns.wl = {
+    ensureDatabase = ensureDatabase, isPlayer = isPlayer, awardOwner = awardOwner, sortedAwards = sortedAwards,
+    enhancedPoints = enhancedPoints, itemLink = itemLink, refresh = refresh, status = status,
+    flatButton = flatButton, label = label, makeBackdrop = makeBackdrop, window = Wishlist, openPane = openList.pane,
+}

@@ -485,7 +485,8 @@ local function shareRollStart(entry, seconds, tied)
     end
     local itemID = string.match(entry.item or "", "item:(%d+)")
     table.insert(outbox, 1, table.concat({ "S", currentSession(), field(playerName()), entry.rollKey,
-        itemID or "", seconds, entry.round or 1, tied and table.concat(tied, ",") or "" }, ";"))
+        itemID or "", seconds, entry.round or 1, tied and table.concat(tied, ",") or "",
+        string.sub(ensureDatabase().rollMode or "enhanced", 1, 1) }, ";"))   -- roll mode, FR-RW-012
 end
 
 -- currentSession names this raid's ledger; it changes with every new raid.
@@ -671,6 +672,8 @@ function roster.setRollMode(mode)
     ui.refresh()
     return true
 end
+-- roster.modeCode: the mode as wishlist addons read it in S and O (n, e, f; RaidWishlist FR-RW-012).
+function roster.modeCode() return string.sub(roster.rollMode(), 1, 1) end
 -- roster.modeKind: the kind of a roll in this mode; nil when it does not count.
 function roster.modeKind(low, high)
     local kind, mode = rollKind(low, high), roster.rollMode()
@@ -1295,7 +1298,7 @@ local function shareOpenItems(force)
     local snapshot = openSnapshot()
     if snapshot == lastOpenSnapshot and not force then return end
     lastOpenSnapshot = snapshot
-    queue(table.concat({ "O", currentSession(), field(playerName()), snapshot }, ";"))
+    queue(table.concat({ "O", currentSession(), field(playerName()), snapshot, roster.modeCode() }, ";"))
 end
 
 -- answerSync sends our own awards, and the asker's (their backup), so a

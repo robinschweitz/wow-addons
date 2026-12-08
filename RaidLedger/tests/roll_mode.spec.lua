@@ -110,3 +110,22 @@ test("FR-RL-073 the roll start names the focus roll, and the settings fit in Ger
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(#forge.errors()).toBe(0)
 end)
+
+test("FR-RL-073 the roll start and the open items tell wishlist addons the roll mode", function()
+    forge.slash("/ledger rollmode focus")
+    forge.slash("/ledger clear")
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.openLoot({ { id = 20513 } })
+    forge.slash("/ledger start")
+    forge.advance(3, 0.25)
+    local start, open
+    for _, m in ipairs(forge.addonMessages()) do
+        if string.sub(m.message, 1, 2) == "S;" then start = m.message end
+        if string.sub(m.message, 1, 2) == "O;" then open = m.message end
+    end
+    expect(string.sub(start, -2)).toBe(";f")
+    expect(string.sub(open, -2)).toBe(";f")
+    forge.advance(31, 0.25)
+    forge.closeLoot()
+    forge.slash("/ledger rollmode enhanced")
+end)

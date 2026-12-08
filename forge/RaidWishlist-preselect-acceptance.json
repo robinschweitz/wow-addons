@@ -1,0 +1,46 @@
+{
+  "version": 1,
+  "addon": "RaidWishlist",
+  "companions": [
+    "RaidLedger"
+  ],
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {"type": "slash", "value": "/ledger newraid confirm"},
+    {"type": "slash", "value": "/ledger reset"},
+    {"type": "slash", "value": "/ledger timer 6"},
+    {"type": "slash", "value": "/wish auto off"},
+    {"type": "click", "value": "RaidLedgerMasterLootLater"},
+    {"type": "click", "value": "RaidLedgerMasterLootMember1_1"},
+    {"type": "wait", "value": 3},
+    {"type": "slash", "value": "/wish"},
+    {"type": "click", "value": "RaidWishlistTabopen"},
+    {"type": "click", "value": "RaidWishlistOpen1"},
+    {"type": "screenshot", "value": "preselect_menu"},
+    {"type": "click", "value": "RaidWishlistPreselectMS"},
+    {"type": "wait_until", "value": ["frame", "RaidWishlistOpen1Auto", "AUTO MS", 5]},
+    {"type": "screenshot", "value": "preselect_chosen"},
+    {"type": "click", "value": "RaidLedgerItemRow2"},
+    {"type": "click", "value": "RaidLedgerStart"},
+    {"type": "wait_until", "value": ["chat", "(1-100)", 10]},
+    {"type": "screenshot", "value": "preselect_rolled"},
+    {"type": "wait_until", "value": ["chat", "gewonnen von", 12]},
+    {"type": "click", "value": "RaidLedgerAward"},
+    {"type": "wait", "value": 2},
+    {"type": "screenshot", "value": "preselect_awarded"}
+  ],
+  "checks": [
+    {"type": "event_fired", "value": "CHAT_MSG_ADDON", "covers": ["FR-RW-012"]},
+    {"type": "chat_contains", "value": "(1-100)", "covers": ["FR-RW-012"]},
+    {"type": "global_equals", "path": "RaidWishlistDB.chars.{character}.auto", "value": false},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.itemID", "value": 20513},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.winner", "value": "{character}", "covers": ["FR-RW-012"]},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.low", "value": 1, "covers": ["FR-RW-012"]},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.high", "value": 100, "covers": ["FR-RW-012"]},
+    {"type": "no_lua_errors", "value": true}
+  ]
+}
