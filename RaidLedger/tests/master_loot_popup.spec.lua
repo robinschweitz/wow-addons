@@ -6,6 +6,8 @@ local BOOTS = "|cffa335ee|Hitem:20514:0:0:0:0:0:0:0:60|h[Abyssal Boots]|h|r"
 local RING = "|cffa335ee|Hitem:20515:0:0:0:0:0:0:0:60|h[Abyssal Ring]|h|r"
 
 before_load(function()
+    -- The test corpse stands for a boss kill: only boss loot reaches BEUTE (FR-RL-074).
+    forge.stub("UnitClassification", function() return "worldboss" end)
     forge.locale("deDE", { RANDOM_ROLL_RESULT = "%1$s würfelt. Ergebnis: %2$d (%3$d-%4$d)" })
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire", link = TOME, quality = 4 })

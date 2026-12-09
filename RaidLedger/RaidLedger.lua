@@ -69,7 +69,7 @@ local function npcFromGUID(guid)
     if type(guid) ~= "string" then return nil end
     local kind = string.sub(guid, 3, 5)
     if kind ~= "F13" and kind ~= "F15" then return nil end
-    return tonumber(string.sub(guid, 9, 12), 16)
+    return tonumber(string.sub(guid, 7, 12), 16)   -- six hex digits: 0xF130 + ID + counter
 end
 
 -- patternFromFormat turns a client format string (LOOT_ITEM, RANDOM_ROLL_RESULT)
@@ -825,20 +825,24 @@ end
 local function ensureWindowSource()
     if windowKey then return end
     windowCount = windowCount + 1
-    local guid, name
+    local guid, name, worldBoss
     for _, unit in ipairs({ "target", "mouseover" }) do
         if not guid and UnitExists(unit) and UnitIsDead(unit) and not UnitIsPlayer(unit) then
             guid, name = UnitGUID(unit), UnitName(unit)
+            worldBoss = UnitClassification and UnitClassification(unit) == "worldboss"
         end
     end
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
     roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
+    roster.windowTrash = nil
     roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
+        -- FR-RL-074: a corpse that is no boss is trash; its items are checked one by one.
+        roster.windowTrash = not (worldBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -864,6 +868,8 @@ local function addMasterLootItem(slot, seen)
     local threshold = GetLootThreshold()
     if quality and threshold and quality < threshold then return end
     ensureWindowSource()
+    -- FR-RL-074: from a trash corpse only an item a boss can drop reaches BEUTE.
+    if roster.windowTrash and not (ns.canComeFromBoss and ns.canComeFromBoss(item)) then return end
     local key = windowKey .. ":" .. item
     seen[key] = (seen[key] or 0) + 1
     local copies = drops[key] or {}
@@ -1135,6 +1141,25 @@ end
 -- its own awards keeps its raid and stores the other one beside it
 -- (FR-RL-026). `closed` marks a correction of a finished raid, which only
 -- ledgers holding that raid apply (FR-RL-027).
+-- sessionStart: the start time in a raid session ("Name-<time>"), or nil.
+local function sessionStart(session)
+    return tonumber(string.match(session or "", "%-(%d+)$"))
+end
+
+-- keepBeside stores another ledger's raid under HISTORY without switching to it
+-- (one stored raid per sender, so a spammer cannot fill the list).
+local function keepBeside(raid, session, sender)
+    if raid then return raid end
+    local db = ensureDatabase()
+    local key = lower(sender)
+    if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
+    saved.storedBy[key] = session
+    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
+    table.insert(db.raids, 1, raid)
+    saved.trim()
+    return saved.find(session)
+end
+
 local function acceptSession(session, sender, mark)
     local db = ensureDatabase()
     if session == "" then return nil end
@@ -1169,6 +1194,17 @@ local function acceptSession(session, sender, mark)
         if lower(record.origin or playerName()) == lower(playerName()) then own = true break end
     end
     if not own then
+        -- An older raid never replaces the current one (owner report 2026-12-07:
+        -- another player's ledger answered a sync with last week's raid).
+        local current, theirs = sessionStart(db.session), sessionStart(session)
+        -- An empty current raid (no awards at all) holds nothing to protect,
+        -- but a NEW RAID the player pressed does: until its first loot, the
+        -- other ledgers still hold last week's raid (FR-RL-023).
+        local since = db.oldBefore
+        if db.session and current and db.history[1] then since = math.max(since or 0, current) end
+        if session == db.closedSession or theirs and since and theirs < since then
+            return keepBeside(raid, session, sender)
+        end
         if raid then
             saved.reopen(raid, true)
         else
@@ -1177,14 +1213,8 @@ local function acceptSession(session, sender, mark)
         end
         return db
     end
-    if not raid then
-        local key = lower(sender)
-        if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
-        saved.storedBy[key] = session
-        raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
-        table.insert(db.raids, 1, raid)
-        saved.trim()
-    end
+    raid = keepBeside(raid, session, sender)
+    if not raid then return nil end
     saved.offer(session, sender)
     return raid
 end
@@ -1296,6 +1326,10 @@ end
 local function shareOpenItems(force)
     if not groupChannel() then return end
     local snapshot = openSnapshot()
+    -- A ledger with no raid of its own has nothing to share: an empty list
+    -- would start a raid newer than the master looter's, and wishlists would
+    -- follow it and lose BEUTE (owner report 2026-12-07).
+    if snapshot == "" and not ensureDatabase().session then return end
     if snapshot == lastOpenSnapshot and not force then return end
     lastOpenSnapshot = snapshot
     queue(table.concat({ "O", currentSession(), field(playerName()), snapshot, roster.modeCode() }, ";"))
@@ -1432,6 +1466,18 @@ local function startNewRaid(quiet)
     db.history = {}
     db.startedAt = nil
     db.raidID = nil
+    -- After a NEW RAID the player pressed, the raid it closed (by its key) and
+    -- every raid that started before it are old: another ledger's sync answer
+    -- keeps them under HISTORY (acceptSession, FR-RL-023). A raid that started
+    -- after it is followed (a raider who joined late and pressed NEW RAID); no
+    -- time limit (Robin's review of PR #23: the raid instance's ID will decide).
+    -- Reopening or following a raid (quiet) clears both.
+    db.oldBefore, db.closedSession = nil, nil
+    if not quiet and db.session then
+        db.closedSession = db.session
+        local started = sessionStart(db.session)
+        db.oldBefore = started and started + 1
+    end
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil

@@ -73,3 +73,22 @@ test("FR-RL-069 reopening a saved raid keeps the item rules", function()
     expect(forge.english(rules.blood)).toBe("Dps")
     expect(#forge.errors()).toBe(0)
 end)
+
+-- Owner, 2026-12-08 (PR #23): before the first boss kill there is no loot, but
+-- the master looter may already set the rules (collector on). Following
+-- another ledger's raid then (its sync answer) keeps them; only NEW RAID
+-- resets them.
+test("FR-RL-069 following another ledger's raid after NEW RAID keeps the item rules", function()
+    forge.slash("/ledger newraid confirm")
+    setEverything()
+    local newer = "Alice-" .. (time() + 60)
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", table.concat({ "A", newer, "Alice", 1, 1, time(), 20513, "", "Alice",
+        "given", 1, "ms", 50, 1, 100, "Alice", 1, "", "21:00" }, ";"), "RAID", "Alice")
+    expect(db().session).toBe(newer)
+    local rules = db().rules
+    expect(rules.collect).toBe(true)
+    expect(forge.english(rules.collector)).toBe("Heiler")
+    expect(rules.enabled).toBe(true)
+    expect(forge.english(rules.blood)).toBe("Dps")
+    expect(#forge.errors()).toBe(0)
+end)
