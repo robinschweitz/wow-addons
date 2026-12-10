@@ -331,6 +331,11 @@ contain a name or an item. The log only records: awards are still corrected in
 VERGABEN. NEW RAID keeps the log with the raid under VERLAUF. At most 300
 lines per raid are kept.
 
+A trade of yours that should be listed but is not: `/ledger tracetrades`
+prints each step of your next trades to your own chat (the partner, the items,
+the client's "Trade complete." message and why the trade was or was not
+logged). It changes nothing, and it is off again after `/reload`.
+
 ## Loot added by hand
 
 Raid loot that never was in your master-loot window (tokens a raider got

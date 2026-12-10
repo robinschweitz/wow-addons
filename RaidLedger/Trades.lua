@@ -17,6 +17,16 @@ local TRADE_GRACE = 5   -- seconds a closed trade window may still report "Trade
 
 local trade               -- { partner, items, accepted, closedAt } of the open or just closed trade
 
+-- The trade trace (FR-RL-076): `/ledger tracetrades` prints each trade step to
+-- the player's own chat window, to find why a real client logs no trade. It
+-- starts off on every login and /reload, is never saved, and changes nothing.
+local tracing = false
+local function trace(text)
+    if tracing then DEFAULT_CHAT_FRAME:AddMessage("RaidLedger trade: " .. (string.gsub(text, "|", "||"))) end
+end
+local function yes(value) return value and "yes" or "no" end
+local function ids(list) return table.concat(list or {}, ",") end
+
 local function db() return ns.ensureDatabase() end
 local function lower(name) return ns.lower(name or "") end
 
@@ -83,27 +93,43 @@ end
 -- The items offered when the player accepts are what the trade hands over:
 -- any later change unaccepts it, and on completion the slots empty.
 hooksecurefunc("AcceptTrade", function()
-    if not trade or trade.closedAt then return end
+    if not trade or trade.closedAt then
+        trace("AcceptTrade with no open trade")
+        return
+    end
     trade.partner = trade.partner or UnitName("NPC")
     trade.accepted = tradeItems()
+    trace("AcceptTrade items=" .. ids(trade.accepted))
 end)
 
 local function onTradeComplete()
     local done = trade
     trade = nil
-    if not done or not done.partner or (done.closedAt and GetTime() - done.closedAt > TRADE_GRACE) then return end
+    if not done then return trace("not logged: no open trade") end
+    if done.closedAt and GetTime() - done.closedAt > TRADE_GRACE then
+        return trace(string.format("not logged: the window closed %.1f s before", GetTime() - done.closedAt))
+    end
+    if not done.partner then return trace("not logged: no partner") end
     local receiver = inRaid(done.partner)
-    if not receiver then return end
+    if not receiver then return trace("not logged: " .. done.partner .. " is not in the group") end
     local giver = ns.playerName()
     local session = db().session
     local logged = 0
-    for _, itemID in ipairs(done.accepted or done.items or {}) do
+    local items = done.accepted or done.items or {}
+    if table.getn(items) == 0 then trace("not logged: no items") end
+    trace(string.format("items from %s: %s", done.accepted and "AcceptTrade" or "the last slot change", ids(items)))
+    for _, itemID in ipairs(items) do
         if isRaidLoot(itemID) then
             local at = time()
             if addTrade(giver, receiver, itemID, at) then
                 logged = logged + 1
+                trace(itemID .. ": logged")
                 if session then ns.queue(table.concat({ "X", session, ns.field(receiver), itemID, at }, ";")) end
+            else
+                trace(itemID .. ": already logged")
             end
+        else
+            trace(itemID .. ": not raid loot")
         end
     end
     if logged > 0 then ui.refresh() end
@@ -269,19 +295,40 @@ ns.commands.trade = function(rest)
 end
 table.insert(ns.help, L["/ledger trade [name] - trade a winner the items you hold for them"])
 
+ns.commands.tracetrades = function()   -- FR-RL-076
+    tracing = not tracing
+    ns.say(tracing and "trade trace on" or "trade trace off")
+end
+table.insert(ns.help, L["/ledger tracetrades - print each trade step to your chat (why a trade is not logged)"])
+
 local events = CreateFrame("Frame")
 for _, event in ipairs({ "TRADE_SHOW", "TRADE_PLAYER_ITEM_CHANGED", "TRADE_ACCEPT_UPDATE", "TRADE_CLOSED", "UI_INFO_MESSAGE" }) do
     events:RegisterEvent(event)
 end
-events:SetScript("OnEvent", function(_, event, message)
+events:SetScript("OnEvent", function(_, event, message, other)
     if event == "TRADE_SHOW" then
         trade = { partner = UnitName("NPC"), items = {} }
+        if tracing then
+            trace(string.format("TRADE_SHOW partner=%s in group=%s held=%d", trade.partner or "none",
+                yes(trade.partner and inRaid(trade.partner)), table.getn(ns.heldFor(trade.partner))))
+        end
         fillTrade()
     elseif event == "TRADE_PLAYER_ITEM_CHANGED" or event == "TRADE_ACCEPT_UPDATE" then
         snapshot()
+        if tracing then
+            trace(event .. " " .. tostring(message) .. (event == "TRADE_ACCEPT_UPDATE" and " " .. tostring(other) or "")
+                .. " items=" .. ids(tradeItems()) .. (trade and "" or " (no open trade)"))
+        end
     elseif event == "TRADE_CLOSED" then
         if trade and not trade.closedAt then trade.closedAt = GetTime() end
-    elseif message == ERR_TRADE_COMPLETE then
+        trace("TRADE_CLOSED")
+    end
+    if event ~= "UI_INFO_MESSAGE" then return end
+    if tracing and (trade or message == ERR_TRADE_COMPLETE or message == ERR_TRADE_CANCELLED) then
+        trace(string.format('UI_INFO_MESSAGE "%s" complete=%s cancelled=%s', tostring(message),
+            yes(message == ERR_TRADE_COMPLETE), yes(message == ERR_TRADE_CANCELLED)))
+    end
+    if message == ERR_TRADE_COMPLETE then
         onTradeComplete()
     elseif message == ERR_TRADE_CANCELLED then
         trade = nil

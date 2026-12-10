@@ -824,6 +824,8 @@ L["%s won more than 6 items from you: trade again for the rest."] =
     "%s hat mehr als 6 Items bei dir gewonnen: für den Rest noch einmal handeln."
 L["/ledger trade [name] - trade a winner the items you hold for them"] =
     "/ledger trade [Name] - einem Gewinner die Items handeln, die du für ihn hast"
+L["/ledger tracetrades - print each trade step to your chat (why a trade is not logged)"] =
+    "/ledger tracetrades - jeden Handelsschritt in deinen Chat schreiben (warum ein Handel nicht protokolliert wird)"
 
 -- The shard rule owns its shards in BEUTE (raid feedback 2026-12-04)
 L["Goes to %s by the shard rule (SHARDS: OFF to hand it out yourself)."] =
