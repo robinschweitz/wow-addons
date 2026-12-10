@@ -98,6 +98,14 @@
     {
       "type": "slash",
       "value": "/ledger timer reset"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTablog"
+    },
+    {
+      "type": "screenshot",
+      "value": "log"
     }
   ],
   "checks": [
@@ -144,6 +152,23 @@
       "value": "RaidLedgerHistory1Received",
       "covers": [
         "FR-RL-072"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerLogRow1",
+      "value": "{character} -> {bot}",
+      "covers": [
+        "FR-RL-075",
+        "FR-RL-032"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerLogRow2",
+      "value": "(liegt bei {character})",
+      "covers": [
+        "FR-RL-075"
       ]
     },
     {

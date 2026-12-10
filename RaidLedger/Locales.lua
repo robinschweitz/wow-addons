@@ -634,15 +634,46 @@ L["%s has no late roll on the selected item."] = "%s hat keinen späten Wurf auf
 L["%s has no late roll on award #%d."] = "%s hat keinen späten Wurf auf Vergabe #%d."
 L["%s rolled too late (%d): right-click the roll to allow it."] = "%s hat zu spät gewürfelt (%d): Rechtsklick auf den Wurf lässt ihn zu."
 
--- Raid feedback 2026-11-17: a shared trade log (FR-RL-032)
-L["TRADES (%d)"] = "HANDEL (%d)"
-L["TRADES OF THIS RAID (%d)"] = "HANDEL IN DIESEM RAID (%d)"
-L["TRADES OF THIS RAID (%d, SCROLL)"] = "HANDEL IN DIESEM RAID (%d, SCROLLEN)"
-L["No trades of raid loot yet. Every RaidLedger in the raid shares the trades it makes."] =
-    "Noch kein Handel mit Raid-Beute. Jeder RaidLedger im Raid teilt den Handel, den er macht."
+-- The audit log, PROTOKOLL (FR-RL-075; it replaced the HANDEL tab of FR-RL-032)
+L["LOG (%d)"] = "PROTOKOLL (%d)"
+L["LOG OF THIS RAID (%d)"] = "PROTOKOLL DIESES RAIDS (%d)"
+L["LOG OF THIS RAID (%d, SCROLL)"] = "PROTOKOLL DIESES RAIDS (%d, SCROLLEN)"
+L["LOG OF THIS RAID (%d OF %d)"] = "PROTOKOLL DIESES RAIDS (%d VON %d)"
+L["LOG OF THIS RAID (%d OF %d, SCROLL)"] = "PROTOKOLL DIESES RAIDS (%d VON %d, SCROLLEN)"
+L["TRADE"] = "HANDEL"
+L["AWARD"] = "VERGABE"
+L["CORRECTION"] = "KORREKTUR"
+L["DISENCHANTER"] = "ENTZAUBERER"
+L["EDITORS"] = "FREIGABE"
+L["SHOW: ALL"] = "ZEIGEN: ALLE"
+L["SHOW: TRADES"] = "ZEIGEN: HANDEL"
+L["SHOW: AWARDS"] = "ZEIGEN: VERGABEN"
+L["SHOW: CORRECTIONS"] = "ZEIGEN: KORREKTUREN"
+L["SHOW: OTHER"] = "ZEIGEN: SONSTIGES"
+L["SEARCH"] = "SUCHEN"
+L["token MS"] = "Token MS"
+L["token OS"] = "Token OS"
+L["%s removed (was %s)"] = "%s entfernt (war %s)"
+L["%s added by hand, held by %s"] = "%s von Hand hinzugefügt, liegt bei %s"
+L["%s held by %s"] = "%s liegt bei %s"
+L["%s open, held by %s"] = "%s offen, liegt bei %s"
+L["%s disenchanted by %s"] = "%s entzaubert von %s"
+L["%s to the guild bank (%s)"] = "%s an die Gildenbank (%s)"
+L["%s -> %s (held by %s)"] = "%s -> %s (liegt bei %s)"
+L[" (changed)"] = " (geändert)"
+L["disenchanter: %s"] = "Entzauberer: %s"
+L["items of %s: %s"] = "Items von %s: %s"
+L["Changed by %s at %s."] = "Geändert von %s (%s)."
 L["%s gave it to %s at %s."] = "%s hat es an %s gegeben (%s)."
-L["Who traded which raid loot to whom: yours and your raid mates' trades (it changes no award)"] =
-    "Wer welche Raid-Beute an wen gehandelt hat: dein Handel und der deiner Mitspieler (ändert keine Vergabe)"
+L["Nothing changed in this raid's ledger yet. Every RaidLedger in the raid shares its changes."] =
+    "Noch keine Änderung in diesem Raid. Jeder RaidLedger im Raid teilt seine Änderungen."
+L["No line matches the filter or the search."] = "Keine Zeile passt zum Filter oder zur Suche."
+L["Show only lines that contain this text: a player, a name or an item"] =
+    "Nur Zeilen mit diesem Text zeigen: ein Spieler, ein Name oder ein Gegenstand"
+L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors)"] =
+    "Alle Zeilen zeigen oder nur Handel, Vergaben, Korrekturen oder den Rest (Entzauberer, Freigabe)"
+L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter and the editors (the log changes nothing)"] =
+    "Was sich in diesem Raid geändert hat, wer es war und wann: Handel, Vergaben, Korrekturen, Entzauberer und Freigabe (das Protokoll ändert nichts)"
 
 -- Boss names (FR-RL-040). ASSUMPTION: the German encounter names below; a
 -- learned client name wins for every boss but the grouped ones.

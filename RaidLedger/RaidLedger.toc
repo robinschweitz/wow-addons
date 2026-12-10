@@ -16,6 +16,7 @@ AwardsTab.lua
 TallyTab.lua
 HistoryTab.lua
 Trades.lua
+AuditLog.lua
 Raid.lua
 TestMode.lua
 Rules.lua
