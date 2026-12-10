@@ -367,7 +367,7 @@ local function changeEditors(name, add)
     end
     ns.ensureDatabase().editorsAt = time()
     shareEditors()
-    if ns.logEntry then   -- the audit log (FR-RL-074)
+    if ns.logEntry then   -- the audit log (FR-RL-075)
         ns.logEntry(ns.ensureDatabase(), { kind = "editors", names = table.concat(list, ", "), by = ns.playerName() })
     end
     ns.say(string.format(L["editors: %s"], editorText()))
@@ -391,7 +391,7 @@ local function acceptEditors(f, sender)
     if not ns.hasEditors() and not fromList then return end
     local db = ns.ensureDatabase()
     db.editors, db.editorsAt = names, at
-    if ns.logEntry then ns.logEntry(db, { kind = "editors", names = table.concat(names, ", "), by = sender }) end   -- FR-RL-074
+    if ns.logEntry then ns.logEntry(db, { kind = "editors", names = table.concat(names, ", "), by = sender }) end   -- FR-RL-075
     ns.say(string.format(L["%s shared the editors: %s"], sender, editorText()))
     refresh()
     ns.ui.refresh()

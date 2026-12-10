@@ -71,7 +71,10 @@ test("a valid export is imported in priority order; bad lines are skipped", func
     forge.type("RaidWishlistImportText", WISHLIST)
     forge.click("RaidWishlistImportButton")
     expect("RaidWishlistImportPanel").toBeHidden()
-    expect(forge.english(forge.chat())).toContain("RaidWishlist: imported 3 wishlist items (2 invalid lines skipped).")
+    -- German says "importiert" for both "Imported" and "imported": compare without case (FR-4.12).
+    local lines = {}
+    for _, line in ipairs(forge.english(forge.chat())) do lines[#lines + 1] = string.lower(line) end
+    expect(lines).toContain("raidwishlist: imported 3 wishlist items (2 invalid lines skipped).")
     local items = db().chars.Tester.items
     expect(items[1].itemID).toBe(20513)
     expect(items[1].enhanced).toBe(true)

@@ -1,4 +1,4 @@
--- FR-RL-074 (raid feedback 2026-12-10, robinschweitz/wow-addons#36): "Auditlog anstatt
+-- FR-RL-075 (raid feedback 2026-12-10, robinschweitz/wow-addons#36): "Auditlog anstatt
 -- 'Handel'-Fenster". The PROTOKOLL tab lists, newest first, what changed the
 -- current raid's ledger: trades, awards (new, changed, removed, added by hand),
 -- tally corrections, the disenchanter and the editor list, each with its time,
@@ -82,7 +82,7 @@ local function award(session, id, rev, recipient, state, confirmed)
         "ms", 50, 1, 100, recipient, 1, "", "12:01" }, ";")
 end
 
-test("FR-RL-074 the PROTOKOLL tab replaces HANDEL", function()
+test("FR-RL-075 the PROTOKOLL tab replaces HANDEL", function()
     forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     local names = { "Tester", "Alice", "Bob", "Cara" }
     forge.raid(names)
@@ -95,7 +95,7 @@ test("FR-RL-074 the PROTOKOLL tab replaces HANDEL", function()
     expect(#rows()).toBe(0)
 end)
 
-test("FR-RL-074 AC-02 an award is logged with its time and the player who made it", function()
+test("FR-RL-075 AC-02 an award is logged with its time and the player who made it", function()
     forge.slash("/ledger roll 20513")         -- the crest from the bags, Alice wins it
     forge.roll("Alice", 80)
     forge.advance(31, 0.25)
@@ -113,7 +113,7 @@ test("FR-RL-074 AC-02 an award is logged with its time and the player who made i
     expect(forge.text("RaidLedgerLogRow1Time")).toBe(date("%H:%M", entry.at))
 end)
 
-test("FR-RL-074 AC-02 a mate's award is logged under its sender, once", function()
+test("FR-RL-075 AC-02 a mate's award is logged under its sender, once", function()
     local session = db().session
     local before = #log()
     receive(award(session, 1, 1, "Bob", "given"), "Cara")
@@ -133,7 +133,7 @@ test("FR-RL-074 AC-02 a mate's award is logged under its sender, once", function
     expect(showing("Cara: ")).toContain("-> Alice, MS (changed)")
 end)
 
-test("FR-RL-074 removed awards and items added by hand are logged", function()
+test("FR-RL-075 removed awards and items added by hand are logged", function()
     forge.slash("/ledger del 1")
     expect(log()[1].kind).toBe("deleted")
     forge.ns().core.roster.addOpenItem(TOKEN, "Bob")
@@ -145,7 +145,7 @@ test("FR-RL-074 removed awards and items added by hand are logged", function()
     expect(showing("added by hand, held by Bob")).toContain("Mark of Sanctification")
 end)
 
-test("FR-RL-074 AC-03 tally corrections name the editor and the change", function()
+test("FR-RL-075 AC-03 tally corrections name the editor and the change", function()
     forge.ns().core.roster.adjustTally("Alice", "ms", 1)
     expect(log()[1].kind).toBe("tally")
     receive("T;" .. db().session .. ";Bob;2;0;0;-1;" .. time(), "Cara")
@@ -156,7 +156,7 @@ test("FR-RL-074 AC-03 tally corrections name the editor and the change", functio
     expect(showing("Cara: items of Bob: ")).toContain("CORRECTION")
 end)
 
-test("FR-RL-074 the disenchanter and the editor list are logged when they change", function()
+test("FR-RL-075 the disenchanter and the editor list are logged when they change", function()
     forge.slash("/ledger de Bob")
     expect(log()[1].kind).toBe("disenchanter")
     receive("D;" .. db().session .. ";Alice", "Cara")
@@ -173,7 +173,7 @@ test("FR-RL-074 the disenchanter and the editor list are logged when they change
     expect(showing("Alice: editors: Alice, Tester, Bob")).toContain("EDITORS")
 end)
 
-test("FR-RL-074 AC-01 trades are listed as before, also a mate's", function()
+test("FR-RL-075 AC-01 trades are listed as before, also a mate's", function()
     forge.trade("Alice", { CREST }, { clearOnComplete = true })
     receive("X;" .. db().session .. ";Bob;20513;" .. time(), "Cara")
     openLog()
@@ -182,7 +182,7 @@ test("FR-RL-074 AC-01 trades are listed as before, also a mate's", function()
     expect(#db().trades).toBe(2)
 end)
 
-test("FR-RL-074 AC-04 refused changes are not logged", function()
+test("FR-RL-075 AC-04 refused changes are not logged", function()
     -- Alice, Tester and Bob are editors now; Dora is in the group but not one, Stranger is outside.
     forge.raid({ "Tester", "Alice", "Bob", "Cara", "Dora" })
     local session = db().session
@@ -201,7 +201,7 @@ test("FR-RL-074 AC-04 refused changes are not logged", function()
     expect(dump(log())).toBe(before)
 end)
 
-test("FR-RL-074 filter by kind and search by text", function()
+test("FR-RL-075 filter by kind and search by text", function()
     openLog()
     local all = #rows()
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: ALL")
@@ -235,7 +235,7 @@ test("FR-RL-074 filter by kind and search by text", function()
     expect(#rows()).toBe(all)
 end)
 
-test("FR-RL-074 AC-05 the log changes no award, tally or open item", function()
+test("FR-RL-075 AC-05 the log changes no award, tally or open item", function()
     local history, tally, trades = dump(db().history), dump(db().tallyAdjust), dump(db().trades)
     openLog()
     forge.click("RaidLedgerLogFilter")
@@ -248,7 +248,7 @@ test("FR-RL-074 AC-05 the log changes no award, tally or open item", function()
     expect(dump(db().trades)).toBe(trades)
 end)
 
-test("FR-RL-074 a new raid keeps the log with its raid and a reopened raid brings it back", function()
+test("FR-RL-075 a new raid keeps the log with its raid and a reopened raid brings it back", function()
     local count = #log()
     forge.slash("/ledger newraid confirm")
     expect(#log()).toBe(0)
@@ -260,7 +260,7 @@ test("FR-RL-074 a new raid keeps the log with its raid and a reopened raid bring
     expect(forge.errors()).toEqual({})
 end)
 
-test("FR-RL-074 test mode puts the log aside", function()
+test("FR-RL-075 test mode puts the log aside", function()
     forge.raid({})
     forge.slash("/ledger clear")
     local count = #log()
@@ -273,7 +273,7 @@ end)
 
 -- The flow of the live plan RaidLedger-trade-bot-opens-acceptance.json: the master looter keeps the
 -- winner's item, then trades it to them. The log shows the trade on top and the award below it.
-test("FR-RL-074 an item kept for the winner and traded shows the trade above the award", function()
+test("FR-RL-075 an item kept for the winner and traded shows the trade above the award", function()
     local names = { "Tester", "Alice", "Bob" }
     forge.raid(names)
     forge.masterLoot(names)

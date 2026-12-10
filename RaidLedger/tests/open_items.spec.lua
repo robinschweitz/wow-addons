@@ -24,7 +24,7 @@ end
 local function lastOpenList()
     local list
     for _, m in ipairs(forge.addonMessages()) do
-        local items = string.match(forge.english(m.message), "^O;[^;]*;Tester;(.*)$")
+        local items = string.match(forge.english(m.message), "^O;[^;]*;Tester;([^;]*);[nef]$")
         if items then list = items end
     end
     return list

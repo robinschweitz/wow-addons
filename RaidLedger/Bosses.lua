@@ -67,7 +67,7 @@ local function npcFromGUID(guid)
     if type(guid) ~= "string" then return nil end
     local kind = string.sub(guid, 3, 5)
     if kind ~= "F13" and kind ~= "F15" then return nil end
-    return tonumber(string.sub(guid, 9, 12), 16)
+    return tonumber(string.sub(guid, 7, 12), 16)   -- six hex digits: 0xF130 + ID + counter
 end
 
 local function names()
@@ -168,6 +168,27 @@ function ns.lootWindowBoss()
         if link then table.insert(links, link) end
     end
     return bosses.fromItems(links)
+end
+
+-- ns.isBossNpc: whether a creature entry is a known boss (the boss list or the
+-- loot table, FR-RL-040/063); FR-RL-074 keeps other corpses' loot out of BEUTE.
+function ns.isBossNpc(npc)
+    npc = tonumber(npc)
+    return npc ~= nil and (BOSSES[npc] ~= nil or tableName(npc) ~= nil)
+end
+
+-- ns.canComeFromBoss: whether a boss or boss chest can drop the item of `link`
+-- (an item link or ID) and no raid trash does (LootTable.lua `bossItems`);
+-- FR-RL-074 lists such an item from any corpse.
+local bossItems
+function ns.canComeFromBoss(link)
+    local id = tonumber(link) or tonumber(string.match(link or "", "item:(%d+)"))
+    if not id then return false end
+    if not bossItems then
+        bossItems = {}
+        for _, item in ipairs(TABLE.bossItems or {}) do bossItems[item] = true end
+    end
+    return bossItems[id] == true
 end
 
 -- ns.corpseBoss: for a corpse that is no known boss (trash, a wrong

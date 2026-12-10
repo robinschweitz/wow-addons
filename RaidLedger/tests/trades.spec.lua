@@ -63,7 +63,7 @@ test("FR-RL-032 a trade of raid loot is logged and shared, and no award changes"
     local sent = sentKind("X", before)
     expect(#sent).toBe(1)
     expect(forge.english(sent[1])).toBe(string.format("X;%s;Alice;20513;%d", db().session, trades()[1].at))
-    -- The PROTOKOLL tab lists it (FR-RL-074, which replaced the HANDEL tab), newest first.
+    -- The PROTOKOLL tab lists it (FR-RL-075, which replaced the HANDEL tab), newest first.
     forge.click("RaidLedgerTabButtonLog")
     expect(forge.english(forge.text("RaidLedgerLogRow1"))).toContain("Tester -> Alice: ")
     expect(forge.english(forge.text("RaidLedgerLogRow1"))).toContain("Abyssal Crest")

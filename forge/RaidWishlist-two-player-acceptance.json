@@ -126,7 +126,7 @@
     {
       "type": "global_equals",
       "path": "RaidLedgerDB.history.1.low",
-      "value": 31
+      "value": 1
     },
     {
       "type": "no_lua_errors",

@@ -94,9 +94,9 @@ end)
 
 test("FR-RL-055 awards from players who are not on the list are ignored", function()
     forge.slash("/ledger newraid confirm")
-    receive("A;Bob-99;Bob;1;1;1281052900;21281;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Bob")
+    receive("A;Bob-1281052000;Bob;1;1;1281052900;21281;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Bob")
     expect(#db().history).toBe(0)
-    receive("A;Cara-99;Cara;1;1;1281052900;21281;;Dora;given;1;ms;50;1;100;Dora;1;;12:01", "Cara")
+    receive("A;Cara-1281052000;Cara;1;1;1281052900;21281;;Dora;given;1;ms;50;1;100;Dora;1;;12:01", "Cara")
     expect(#db().history).toBe(1)
 end)
 

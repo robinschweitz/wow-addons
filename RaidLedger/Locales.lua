@@ -634,7 +634,7 @@ L["%s has no late roll on the selected item."] = "%s hat keinen späten Wurf auf
 L["%s has no late roll on award #%d."] = "%s hat keinen späten Wurf auf Vergabe #%d."
 L["%s rolled too late (%d): right-click the roll to allow it."] = "%s hat zu spät gewürfelt (%d): Rechtsklick auf den Wurf lässt ihn zu."
 
--- The audit log, PROTOKOLL (FR-RL-074; it replaced the HANDEL tab of FR-RL-032)
+-- The audit log, PROTOKOLL (FR-RL-075; it replaced the HANDEL tab of FR-RL-032)
 L["LOG (%d)"] = "PROTOKOLL (%d)"
 L["LOG OF THIS RAID (%d)"] = "PROTOKOLL DIESES RAIDS (%d)"
 L["LOG OF THIS RAID (%d, SCROLL)"] = "PROTOKOLL DIESES RAIDS (%d, SCROLLEN)"

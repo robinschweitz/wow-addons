@@ -99,7 +99,7 @@ test("FR-RL-033 the add-item dialog fits over a busy BEUTE tab in German", funct
 end)
 
 
-test("FR-RL-074 the PROTOKOLL tab fits a full raid's log with long German names", function()
+test("FR-RL-075 the PROTOKOLL tab fits a full raid's log with long German names", function()
     local session = forge.saved("RaidLedgerDB").session
     local function receive(message, sender) forge.fire("CHAT_MSG_ADDON", "FLLedger", message, "RAID", sender) end
     -- Trades of the whole raid (FR-RL-032), awards with changes and removals, corrections, disenchanter, editors.

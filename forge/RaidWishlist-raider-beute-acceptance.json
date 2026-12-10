@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "addon": "RaidWishlist",
+  "companions": [
+    "RaidLedger"
+  ],
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "wait", "value": 2 },
+    { "type": "slash", "value": "/ledger newraid confirm", "client": "member" },
+    { "type": "wait", "value": 2 },
+    { "type": "slash", "value": "/wish sync" },
+    { "type": "wait", "value": 8 },
+    { "type": "slash", "value": "/wish", "client": "member" },
+    { "type": "click", "value": "RaidWishlistTabopen", "client": "member" },
+    { "type": "slash", "value": "/wish" },
+    { "type": "click", "value": "RaidWishlistTabopen" },
+    { "type": "wait", "value": 1 },
+    { "type": "screenshot", "value": "raider_beute", "client": "member" },
+    { "type": "screenshot", "value": "lead_beute" }
+  ],
+  "checks": [
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidWishlistOpen1",
+      "value": "Abyssisches Wappen",
+      "client": "member",
+      "covers": ["FR-RW-008"]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidWishlistOpen1",
+      "value": "Abyssisches Wappen",
+      "covers": ["FR-RW-008"]
+    },
+    { "type": "frame_visible", "value": "RaidWishlistOpen1", "covers": ["FR-RW-008"] },
+    { "type": "frame_visible", "value": "RaidWishlistOpen1", "client": "member", "covers": ["FR-RW-008"] },
+    { "type": "event_fired", "value": "CHAT_MSG_ADDON", "client": "member" },
+    { "type": "no_lua_errors", "value": true, "client": "member" },
+    { "type": "no_lua_errors", "value": true }
+  ],
+  "member_addons": [
+    "RaidWishlist",
+    "RaidLedger"
+  ]
+}

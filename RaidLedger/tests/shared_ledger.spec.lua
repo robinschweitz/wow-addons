@@ -92,9 +92,9 @@ end)
 
 test("an empty ledger follows the master looter's raid and shows its awards", function()
     forge.slash("/ledger newraid confirm")
-    receive("A;Alice-99;Alice;5;1;1281052900;21281;15209;Bob;given;1;os;12;1;99;Bob;2;;12:01")
-    receive("L;Alice-99;Alice;5;1;1;Bob,12,1,99,1,,0/Dora,80,1,1000,1,x,")
-    expect(forge.english(db().session)).toBe("Alice-99")
+    receive("A;Alice-1281056400;Alice;5;1;1281052900;21281;15209;Bob;given;1;os;12;1;99;Bob;2;;12:01")
+    receive("L;Alice-1281056400;Alice;5;1;1;Bob,12,1,99,1,,0/Dora,80,1,1000,1,x,")
+    expect(forge.english(db().session)).toBe("Alice-1281056400")
     local record = db().history[1]
     expect(forge.english(record.origin)).toBe("Alice")
     expect(record.item).toBe(TOME)
@@ -110,18 +110,18 @@ test("an empty ledger follows the master looter's raid and shows its awards", fu
 end)
 
 test("older revisions are ignored, newer ones update", function()
-    receive("A;Alice-99;Alice;5;1;1281052900;21281;15209;Eve;given;1;os;12;1;99;Bob;2;;12:01")
+    receive("A;Alice-1281056400;Alice;5;1;1281052900;21281;15209;Eve;given;1;os;12;1;99;Bob;2;;12:01")
     expect(forge.english(db().history[1].recipient)).toBe("Bob")
-    receive("A;Alice-99;Alice;5;3;1281052900;21281;15209;Dora;manual;1;os;12;1;99;Bob;2;;12:01")
+    receive("A;Alice-1281056400;Alice;5;3;1281052900;21281;15209;Dora;manual;1;os;12;1;99;Bob;2;;12:01")
     expect(forge.english(db().history[1].recipient)).toBe("Dora")
     expect(db().history[1].rev).toBe(3)
 end)
 
 test("messages from outside the group, other channels or yourself are ignored", function()
-    receive("A;Alice-99;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Stranger")
-    receive("A;Alice-99;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Alice", "WHISPER")
-    receive("A;Alice-99;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Tester")
-    receive("A;Alice-99;Alice;x;1;;;", "Alice")
+    receive("A;Alice-1281056400;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Stranger")
+    receive("A;Alice-1281056400;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Alice", "WHISPER")
+    receive("A;Alice-1281056400;Alice;6;1;1281052950;20513;;Zed;given;1;ms;50;1;100;Zed;1;;12:02", "Tester")
+    receive("A;Alice-1281056400;Alice;x;1;;;", "Alice")
     expect(#db().history).toBe(1)
     expect(#forge.errors()).toBe(0)
 end)
@@ -131,7 +131,7 @@ test("an officer's correction of the master looter's award goes back with the sa
     forge.slash("/ledger set 5 Bob")
     forge.advance(0.5, 0.25)
     local sent = sentSince(before)
-    expect(forge.english(sent[1].message)).toContain("A;Alice-99;Alice;5;4;")
+    expect(forge.english(sent[1].message)).toContain("A;Alice-1281056400;Alice;5;4;")
     expect(forge.english(sent[1].message)).toContain(";Bob;manual;")
 end)
 
@@ -154,7 +154,10 @@ test("a sync request is answered with our own awards and the asker's", function(
 end)
 
 test("FR-RL-058 a master looter who lost the ledger gets it back from the group", function()
-    forge.slash("/ledger newraid confirm")            -- as if the client crashed
+    -- The client crashed: its saved ledger lost tonight's raid. (NEW RAID is
+    -- no crash: it keeps the raid it closed from coming back, FR-RL-023.)
+    local lost = db()
+    lost.history, lost.session, lost.oldBefore = {}, nil, nil
     expect(#db().history).toBe(0)
     forge.slash("/ledger sync")
     forge.advance(0.5, 0.25)
@@ -181,7 +184,7 @@ test("a roll start goes to the group first, and a tie-break names the tied playe
     forge.advance(0.3, 0.25)
     local start = sentSince(before, true)[1].message
     expect(start).toContain(";20513;30;1;")
-    expect(string.match(start, "^S;[^;]+;Tester;Tester%-%d+%-%d+;20513;30;1;$")).toBeTruthy()
+    expect(string.match(start, "^S;[^;]+;Tester;Tester%-%d+%-%d+;20513;30;1;;e$")).toBeTruthy()
     forge.roll("Alice", 77)
     forge.roll("Cara", 77)                          -- Bob has an item now: no tie with him
     forge.advance(31, 0.25)
@@ -190,7 +193,7 @@ test("a roll start goes to the group first, and a tie-break names the tied playe
         if string.sub(m.message, 1, 2) == "S;" and string.find(m.message, ";15;2;", 1, true) then tie = m.message end
     end
     expect(tie).toBeTruthy()
-    expect(forge.english(string.match(tie, ";2;(.*)$"))).toBe("Alice,Cara")
+    expect(forge.english(string.match(tie, ";2;([^;]*);e$"))).toBe("Alice,Cara")
     forge.closeLoot()
 end)
 

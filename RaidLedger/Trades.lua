@@ -321,6 +321,6 @@ function ns.deliveries(raid)
     return result
 end
 
--- The trades are listed in the PROTOKOLL tab (AuditLog.lua, FR-RL-074), which
+-- The trades are listed in the PROTOKOLL tab (AuditLog.lua, FR-RL-075), which
 -- replaced the HANDEL tab.
 RaidLedger:RegisterModule("Trades", { messages = { X = applyTrade } })   -- FR-RL-032, FR-RL-060

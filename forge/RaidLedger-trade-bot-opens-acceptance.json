@@ -159,7 +159,7 @@
       "frame": "RaidLedgerLogRow1",
       "value": "{character} -> {bot}",
       "covers": [
-        "FR-RL-074",
+        "FR-RL-075",
         "FR-RL-032"
       ]
     },
@@ -168,7 +168,7 @@
       "frame": "RaidLedgerLogRow2",
       "value": "(liegt bei {character})",
       "covers": [
-        "FR-RL-074"
+        "FR-RL-075"
       ]
     },
     {

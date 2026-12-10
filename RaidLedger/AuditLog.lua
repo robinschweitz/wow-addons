@@ -1,4 +1,4 @@
--- PROTOKOLL tab, the audit log (FR-RL-074, raid feedback 2026-12-10: "Auditlog
+-- PROTOKOLL tab, the audit log (FR-RL-075, raid feedback 2026-12-10: "Auditlog
 -- anstatt 'Handel'-Fenster"; it replaces the HANDEL tab of FR-RL-032). One
 -- list, newest first, of what changed the current raid's ledger: trades
 -- (Trades.lua keeps them in `trades`, as before), awards (new, changed,

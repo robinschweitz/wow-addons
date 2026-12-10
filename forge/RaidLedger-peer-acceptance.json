@@ -124,7 +124,7 @@
     {
       "type": "global_equals",
       "path": "RaidLedgerDB.history.1.npc",
-      "value": 15209
+      "value": 9500002
     },
     {
       "type": "global_equals",

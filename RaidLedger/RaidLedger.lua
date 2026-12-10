@@ -69,7 +69,7 @@ local function npcFromGUID(guid)
     if type(guid) ~= "string" then return nil end
     local kind = string.sub(guid, 3, 5)
     if kind ~= "F13" and kind ~= "F15" then return nil end
-    return tonumber(string.sub(guid, 9, 12), 16)
+    return tonumber(string.sub(guid, 7, 12), 16)   -- six hex digits: 0xF130 + ID + counter
 end
 
 -- patternFromFormat turns a client format string (LOOT_ITEM, RANDOM_ROLL_RESULT)
@@ -485,7 +485,8 @@ local function shareRollStart(entry, seconds, tied)
     end
     local itemID = string.match(entry.item or "", "item:(%d+)")
     table.insert(outbox, 1, table.concat({ "S", currentSession(), field(playerName()), entry.rollKey,
-        itemID or "", seconds, entry.round or 1, tied and table.concat(tied, ",") or "" }, ";"))
+        itemID or "", seconds, entry.round or 1, tied and table.concat(tied, ",") or "",
+        string.sub(ensureDatabase().rollMode or "enhanced", 1, 1) }, ";"))   -- roll mode, FR-RW-012
 end
 
 -- currentSession names this raid's ledger; it changes with every new raid.
@@ -536,7 +537,7 @@ local function publish(record, withLog)
     if withLog then
         for _, message in ipairs(encodeLog(record, session)) do queue(message) end
     end
-    -- The audit log (AuditLog.lua, FR-RL-074): our own change, under our name.
+    -- The audit log (AuditLog.lua, FR-RL-075): our own change, under our name.
     if ns.logRecord then
         ns.logRecord(raid, record, playerName(), nil, ns.addingByHand or (record.rev == 1 and "new") or nil)
     end
@@ -675,6 +676,8 @@ function roster.setRollMode(mode)
     ui.refresh()
     return true
 end
+-- roster.modeCode: the mode as wishlist addons read it in S and O (n, e, f; RaidWishlist FR-RW-012).
+function roster.modeCode() return string.sub(roster.rollMode(), 1, 1) end
 -- roster.modeKind: the kind of a roll in this mode; nil when it does not count.
 function roster.modeKind(low, high)
     local kind, mode = rollKind(low, high), roster.rollMode()
@@ -826,20 +829,24 @@ end
 local function ensureWindowSource()
     if windowKey then return end
     windowCount = windowCount + 1
-    local guid, name
+    local guid, name, worldBoss
     for _, unit in ipairs({ "target", "mouseover" }) do
         if not guid and UnitExists(unit) and UnitIsDead(unit) and not UnitIsPlayer(unit) then
             guid, name = UnitGUID(unit), UnitName(unit)
+            worldBoss = UnitClassification and UnitClassification(unit) == "worldboss"
         end
     end
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
     roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
+    roster.windowTrash = nil
     roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
         if ns.learnName then ns.learnName(windowNpc, name) end
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
+        -- FR-RL-074: a corpse that is no boss is trash; its items are checked one by one.
+        roster.windowTrash = not (worldBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -865,6 +872,8 @@ local function addMasterLootItem(slot, seen)
     local threshold = GetLootThreshold()
     if quality and threshold and quality < threshold then return end
     ensureWindowSource()
+    -- FR-RL-074: from a trash corpse only an item a boss can drop reaches BEUTE.
+    if roster.windowTrash and not (ns.canComeFromBoss and ns.canComeFromBoss(item)) then return end
     local key = windowKey .. ":" .. item
     seen[key] = (seen[key] or 0) + 1
     local copies = drops[key] or {}
@@ -1136,6 +1145,25 @@ end
 -- its own awards keeps its raid and stores the other one beside it
 -- (FR-RL-026). `closed` marks a correction of a finished raid, which only
 -- ledgers holding that raid apply (FR-RL-027).
+-- sessionStart: the start time in a raid session ("Name-<time>"), or nil.
+local function sessionStart(session)
+    return tonumber(string.match(session or "", "%-(%d+)$"))
+end
+
+-- keepBeside stores another ledger's raid under HISTORY without switching to it
+-- (one stored raid per sender, so a spammer cannot fill the list).
+local function keepBeside(raid, session, sender)
+    if raid then return raid end
+    local db = ensureDatabase()
+    local key = lower(sender)
+    if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
+    saved.storedBy[key] = session
+    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
+    table.insert(db.raids, 1, raid)
+    saved.trim()
+    return saved.find(session)
+end
+
 local function acceptSession(session, sender, mark)
     local db = ensureDatabase()
     if session == "" then return nil end
@@ -1170,23 +1198,28 @@ local function acceptSession(session, sender, mark)
         if lower(record.origin or playerName()) == lower(playerName()) then own = true break end
     end
     if not own then
+        -- An older raid never replaces the current one (owner report 2026-12-07:
+        -- another player's ledger answered a sync with last week's raid).
+        local current, theirs = sessionStart(db.session), sessionStart(session)
+        -- An empty current raid (no awards at all) holds nothing to protect,
+        -- but a NEW RAID the player pressed does: until its first loot, the
+        -- other ledgers still hold last week's raid (FR-RL-023).
+        local since = db.oldBefore
+        if db.session and current and db.history[1] then since = math.max(since or 0, current) end
+        if session == db.closedSession or theirs and since and theirs < since then
+            return keepBeside(raid, session, sender)
+        end
         if raid then
             saved.reopen(raid, true)
         else
             saved.close()
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
-            db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-074)
+            db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
         end
         return db
     end
-    if not raid then
-        local key = lower(sender)
-        if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
-        saved.storedBy[key] = session
-        raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
-        table.insert(db.raids, 1, raid)
-        saved.trim()
-    end
+    raid = keepBeside(raid, session, sender)
+    if not raid then return nil end
     saved.offer(session, sender)
     return raid
 end
@@ -1243,7 +1276,7 @@ local function applyRecord(f, sender)
     -- Our own awards coming back (after a crash): never reuse their numbers.
     if lower(f[3]) == lower(playerName()) then db.nextID = math.max(db.nextID, id) end
     raid.startedAt = math.min(raid.startedAt or at, at)
-    -- The audit log (FR-RL-074): the sender made or sent the change, never a payload name (SC-019).
+    -- The audit log (FR-RL-075): the sender made or sent the change, never a payload name (SC-019).
     if ns.logRecord then ns.logRecord(raid, record, sender, isNew and at or nil, isNew and "new" or nil) end
     ui.refresh()
 end
@@ -1301,9 +1334,13 @@ end
 local function shareOpenItems(force)
     if not groupChannel() then return end
     local snapshot = openSnapshot()
+    -- A ledger with no raid of its own has nothing to share: an empty list
+    -- would start a raid newer than the master looter's, and wishlists would
+    -- follow it and lose BEUTE (owner report 2026-12-07).
+    if snapshot == "" and not ensureDatabase().session then return end
     if snapshot == lastOpenSnapshot and not force then return end
     lastOpenSnapshot = snapshot
-    queue(table.concat({ "O", currentSession(), field(playerName()), snapshot }, ";"))
+    queue(table.concat({ "O", currentSession(), field(playerName()), snapshot, roster.modeCode() }, ";"))
 end
 
 -- answerSync sends our own awards, and the asker's (their backup), so a
@@ -1391,7 +1428,7 @@ function roster.adjustTally(name, counter, delta)
     fix.at = math.max(time(), (fix.at or 0) + 1)
     all[lower(name)] = fix
     queue(roster.encodeAdjust(fix))
-    if ns.logTally then ns.logTally(ensureDatabase(), fix.name, old, fix, playerName()) end   -- FR-RL-074
+    if ns.logTally then ns.logTally(ensureDatabase(), fix.name, old, fix, playerName()) end   -- FR-RL-075
     ui.refresh()
     return true
 end
@@ -1415,7 +1452,7 @@ function roster.applyAdjust(f, sender)
     local old = all[key]
     all[key] = { name = f[3], ms = tonumber(f[4]) or 0, os = tonumber(f[5]) or 0, tms = tonumber(f[6]) or 0,
         tos = tonumber(f[7]) or 0, at = at }
-    if ns.logTally then ns.logTally(raid, f[3], old, all[key], sender) end   -- FR-RL-074
+    if ns.logTally then ns.logTally(raid, f[3], old, all[key], sender) end   -- FR-RL-075
     ui.refresh()
 end
 
@@ -1441,10 +1478,22 @@ local function startNewRaid(quiet)
     db.history = {}
     db.startedAt = nil
     db.raidID = nil
+    -- After a NEW RAID the player pressed, the raid it closed (by its key) and
+    -- every raid that started before it are old: another ledger's sync answer
+    -- keeps them under HISTORY (acceptSession, FR-RL-023). A raid that started
+    -- after it is followed (a raider who joined late and pressed NEW RAID); no
+    -- time limit (Robin's review of PR #23: the raid instance's ID will decide).
+    -- Reopening or following a raid (quiet) clears both.
+    db.oldBefore, db.closedSession = nil, nil
+    if not quiet and db.session then
+        db.closedSession = db.session
+        local started = sessionStart(db.session)
+        db.oldBefore = started and started + 1
+    end
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil
-    db.log = nil   -- the audit log stays with its raid (FR-RL-074)
+    db.log = nil   -- the audit log stays with its raid (FR-RL-075)
     editing = nil
     ns.resetTallyAdjustments()
     saved.shown = nil
@@ -2253,7 +2302,7 @@ function roster.applyDisenchanter(f, sender)
 end
 
 -- roster.setDisenchanterName sets a raid's disenchanter; a change is logged
--- under `by` (FR-RL-074).
+-- under `by` (FR-RL-075).
 function roster.setDisenchanterName(raid, name, by)
     local changed = lower(raid.disenchanter or "") ~= lower(name or "")
     raid.disenchanter = name
@@ -2565,7 +2614,7 @@ function roster.addOpenItem(text, holder)
     for _, member in ipairs(roster.members()) do
         if lower(member.name) == lower(holder) then holder = member.name end
     end
-    ns.addingByHand = "added"   -- the audit log marks it (FR-RL-074)
+    ns.addingByHand = "added"   -- the audit log marks it (FR-RL-075)
     local record = recordAward({ item = link, rolls = {} }, holder, "parked", true)
     ns.addingByHand = nil
     ui.status(string.format(L["Award #%d is open, held by %s until it is rolled."], record.id, record.recipient))
@@ -2774,7 +2823,7 @@ ns.testHooks = {
             for _, key in ipairs(TEST_KEYS) do roster.testBackup[key] = db[key] end
             db.history, db.session, db.startedAt, db.tallyAdjust, db.disenchanter = {}, nil, nil, {}, nil
             db.modules = {}   -- the modules' data too (FR-RL-060)
-            db.log = nil      -- and the audit log (FR-RL-074)
+            db.log = nil      -- and the audit log (FR-RL-075)
         elseif roster.testBackup then
             for _, key in ipairs(TEST_KEYS) do db[key] = roster.testBackup[key] end
             roster.testBackup = nil

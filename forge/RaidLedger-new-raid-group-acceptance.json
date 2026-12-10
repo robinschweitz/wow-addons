@@ -1,0 +1,240 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "companions": [
+    "RaidWishlist"
+  ],
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm",
+      "client": "member"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger raid 77"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von",
+        10
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 4
+    },
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger sync"
+    },
+    {
+      "type": "wait",
+      "value": 5
+    },
+    {
+      "type": "slash",
+      "value": "/ledger roll 20513"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von",
+        10
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 5
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "lead_new_raid"
+    },
+    {
+      "type": "screenshot",
+      "value": "member_new_raid",
+      "client": "member"
+    }
+  ],
+  "checks": [
+    {
+      "type": "chat_contains",
+      "value": "der letzte Raid bleibt unter VERLAUF erhalten",
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.raids.1.raidID",
+      "value": 77,
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.raids.1.history.1.itemID",
+      "value": 20513,
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.raidID",
+      "value": null,
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "manual",
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.itemID",
+      "value": null,
+      "covers": [
+        "FR-RL-023"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "manual",
+      "client": "member",
+      "covers": [
+        "FR-RL-026"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.2.itemID",
+      "value": null,
+      "client": "member",
+      "covers": [
+        "FR-RL-026"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.raids.1.history.1.itemID",
+      "value": 20513,
+      "client": "member",
+      "covers": [
+        "FR-RL-026"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerHistory1",
+      "value": "item:20513",
+      "client": "member",
+      "covers": [
+        "FR-RL-026"
+      ]
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidLedgerHistory1",
+      "client": "member"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ],
+  "member_addons": [
+    "RaidLedger",
+    "RaidWishlist"
+  ]
+}

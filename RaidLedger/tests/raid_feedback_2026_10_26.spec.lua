@@ -8,6 +8,8 @@ local BOSS = "0xF130003B6900182E"
 local TRASH = "0xF130003B6A000042"
 
 before_load(function()
+    -- The test corpse stands for a boss kill: only boss loot reaches BEUTE (FR-RL-074).
+    forge.stub("UnitClassification", function() return "worldboss" end)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
     forge.item(20514, { name = "Abyssal Boots", link = BOOTS, quality = 4 })
