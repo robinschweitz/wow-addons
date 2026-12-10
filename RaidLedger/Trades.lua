@@ -1,4 +1,4 @@
--- HANDEL tab and trade log (FR-RL-032, raid feedback 2026-11-17): each
+-- The trade log (FR-RL-032, raid feedback 2026-11-17): each
 -- RaidLedger writes down the trades of raid loot it makes - who gave which
 -- item to whom, and when - and shares them with everyone in the raid who runs
 -- RaidLedger, so the raid lead also sees what a mate traded. The log only
@@ -16,8 +16,6 @@ local MAX_TRADES = 200
 local TRADE_GRACE = 5   -- seconds a closed trade window may still report "Trade complete."
 
 local trade               -- { partner, items, accepted, closedAt } of the open or just closed trade
-local tradeOffset = 0
-local contentHeight = ns.CONTENT_HEIGHT
 
 local function db() return ns.ensureDatabase() end
 local function lower(name) return ns.lower(name or "") end
@@ -323,66 +321,6 @@ function ns.deliveries(raid)
     return result
 end
 
----------------------------------------------------------------------------
--- HANDEL tab: the raid's trades, newest first
----------------------------------------------------------------------------
-local panel = CreateFrame("Frame", "RaidLedgerTradesTab")
-local list = ns.pane(panel, 0, 0, nil, nil, "RaidLedgerTradePane")
-local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
-emptyText:SetPoint("LEFT", list, "LEFT", 16, 0)
-emptyText:SetPoint("RIGHT", list, "RIGHT", -16, 0)
-emptyText:SetText(L["No trades of raid loot yet. Every RaidLedger in the raid shares the trades it makes."])
-
-local rows = ns.rowList(function(i)
-    local row = ns.listRow(list, 0, { 40 }, "RaidLedgerTradeRow" .. i)
-    row:SetPoint("TOPLEFT", list, "TOPLEFT", 10, -30 - (i - 1) * ns.ROW_HEIGHT)
-    row:SetPoint("RIGHT", list, "RIGHT", -10, 0)
-    row:SetScript("OnEnter", function(self)
-        if not self.trade then return end
-        ns.itemTooltip(self, self.trade.item)
-        GameTooltip:AddLine(string.format(L["%s gave it to %s at %s."], self.trade.giver, self.trade.receiver,
-            date("%H:%M", self.trade.at)), 0.8, 0.8, 0.8, true)
-        GameTooltip:Show()
-    end)
-    row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-    -- Rows are made when the tab is first drawn: register the first for live plans then.
-    if i == 1 and ForgeTestBridge and ForgeTestBridge.RegisterFrame then
-        ForgeTestBridge:RegisterFrame("RaidLedgerTradeRow1", row)
-    end
-    return row
-end)
-
-ns.onResize(function(_, height) contentHeight = height end)
-
-local function draw()
-    local list_ = trades()
-    local count = table.getn(list_)
-    tradeOffset = math.max(0, math.min(tradeOffset, count - table.getn(rows)))
-    list.heading:SetText(count > table.getn(rows) and string.format(L["TRADES OF THIS RAID (%d, SCROLL)"], count)
-        or string.format(L["TRADES OF THIS RAID (%d)"], count))
-    if count == 0 then emptyText:Show() else emptyText:Hide() end
-    for i, row in ipairs(rows) do
-        local t = list_[i + tradeOffset]
-        row.trade = t
-        if t then
-            row:SetText(string.format("%s -> %s  %s", t.giver, t.receiver, t.item or itemLink(t.itemID)))
-            row.columns[1]:SetText(date("%H:%M", t.at))
-            ns.highlight(row, nil)
-            row:Show()
-        else
-            row:Hide()
-        end
-    end
-end
-
-local function refresh()
-    rows.fit(ns.rowsFit(contentHeight, 30, 16))
-    draw()
-end
-
-local tab = ns.addTab("trades", function() return string.format(L["TRADES (%d)"], table.getn(trades())) end, panel,
-    refresh, "RaidLedgerTabButtonTrades")
-ns.tip(tab.button, L["Who traded which raid loot to whom: yours and your raid mates' trades (it changes no award)"])
-ns.scrollable(list, function() return tradeOffset end, function(v) tradeOffset = v end, draw)
-
+-- The trades are listed in the PROTOKOLL tab (AuditLog.lua, FR-RL-074), which
+-- replaced the HANDEL tab.
 RaidLedger:RegisterModule("Trades", { messages = { X = applyTrade } })   -- FR-RL-032, FR-RL-060

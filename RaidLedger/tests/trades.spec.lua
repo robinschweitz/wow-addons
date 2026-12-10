@@ -63,10 +63,11 @@ test("FR-RL-032 a trade of raid loot is logged and shared, and no award changes"
     local sent = sentKind("X", before)
     expect(#sent).toBe(1)
     expect(forge.english(sent[1])).toBe(string.format("X;%s;Alice;20513;%d", db().session, trades()[1].at))
-    -- The HANDEL tab lists it.
-    forge.click("RaidLedgerTabButtonTrades")
-    expect(forge.english(forge.text("RaidLedgerTradeRow1"))).toContain("Tester -> Alice")
-    expect(forge.english(forge.text("RaidLedgerTradeRow1"))).toContain("Abyssal Crest")
+    -- The PROTOKOLL tab lists it (FR-RL-074, which replaced the HANDEL tab), newest first.
+    forge.click("RaidLedgerTabButtonLog")
+    expect(forge.english(forge.text("RaidLedgerLogRow1"))).toContain("Tester -> Alice: ")
+    expect(forge.english(forge.text("RaidLedgerLogRow1"))).toContain("Abyssal Crest")
+    expect(forge.english(forge.text("RaidLedgerLogRow1Kind"))).toBe("TRADE")
 end)
 
 test("FR-RL-032 potions, cancelled trades and trades outside the raid are not logged", function()
@@ -89,7 +90,7 @@ test("FR-RL-032 a mate's shared trade is listed under its sender", function()
     -- The same message again adds nothing.
     receive("X;" .. session .. ";Bob;20513;1760000000", "Cara")
     expect(#trades()).toBe(2)
-    forge.click("RaidLedgerTabButtonTrades")
+    forge.click("RaidLedgerTabButtonLog")
     expect(forge.findText(forge.L("Cara -> Bob"), true)).toBeTruthy()
 end)
 

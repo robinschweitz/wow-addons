@@ -276,7 +276,7 @@ function saved.close()
     local session = db.session or (field(playerName()) .. "-" .. time())
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
-        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, closedAt = time() })
+        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, closedAt = time() })
     saved.trim()
 end
 
@@ -535,6 +535,10 @@ local function publish(record, withLog)
     queue(encodeRecord(record, session, session and "1" or nil))
     if withLog then
         for _, message in ipairs(encodeLog(record, session)) do queue(message) end
+    end
+    -- The audit log (AuditLog.lua, FR-RL-074): our own change, under our name.
+    if ns.logRecord then
+        ns.logRecord(raid, record, playerName(), nil, ns.addingByHand or (record.rev == 1 and "new") or nil)
     end
 end
 
@@ -1171,6 +1175,7 @@ local function acceptSession(session, sender, mark)
         else
             saved.close()
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
+            db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-074)
         end
         return db
     end
@@ -1210,6 +1215,7 @@ local function applyRecord(f, sender)
     local record = findShared(f[3], id, raid)
     if record and (record.rev or 0) >= rev then return end
     local at = tonumber(f[6]) or 0
+    local isNew = not record
     if not record then
         record = { id = id, origin = f[3] }
         local position = table.getn(raid.history) + 1
@@ -1237,6 +1243,8 @@ local function applyRecord(f, sender)
     -- Our own awards coming back (after a crash): never reuse their numbers.
     if lower(f[3]) == lower(playerName()) then db.nextID = math.max(db.nextID, id) end
     raid.startedAt = math.min(raid.startedAt or at, at)
+    -- The audit log (FR-RL-074): the sender made or sent the change, never a payload name (SC-019).
+    if ns.logRecord then ns.logRecord(raid, record, sender, isNew and at or nil, isNew and "new" or nil) end
     ui.refresh()
 end
 
@@ -1374,6 +1382,7 @@ function roster.adjustTally(name, counter, delta)
     if name == "" then return false end
     local all = roster.adjustments()
     local fix = all[lower(name)] or { name = name, ms = 0, os = 0, tms = 0, tos = 0 }
+    local old = { ms = fix.ms, os = fix.os, tms = fix.tms, tos = fix.tos }
     if counter == "reset" then
         for _, key in ipairs(ADJUST_KEYS) do fix[key] = 0 end
     else
@@ -1382,6 +1391,7 @@ function roster.adjustTally(name, counter, delta)
     fix.at = math.max(time(), (fix.at or 0) + 1)
     all[lower(name)] = fix
     queue(roster.encodeAdjust(fix))
+    if ns.logTally then ns.logTally(ensureDatabase(), fix.name, old, fix, playerName()) end   -- FR-RL-074
     ui.refresh()
     return true
 end
@@ -1402,8 +1412,10 @@ function roster.applyAdjust(f, sender)
     local all = raid.tallyAdjust
     local key = lower(f[3])
     if all[key] and (all[key].at or 0) >= at then return end
+    local old = all[key]
     all[key] = { name = f[3], ms = tonumber(f[4]) or 0, os = tonumber(f[5]) or 0, tms = tonumber(f[6]) or 0,
         tos = tonumber(f[7]) or 0, at = at }
+    if ns.logTally then ns.logTally(raid, f[3], old, all[key], sender) end   -- FR-RL-074
     ui.refresh()
 end
 
@@ -1432,6 +1444,7 @@ local function startNewRaid(quiet)
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil
+    db.log = nil   -- the audit log stays with its raid (FR-RL-074)
     editing = nil
     ns.resetTallyAdjustments()
     saved.shown = nil
@@ -1455,7 +1468,7 @@ function saved.reopen(raid, follow)
     startNewRaid(true)
     db.history, db.session, db.startedAt = raid.history, raid.session, raid.startedAt
     db.raidID, db.disenchanter, db.tallyAdjust = raid.raidID, raid.disenchanter, raid.tallyAdjust or {}
-    db.trades = raid.trades
+    db.trades, db.log = raid.trades, raid.log
     if not follow then queue(table.concat({ "R", raid.session, field(playerName()) }, ";")) end
     ui.refresh()
 end
@@ -2207,7 +2220,7 @@ function roster.endDisenchanterRoll(entry, best)
         ui.refresh()
         return
     end
-    ensureDatabase().disenchanter = field(best.name)
+    roster.setDisenchanterName(ensureDatabase(), field(best.name), playerName())
     announce(string.format(L["[Loot] %s is the disenchanter for this raid (%d)."], best.name, best.value))
     ui.status(string.format(L["%s disenchants this raid: DE gives items to them."], best.name))
     if groupChannel() then queue(table.concat({ "D", currentSession(), field(best.name) }, ";")) end
@@ -2222,7 +2235,7 @@ function roster.setDisenchanter(name)
         say(L["usage: /ledger de <name>"])
         return false
     end
-    ensureDatabase().disenchanter = field(name)
+    roster.setDisenchanterName(ensureDatabase(), field(name), playerName())
     announce(string.format(L["[Loot] %s is the disenchanter for this raid."], name))
     ui.status(string.format(L["%s disenchants this raid: DE gives items to them."], name))
     if groupChannel() then queue(table.concat({ "D", currentSession(), field(name) }, ";")) end
@@ -2235,8 +2248,16 @@ function roster.applyDisenchanter(f, sender)
     if not f[3] or not string.match(f[3], "^[^%s;|]+$") or string.len(f[3]) > 24 then return end
     local raid = acceptSession(f[2], sender)
     if not raid then return end
-    raid.disenchanter = f[3]
+    roster.setDisenchanterName(raid, f[3], sender)
     ui.refresh()
+end
+
+-- roster.setDisenchanterName sets a raid's disenchanter; a change is logged
+-- under `by` (FR-RL-074).
+function roster.setDisenchanterName(raid, name, by)
+    local changed = lower(raid.disenchanter or "") ~= lower(name or "")
+    raid.disenchanter = name
+    if changed and ns.logEntry then ns.logEntry(raid, { kind = "disenchanter", who = name, by = by }) end
 end
 
 function roster.disenchanter() return ensureDatabase().disenchanter end
@@ -2544,7 +2565,9 @@ function roster.addOpenItem(text, holder)
     for _, member in ipairs(roster.members()) do
         if lower(member.name) == lower(holder) then holder = member.name end
     end
+    ns.addingByHand = "added"   -- the audit log marks it (FR-RL-074)
     local record = recordAward({ item = link, rolls = {} }, holder, "parked", true)
+    ns.addingByHand = nil
     ui.status(string.format(L["Award #%d is open, held by %s until it is rolled."], record.id, record.recipient))
     ui.refresh()
     return true
@@ -2736,7 +2759,7 @@ ns.ruleHooks = {
 -- Test mode (FR-RL-041, TestMode.lua): the current raid's data is put aside
 -- while it runs and comes back unchanged; test awards count on from the real
 -- award numbers, which come back afterwards too.
-local TEST_KEYS = { "history", "nextID", "session", "startedAt", "tallyAdjust", "disenchanter", "modules" }
+local TEST_KEYS = { "history", "nextID", "session", "startedAt", "tallyAdjust", "disenchanter", "modules", "log" }
 ns.testHooks = {
     applyRoll = function(name, value, lo, hi) roster.applyRoll(name, value, lo, hi) end,
     rolling = function() return rollingEntry() end,
@@ -2751,6 +2774,7 @@ ns.testHooks = {
             for _, key in ipairs(TEST_KEYS) do roster.testBackup[key] = db[key] end
             db.history, db.session, db.startedAt, db.tallyAdjust, db.disenchanter = {}, nil, nil, {}, nil
             db.modules = {}   -- the modules' data too (FR-RL-060)
+            db.log = nil      -- and the audit log (FR-RL-074)
         elseif roster.testBackup then
             for _, key in ipairs(TEST_KEYS) do db[key] = roster.testBackup[key] end
             roster.testBackup = nil
