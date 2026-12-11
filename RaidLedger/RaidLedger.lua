@@ -1183,8 +1183,22 @@ function instance.update()
     for id, resetAt in pairs(db.locks) do
         if resetAt < time() - 30 * 86400 then db.locks[id] = nil end
     end
-    -- One ID per raid: the current raid keeps the first lock it learns.
-    if instance.here and not db.instance then db.instance = instance.here end
+    -- One ID per raid: the current raid keeps the first lock it learns, but
+    -- only a lock of the week it ran in (Robin's review of PR #34, AC-03): a
+    -- raid lock lasts a week, so its week began 7 days before its reset. Last
+    -- week's raid without an ID must not take tonight's lock, or NEW RAID
+    -- would call the lead's raid in it old. An hour allows for a raid leader's
+    -- PC clock, which names the raid's start.
+    if instance.here and not db.instance and instance.ranIn(db, instance.here) then db.instance = instance.here end
+end
+
+-- instance.ranIn: whether the current raid started in the week of lock `id`
+-- (a raid without a start, an empty new one, did).
+function instance.ranIn(db, id)
+    local resetAt = db.locks and db.locks[id]
+    local started = sessionStart(db.session) or db.startedAt
+    if not resetAt or not started then return true end
+    return started >= resetAt - 7 * 86400 - 3600
 end
 
 function instance.over(id)
