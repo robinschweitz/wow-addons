@@ -266,20 +266,14 @@ local function awardLines()
         for _, record in ipairs(history) do table.insert(lines, { record = record }) end
         return lines, table.getn(history)
     end
-    local order, groups = {}, {}
-    for i = table.getn(history), 1, -1 do
-        local record = history[i]
-        local source = ns.bosses.sourceOf(record)
-        if not groups[source] then
-            groups[source] = {}
-            table.insert(order, source)
-        end
-        table.insert(groups[source], record)
-    end
+    local oldestFirst = {}
+    for i = table.getn(history), 1, -1 do table.insert(oldestFirst, history[i]) end
     local lines = {}
-    for _, source in ipairs(order) do
-        table.insert(lines, { heading = string.format("%s (%d)", source, table.getn(groups[source])), items = groups[source] })
-        for _, record in ipairs(groups[source]) do table.insert(lines, { record = record }) end
+    -- FR-RL-078: TOKENS & MATERIALS comes last; its tooltip counts each kind.
+    for _, group in ipairs(ns.bosses.group(oldestFirst, function(record) return record end)) do
+        table.insert(lines, { heading = string.format("%s (%d)", group.source, table.getn(group.lines)),
+            items = group.lines, counts = group.counts })
+        for _, record in ipairs(group.lines) do table.insert(lines, { record = record }) end
     end
     return lines, table.getn(history)
 end
@@ -474,8 +468,9 @@ end
 ---------------------------------------------------------------------------
 awardRows.each(function(row)
     row:SetScript("OnClick", function(self)
-        -- A boss heading picks the boss of its awards by hand (FR-RL-063).
-        if not self.record and self.line and self.line.items and ns.openBossMenu then
+        -- A boss heading picks the boss of its awards by hand (FR-RL-063);
+        -- TOKENS & MATERIALS has no pick (FR-RL-078).
+        if not self.record and self.line and self.line.items and not self.line.counts and ns.openBossMenu then
             ns.openBossMenu(self, self.line.items)
             return
         end
@@ -489,7 +484,12 @@ awardRows.each(function(row)
         local record = self.record
         if not record and self.line and self.line.items then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Click: choose the boss of these items"])
+            if self.line.counts then   -- FR-RL-078: the group's counts, no pick
+                GameTooltip:SetText(L["TOKENS & MATERIALS"])
+                ns.bosses.addGroupLines(self.line.counts)
+            else
+                GameTooltip:SetText(L["Click: choose the boss of these items"])
+            end
             GameTooltip:Show()
             return
         end
@@ -633,6 +633,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function()
     if ForgeTestBridge and ForgeTestBridge.RegisterFrame then
         ForgeTestBridge:RegisterFrame("RaidLedgerHistory1", awardRows[1])
+        ForgeTestBridge:RegisterFrame("RaidLedgerAwardLine1", awardRows[1])   -- FR-RL-078: a live hover needs its own name
         ForgeTestBridge:RegisterFrame("RaidLedgerExportButton", exportButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerShowCurrent", currentButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerExportText", exportText)

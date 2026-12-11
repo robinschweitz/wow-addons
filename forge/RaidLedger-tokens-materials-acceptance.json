@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {"type": "slash", "value": "/ledger newraid confirm"},
+    {"type": "slash", "value": "/ledger reset"},
+    {"type": "slash", "value": "/ledger byboss on"},
+    {"type": "click", "value": "RaidLedgerTabloot"},
+    {"type": "slash", "value": "/ledger rule add 50274 {character}"},
+    {"type": "slash", "value": "/ledger rule on"},
+    {"type": "quest_add", "value": "shadowmourne_shards"},
+    {"type": "shard_kill", "value": "festergut_25h"},
+    {"type": "wait", "value": 8},
+    {"type": "screenshot", "value": "beute_grouped"},
+    {"type": "click", "value": "RaidLedgerTabawards"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "vergaben_grouped"},
+    {"type": "hardware_click", "value": "RaidLedgerAwardLine1"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "tokens_materials_tooltip"}
+  ],
+  "checks": [
+    {"type": "player_in_world", "value": true},
+    {"type": "global_equals", "path": "RaidLedgerDB.groupByBoss", "value": true, "covers": ["FR-RL-078"]},
+    {"type": "global_equals", "path": "RaidLedgerDB.history.1.itemID", "value": 50274, "covers": ["FR-RL-078"]},
+    {"type": "frame_text_contains", "frame": "RaidLedgerHistory1", "value": "MARKEN & MATERIAL (1)", "covers": ["FR-RL-078"]},
+    {"type": "frame_text_contains", "frame": "RaidLedgerItemRow1", "value": "Fauldarm (", "covers": ["FR-RL-078"]},
+    {"type": "chat_contains", "value": "[Schattenfrostsplitter]", "covers": ["FR-RL-078"]},
+    {"type": "no_lua_errors", "value": true}
+  ]
+}

@@ -9,14 +9,14 @@
 --      WotLK raids (LootTable.lua, FR-RL-064),
 --   3. the creature ID itself.
 -- Loot from no boss corpse (chests, an untargeted or trash corpse) gets its
--- boss from the items in the loot window (FR-RL-064) before the chest name
--- and the last boss fight.
+-- boss from the items in the loot window (FR-RL-064) before the chest name.
+-- FR-RL-078 (#40): each item's boss is decided per item (bosses.decide):
+-- a hand pick, the group TOKENS & MATERIALS, the loot table, the loot
+-- window's boss, else Other; never a time-based guess or a creature's ID.
 -- Names are learned only for creatures whose loot was taken, so the saved
 -- list stays as small as the loot list.
 local _, ns = ...
 local L = ns.L
-
-local CHEST_WINDOW = 300   -- seconds after a boss fight in which a chest belongs to it
 
 -- Icecrown Citadel. `fixed` bosses consist of several creatures and always
 -- show the table's name. ASSUMPTION: the gunship's and Valithria's IDs are the
@@ -199,39 +199,132 @@ function ns.corpseBoss(npc)
     return ns.lootWindowBoss()
 end
 
--- bosses.sourceOf: where an active entry or award came from ("Other" when
--- neither a corpse nor a recent boss fight is known).
+---------------------------------------------------------------------------
+-- FR-RL-078: one boss per item, and the group TOKENS & MATERIALS.
+---------------------------------------------------------------------------
+-- The kinds of the group, in heading order: the six Marks of Sanctification
+-- (normal and heroic counted apart), the Shadowfrost Shard and Primordial Saronite.
+local KINDS = {
+    { id = 52027, name = "Conqueror's Mark of Sanctification", deName = "Weiheabzeichen des Eroberers", classes = "Paladin, Priest, Warlock" },
+    { id = 52030, name = "Conqueror's Mark of Sanctification", deName = "Weiheabzeichen des Eroberers", classes = "Paladin, Priest, Warlock", hc = true },
+    { id = 52026, name = "Protector's Mark of Sanctification", deName = "Weiheabzeichen des Beschützers", classes = "Warrior, Hunter, Shaman" },
+    { id = 52029, name = "Protector's Mark of Sanctification", deName = "Weiheabzeichen des Beschützers", classes = "Warrior, Hunter, Shaman", hc = true },
+    { id = 52025, name = "Vanquisher's Mark of Sanctification", deName = "Weiheabzeichen des Bezwingers", classes = "Rogue, Death Knight, Mage, Druid" },
+    { id = 52028, name = "Vanquisher's Mark of Sanctification", deName = "Weiheabzeichen des Bezwingers", classes = "Rogue, Death Knight, Mage, Druid", hc = true },
+    { id = 50274, name = "Shadowfrost Shard", deName = "Schattenfrostsplitter" },
+    { id = 49908, name = "Primordial Saronite", deName = "Urtümliches Saronit" },
+}
+local KIND_OF = {}
+for i, kind in ipairs(KINDS) do KIND_OF[kind.id] = i end
+
+local function itemIDOf(x)
+    return tonumber(x.itemID) or tonumber(string.match(x.item or "", "item:(%d+)"))
+end
+
+-- tableBoss: the one boss the loot table names for an item, or nil.
+local function tableBoss(id)
+    local list = id and bossesOf(id)
+    if list and table.getn(list) == 1 then return list[1] end
+end
+
+-- windowBossOf: the boss the item's loot window gave (FR-RL-040/063/064): the
+-- saved `boss` (a pick marks itself `picked`), else a boss's own corpse.
+local function windowBossOf(x)
+    if x.boss then return x.boss end
+    if x.npc and ns.isBossNpc(x.npc) then return x.npc end
+end
+
+-- bosses.decide: how the boss of an entry or award is decided, first match
+-- wins: "picked", "group", "table", "window" or "other", with the boss.
+function bosses.decide(x)
+    local id = itemIDOf(x)
+    if x.picked and x.boss then return "picked", x.boss end
+    if id and KIND_OF[id] then return "group" end
+    local listed = tableBoss(id)
+    if listed then return "table", listed end
+    local window = windowBossOf(x)
+    if window then return "window", window end
+    return "other"
+end
+
+-- bosses.isGroupItem: the item belongs to TOKENS & MATERIALS.
+function bosses.isGroupItem(x) return x and KIND_OF[itemIDOf(x) or 0] ~= nil end
+
+-- bosses.sourceOf: the boss name an entry or award is shown under.
 function bosses.sourceOf(x)
     if not x then return nil end
-    return bosses.nameOf(x.boss) or bosses.nameOf(x.npc) or L["Other"]
+    local how, npc = bosses.decide(x)
+    if how == "group" then return L["TOKENS & MATERIALS"] end
+    return bosses.nameOf(npc) or L["Other"]
 end
 
--- ns.addSourceLine adds "From: <boss>" to the shown tooltip.
+-- ns.addSourceLine adds "From: <boss>" to the shown tooltip; a pick against
+-- the table shows both, and a group item says where it was looted.
 function ns.addSourceLine(x)
+    if not x then return end
+    local how, npc = bosses.decide(x)
     local source = bosses.sourceOf(x)
-    if source then GameTooltip:AddLine(string.format(L["From: %s"], source), 0.75, 0.85, 0.92) end
+    local listed = how == "picked" and tableBoss(itemIDOf(x))
+    if listed and bosses.nameOf(listed) ~= source then
+        source = string.format(L["%s (picked; table: %s)"], source, bosses.nameOf(listed))
+    end
+    GameTooltip:AddLine(string.format(L["From: %s"], source), 0.75, 0.85, 0.92)
+    local window = how == "group" and windowBossOf(x)
+    if window then GameTooltip:AddLine(string.format(L["Looted from: %s"], bosses.nameOf(window)), 0.75, 0.85, 0.92) end
 end
 
----------------------------------------------------------------------------
--- The last boss fight, for chests (gunship, Valithria): a boss unit
--- (boss1-boss4), or a target or group member's target that is a known boss
--- or classified "worldboss". The fight's time moves on while the boss is seen
--- and when combat ends after it was seen.
----------------------------------------------------------------------------
-local lastBoss          -- { npc, name, at }
-local seenInCombat = false
+-- kindCounts: how many items of each kind `lines` hold (countOf(line) each).
+local function kindCounts(lines, itemOf, countOf)
+    local counts = {}
+    for _, line in ipairs(lines) do
+        local x = itemOf(line)
+        local i = x and KIND_OF[itemIDOf(x) or 0]
+        if i then counts[i] = (counts[i] or 0) + (countOf and countOf(line) or 1) end
+    end
+    return counts
+end
 
-local function noteBoss(unit)
-    -- A dead boss (its corpse targeted for loot) is no fight that goes on.
-    if not UnitExists(unit) or UnitIsPlayer(unit) or UnitIsDead(unit) then return false end
-    local npc = npcFromGUID(UnitGUID(unit))
-    if not npc then return false end
-    local classification = UnitClassification and UnitClassification(unit)
-    if not BOSSES[npc] and not tableName(npc) and classification ~= "worldboss"
-        and not string.find(unit, "^boss") then return false end
-    lastBoss = { npc = npc, name = UnitName(unit), at = time() }
-    if UnitAffectingCombat("player") then seenInCombat = true end
-    return true
+-- bosses.addGroupLines adds each counted kind to the heading's tooltip: its
+-- icon (none while the client has not cached it), name, [HC], count, classes.
+function bosses.addGroupLines(counts)
+    for i, kind in ipairs(KINDS) do
+        if counts and counts[i] then
+            -- The item's own name; until the client caches it, the built-in one
+            -- (not in ns.L, so item names in chat stay as the client sent them).
+            local name, _, _, _, _, _, _, _, _, icon = GetItemInfo(kind.id)
+            name = name or (GetLocale() == "deDE" and kind.deName or kind.name)
+            local text = string.format("%s%s%s: %d", icon and ("|T" .. icon .. ":0|t ") or "", name,
+                kind.hc and " [HC]" or "", counts[i])
+            if kind.classes then text = text .. " (" .. L[kind.classes] .. ")" end
+            GameTooltip:AddLine(text, 0.82, 0.91, 0.96)
+        end
+    end
+end
+
+-- bosses.group: `lines` grouped by boss, in the order the bosses appear, with
+-- TOKENS & MATERIALS last, headed like a boss. Each group: { source, lines,
+-- counts (the group only, per kind, for its tooltip) }.
+function bosses.group(lines, itemOf, countOf)
+    local order, groups, special = {}, {}, nil
+    for _, line in ipairs(lines) do
+        local x = itemOf(line)
+        if x and bosses.isGroupItem(x) and not (x.picked and x.boss) then
+            special = special or { source = L["TOKENS & MATERIALS"], lines = {} }
+            table.insert(special.lines, line)
+        else
+            local source = bosses.sourceOf(x)
+            if not groups[source] then
+                groups[source] = { source = source, lines = {} }
+                table.insert(order, groups[source])
+            end
+            table.insert(groups[source].lines, line)
+        end
+    end
+    if special then
+        special.counts = kindCounts(special.lines, itemOf, countOf)
+        table.insert(order, special)
+    end
+    return order
 end
 
 -- ns.isBossUnit: `unit` is a raid boss: a boss unit (boss1-boss4), classified
@@ -244,14 +337,6 @@ function ns.isBossUnit(unit)
     if not UnitExists(unit) or UnitIsPlayer(unit) then return false end
     local npc = npcFromGUID(UnitGUID(unit))
     return npc and (BOSSES[npc] or tableName(npc)) and true or false
-end
-
-function bosses.scan()
-    for i = 1, 4 do noteBoss("boss" .. i) end
-    noteBoss("target")
-    local prefix, count = "raid", GetNumRaidMembers() or 0
-    if count == 0 then prefix, count = "party", GetNumPartyMembers() or 0 end
-    for i = 1, count do noteBoss(prefix .. i .. "target") end
 end
 
 local function chestNames()
@@ -273,16 +358,12 @@ function ns.chestName()
 end
 
 -- ns.chestBoss: for loot that comes from no corpse, the boss of its items
--- (FR-RL-064), else of a known chest (learned or built in, FR-RL-063), else of
--- the boss fight that ended at most CHEST_WINDOW seconds ago.
+-- (FR-RL-064), else of a known chest (learned or built in, FR-RL-063). No
+-- time-based guess (FR-RL-078): the last boss fight names nothing.
 function ns.chestBoss(chest)
     local fromItems = ns.lootWindowBoss()
     if fromItems then return fromItems end
-    local known = chest and (chestNames()[chest] or CHESTS[chest])
-    if known then return known end
-    if not lastBoss or time() - lastBoss.at > CHEST_WINDOW then return nil end
-    ns.learnName(lastBoss.npc, lastBoss.name)
-    return lastBoss.npc
+    return chest and (chestNames()[chest] or CHESTS[chest]) or nil
 end
 
 ---------------------------------------------------------------------------
@@ -326,6 +407,7 @@ function bosses.assign(items, npc)
     local function set(x)
         if not x then return end
         x.boss = npc
+        x.picked = npc and true or nil   -- FR-RL-078: a pick wins over the table
         -- (no boss) forgets a learned chest name too, so a wrong one can be undone (2026-12-07).
         if x.chest then chestNames()[x.chest] = npc end
     end
@@ -339,7 +421,9 @@ end
 
 local ROW_HEIGHT = 16
 local menu = CreateFrame("Frame", "RaidLedgerBossMenu", UIParent)
-menu:SetFrameStrata("DIALOG")
+-- Above the RaidLedger window (DIALOG, raised on every click), which covered
+-- the list when both shared a strata (live run 673670a42706).
+menu:SetFrameStrata("FULLSCREEN_DIALOG")
 menu:SetClampedToScreen(true)
 menu:SetWidth(230)   -- the German caption needs 221 px
 menu:SetHeight((table.getn(CHOICES) + 1) * ROW_HEIGHT + 26)
@@ -388,30 +472,5 @@ commands.bosses = function()
     bosses.report(ns.core.shownRaid())
 end
 table.insert(help, L["/ledger bosses - the shown raid's loot per boss"])
-
-local events = CreateFrame("Frame")
-events:RegisterEvent("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
-events:RegisterEvent("PLAYER_TARGET_CHANGED")
-events:RegisterEvent("PLAYER_REGEN_DISABLED")
-events:RegisterEvent("PLAYER_REGEN_ENABLED")
-events:RegisterEvent("UNIT_TARGET")
-events:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_REGEN_DISABLED" then
-        seenInCombat = false
-        bosses.scan()
-    elseif event == "PLAYER_REGEN_ENABLED" then
-        if lastBoss and seenInCombat then lastBoss.at = time() end
-        seenInCombat = false
-    elseif event == "UNIT_TARGET" then
-        -- Raid members change targets all the time: scan at most once a
-        -- second, and only in combat.
-        if UnitAffectingCombat("player") and GetTime() >= (bosses.nextScan or 0) then
-            bosses.nextScan = GetTime() + 1
-            bosses.scan()
-        end
-    else
-        bosses.scan()
-    end
-end)
 
 RaidLedger:RegisterModule("Bosses", { commands = commands, help = help })   -- FR-RL-060
