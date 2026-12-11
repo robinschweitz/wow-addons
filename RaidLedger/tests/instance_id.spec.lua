@@ -1,4 +1,4 @@
--- FR-RL-075: old and new raids by the raid instance's ID (Robin's review of
+-- FR-RL-077: old and new raids by the raid instance's ID (Robin's review of
 -- PR #23, owner decisions 2026-12-08, issue #33). The file is the master
 -- looter's ledger. The client's instance functions are stubbed: the server
 -- binds the player at the first boss kill (system line INSTANCE_SAVED), and
@@ -75,7 +75,7 @@ local function lastAward()
     end
 end
 
-test("FR-RL-075 the first boss kill's INSTANCE_SAVED line makes RaidLedger learn the instance's ID", function()
+test("FR-RL-077 the first boss kill's INSTANCE_SAVED line makes RaidLedger learn the instance's ID", function()
     forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Bob", "Cara" })
     forge.advance(10, 0.5)
@@ -92,7 +92,7 @@ test("FR-RL-075 the first boss kill's INSTANCE_SAVED line makes RaidLedger learn
     expect(db().instance).toBe("7:12345")       -- before any loot
 end)
 
-test("FR-RL-075 an award carries its raid's instance ID as field 21", function()
+test("FR-RL-077 an award carries its raid's instance ID as field 21", function()
     award(20513, "Bob")
     expect(string.match(lastAward(), ";;7:12345$")).toBeTruthy()   -- field 20 empty, field 21 the ID
     -- Another lock of a later UPDATE_INSTANCE_INFO does not change the raid's ID (one ID per raid).
@@ -104,7 +104,7 @@ end)
 -- The same evening: an assistant's raid of the same instance that started
 -- before NEW RAID was pressed stays under HISTORY, although it started after
 -- the closed raid (the start-time rule alone followed it).
-test("FR-RL-075 after NEW RAID a raid with the closed raid's ID that started before the press stays old", function()
+test("FR-RL-077 after NEW RAID a raid with the closed raid's ID that started before the press stays old", function()
     local closed = db().session
     forge.advance(3600, 60)
     forge.slash("/ledger newraid confirm")
@@ -118,7 +118,7 @@ end)
 
 -- A second evening in the same lock: NEW RAID starts a new raid, and the
 -- lead's raid of tonight (started after the press) is followed.
-test("FR-RL-075 a raid in the closed raid's lock that started after the press is followed", function()
+test("FR-RL-077 a raid in the closed raid's lock that started after the press is followed", function()
     local lead = "Cara-" .. (time() + 60)
     awardFrom(lead, "Cara", 1, 20513, "Cara", "7:12345")
     expect(db().session).toBe(lead)
@@ -128,7 +128,7 @@ end)
 -- The lead's PC clock is 10 minutes behind: the start in its raid key looks
 -- older than the raid this ledger closed, but its ID is the lock the player
 -- is in, so it is followed.
-test("FR-RL-075 a raid with the ID of the player's lock is followed although its start looks older", function()
+test("FR-RL-077 a raid with the ID of the player's lock is followed although its start looks older", function()
     local closedStart = tonumber(string.match(db().session, "%-(%d+)$"))
     forge.advance(300, 60)
     forge.slash("/ledger newraid confirm")
@@ -140,7 +140,7 @@ test("FR-RL-075 a raid with the ID of the player's lock is followed although its
     expect(db().instance).toBe("7:22222")
 end)
 
-test("FR-RL-075 a raid whose lock RaidLedger saw reset stays under HISTORY", function()
+test("FR-RL-077 a raid whose lock RaidLedger saw reset stays under HISTORY", function()
     forge.slash("/ledger newraid confirm")
     inside = nil
     locks = { lock(7, 33333, 30) }
@@ -155,7 +155,7 @@ test("FR-RL-075 a raid whose lock RaidLedger saw reset stays under HISTORY", fun
     expect(#db().history).toBe(0)
 end)
 
-test("FR-RL-075 a raid without an ID keeps the start-time rule", function()
+test("FR-RL-077 a raid without an ID keeps the start-time rule", function()
     local older = "Cara-" .. (time() - 30 * 86400)
     awardFrom(older, "Cara", 2, 20513, "Cara")
     expect(db().session == older).toBe(false)

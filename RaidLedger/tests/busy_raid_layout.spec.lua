@@ -99,16 +99,33 @@ test("FR-RL-033 the add-item dialog fits over a busy BEUTE tab in German", funct
 end)
 
 
-test("FR-RL-032 the HANDEL tab fits a full raid's trades with long German names", function()
+test("FR-RL-075 the PROTOKOLL tab fits a full raid's log with long German names", function()
     local session = forge.saved("RaidLedgerDB").session
+    local function receive(message, sender) forge.fire("CHAT_MSG_ADDON", "FLLedger", message, "RAID", sender) end
+    -- Trades of the whole raid (FR-RL-032), awards with changes and removals, corrections, disenchanter, editors.
     for i = 2, 25 do
         local receiver = NAMES[(i % 24) + 2]
-        forge.fire("CHAT_MSG_ADDON", "FLLedger", string.format("X;%s;%s;%d;%d", session, receiver, 50416, 1760000000 + i),
-            "RAID", NAMES[i])
+        receive(string.format("X;%s;%s;%d;%d", session, receiver, 50416, 1760000000 + i), NAMES[i])
+        receive(table.concat({ "A", session, NAMES[i], 900 + i, 1, 1760000100 + i, 50416, "", receiver, "given", 1,
+            "ms", 50, 1, 100, receiver, 1, "", "21:00" }, ";"), NAMES[i])
+        receive(table.concat({ "A", session, NAMES[i], 900 + i, 2, 1760000100 + i, 50416, "", NAMES[i],
+            i % 2 == 0 and "deleted" or "parked", 1, "os", 50, 1, 100, receiver, 1, "", "21:00" }, ";"), NAMES[i])
+        receive(string.format("T;%s;%s;%d;%d;%d;%d;%d", session, receiver, i % 3, -1, 1, -2, 1760000200 + i), NAMES[i])
     end
-    forge.click("RaidLedgerTabButtonTrades")
-    expect(forge.text(RaidLedgerTradePane.heading)).toBe("HANDEL IN DIESEM RAID (24, SCROLLEN)")
+    receive("D;" .. session .. ";Waldläuferin", "Runenwächter")
+    forge.slash("/ledger allow Seelenfänger")
+    forge.click("RaidLedgerTabButtonLog")
+    expect(forge.text(RaidLedgerLogPane.heading)).toContain("PROTOKOLL DIESES RAIDS (")
+    expect(forge.text(RaidLedgerLogPane.heading)).toContain(", SCROLLEN)")
+    expect(forge.text("RaidLedgerTabButtonLog")).toContain("PROTOKOLL (")
     expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
-    forge.sketch("busy-trades", RaidLedgerFrame)
+    forge.sketch("busy-log", RaidLedgerFrame)
+    -- Filtered and searched: the heading counts both numbers.
+    for _ = 1, 3 do forge.click("RaidLedgerLogFilter") end
+    expect(forge.text("RaidLedgerLogFilter")).toBe("ZEIGEN: KORREKTUREN")
+    forge.type("RaidLedgerLogSearch", "waldläuferin")
+    expect(forge.text(RaidLedgerLogPane.heading)).toContain(" VON ")
+    expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
+    forge.sketch("busy-log-filtered", RaidLedgerFrame)
     expect(forge.errors()).toEqual({})
 end)

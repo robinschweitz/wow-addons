@@ -123,8 +123,8 @@ test("FR-RL-033 the add-item dialog closes when BEUTE is left", function()
     setUp()
     forge.click("RaidLedgerAddItemOpen")
     expect("RaidLedgerAddItem").toBeShown()
-    -- Another tab: the dialog belongs to BEUTE and must not show through HANDEL's list.
-    forge.click("RaidLedgerTabButtonTrades")
+    -- Another tab: the dialog belongs to BEUTE and must not show through PROTOKOLL's list.
+    forge.click("RaidLedgerTabButtonLog")
     expect("RaidLedgerAddItem").toBeHidden()
     forge.click("RaidLedgerTabButtonLoot")
     expect("RaidLedgerAddItem").toBeHidden()

@@ -58,7 +58,7 @@ end)
 test("MSG-RL-1 malformed award lines are dropped", function()
     unchanged({ "A;" .. SESSION .. ";Alice;x;1;;;", "Alice" }, { "A", "Alice" }, { "A;" .. SESSION, "Alice" },
         { "A;" .. SESSION .. ";Alice;2;1;notatime;abc;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Alice" },
-        -- field 21, the raid instance's ID (FR-RL-075): digits:digits, each at most 10 digits
+        -- field 21, the raid instance's ID (FR-RL-077): digits:digits, each at most 10 digits
         { award(6, "Bob") .. ";;x:1", "Alice" }, { award(7, "Bob") .. ";;12345678901:1", "Alice" },
         { award(8, "Bob") .. ";;1:2:3", "Alice" }, { award(9, "Bob") .. ";;" .. string.rep("9", 300), "Alice" })
 end)

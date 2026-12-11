@@ -28,7 +28,7 @@ none is needed.
 | **VERGABEN** (awards) | Every award; the selected one is only corrected: **COUNTS AS** main spec / off spec / nothing, change or restore its recipient, **BACK TO LOOT**, **REMOVE**, its roll log; **EXPORT** and **NEW RAID** |
 | **SPIELER** (players' tally) | Every raid member with items and tokens per spec, the numbers the fewest-items rule ranks by; - / + corrections per player, and their awards |
 | **VERLAUF** (history, 2.10.0) | The finished raids, newest first, with date, recorder, raid ID and award count; the selected raid's tally, and **SHOW AWARDS**, **SHARE**, **CONTINUE**, **DELETE**; **KEEP** sets how many raids stay |
-| **HANDEL** (trades) | Who traded which raid loot to whom, newest first: your trades and your raid mates' (shared); it changes no award |
+| **PROTOKOLL** (log) | What changed in this raid's ledger, newest first: trades, awards, tally corrections, the disenchanter and the editors, each with time and who did it; filter and search; it changes nothing |
 | **RAID** | Invites, raid groups, attendance, calendar event |
 | **EINSTELLUNGEN** (settings) | Editors, who runs which addon, roll lengths, minimap button, window scale and reset, sync |
 
@@ -308,15 +308,33 @@ reason: `re-roll`, a wrong range such as `1-1000`, or `not in tie-break`. Long
 logs scroll with the mouse wheel. Awards recorded before version 1.1 have no
 roll log.
 
-## Trade log: HANDEL
+## Audit log: PROTOKOLL
 
-The **HANDEL** tab lists who traded which raid loot to whom in this raid,
-newest first. Each RaidLedger writes down the items it gives in a completed
-trade with a raid member, and shares the line with everyone in the raid who
-runs RaidLedger, so you also see what a mate traded. Only items in this raid's
-ledger count (no potions, no gold). The log changes no award: awards are still
-corrected in VERGABEN. The items a player receives appear when the giver runs
-RaidLedger. NEW RAID keeps the trades with the raid under VERLAUF.
+The **PROTOKOLL** tab (it replaced HANDEL) lists what changed this raid's
+ledger, newest first: each line has the time, who did it and what changed,
+and a kind on the right.
+
+- **HANDEL**: who traded which raid loot to whom (`Bob -> Alice: item`). Each
+  RaidLedger writes down the items it gives in a completed trade with a raid
+  member and shares the line with everyone in the raid who runs RaidLedger,
+  so you also see what a mate traded. Only items in this raid's ledger count
+  (no potions, no gold). The items a player receives appear when the giver
+  runs RaidLedger.
+- **VERGABE**: a new award, a changed one (`(geändert)`), a removed one, and an
+  item added by hand.
+- **KORREKTUR**: a tally correction in SPIELER, with the difference.
+- **ENTZAUBERER** and **FREIGABE**: the raid's disenchanter and the editor list.
+
+Changes of other ledgers appear under the player who sent them. **ZEIGEN**
+switches between all lines and one kind; **SUCHEN** keeps the lines that
+contain a name or an item. The log only records: awards are still corrected in
+VERGABEN. NEW RAID keeps the log with the raid under VERLAUF. At most 300
+lines per raid are kept.
+
+A trade of yours that should be listed but is not: `/ledger tracetrades`
+prints each step of your next trades to your own chat (the partner, the items,
+the client's "Trade complete." message and why the trade was or was not
+logged). It changes nothing, and it is off again after `/reload`.
 
 ## Loot added by hand
 
