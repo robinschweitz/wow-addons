@@ -668,7 +668,7 @@ ns.tip(lootTab.button, L["The loot to roll: start rolls, see every roll, hand it
 ---------------------------------------------------------------------------
 -- Clicks and tooltips
 ---------------------------------------------------------------------------
-for _, row in ipairs(itemRows) do
+itemRows.each(function(row)
     row:SetScript("OnClick", function(self)
         local line = self.line
         -- A boss heading picks the boss of its items by hand (FR-RL-063).
@@ -722,9 +722,9 @@ for _, row in ipairs(itemRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
-for _, row in ipairs(rollRows) do
+rollRows.each(function(row)
     row:SetScript("OnClick", function(self, which)
         if which == "RightButton" then
             if self.roll then ns.openRollMenu(self, self.roll, nil) end
@@ -742,7 +742,7 @@ for _, row in ipairs(rollRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
 for g = 1, 5 do
     for _, cell in ipairs(picker.cells[g]) do
