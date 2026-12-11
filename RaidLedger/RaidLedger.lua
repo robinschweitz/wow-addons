@@ -839,7 +839,7 @@ local function ensureWindowSource()
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
     roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
-    roster.windowTrash = nil
+    roster.windowTrash, roster.windowOwnBoss = nil, nil
     roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
@@ -847,6 +847,8 @@ local function ensureWindowSource()
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
         -- FR-RL-074: a corpse that is no boss is trash; its items are checked one by one.
         roster.windowTrash = not (worldBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
+        -- FR-RL-078: a world boss's own corpse is its boss, also when no table names it.
+        if worldBoss and not roster.windowBoss then roster.windowBoss, roster.windowOwnBoss = windowNpc, true end
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -941,7 +943,7 @@ end
 -- (FR-RL-064), it becomes the window's boss, also for its items listed or
 -- handed out before that still carry the old guess; a boss picked by hand stays.
 function roster.refreshWindowBoss()
-    if not windowKey or not ns.lootWindowBoss then return end
+    if not windowKey or not ns.lootWindowBoss or roster.windowOwnBoss then return end
     local boss
     if roster.windowCorpse then boss = ns.corpseBoss and ns.corpseBoss(windowNpc) else boss = ns.lootWindowBoss() end
     local old = roster.windowBoss
