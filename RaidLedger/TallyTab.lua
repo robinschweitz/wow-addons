@@ -225,7 +225,7 @@ end
 local tallyTab = ns.addTab("tally", L["TALLY"], panel, refresh, "RaidLedgerTabButtonTally")
 ns.tip(tallyTab.button, L["Items and tokens per player this raid (what the fewest-items rule ranks by), with corrections"])
 
-for _, row in ipairs(playerRows) do
+playerRows.each(function(row)
     row:SetScript("OnClick", function(self)
         if not self.playerName then return end
         selectedName = self.playerName
@@ -239,8 +239,8 @@ for _, row in ipairs(playerRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
-for _, row in ipairs(awardRows) do
+end)
+awardRows.each(function(row)
     row:SetScript("OnClick", function(self) if self.record then ns.showAward(self.record) end end)
     row:SetScript("OnEnter", function(self)
         if not self.record then return end
@@ -249,7 +249,7 @@ for _, row in ipairs(awardRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 for _, row in ipairs(counterRows) do
     row.minus:SetScript("OnClick", function(self) if selectedName then roster.adjustTally(selectedName, self.counter, -1) end end)
     row.plus:SetScript("OnClick", function(self) if selectedName then roster.adjustTally(selectedName, self.counter, 1) end end)
