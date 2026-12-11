@@ -1,0 +1,48 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "boss_loot"
+  ],
+  "steps": [
+    {"type": "slash", "value": "/ledger newraid confirm"},
+    {"type": "slash", "value": "/ledger reset"},
+    {"type": "slash", "value": "/ledger timer 3"},
+    {"type": "slash", "value": "/ledger byboss off"},
+    {"type": "click", "value": "RaidLedgerTabloot"},
+    {"type": "boss_kill", "value": "lord_marrowgar"},
+    {"type": "slash", "value": "/ledger start"},
+    {"type": "roll", "value": [1, 100]},
+    {"type": "wait_until", "value": ["chat", "gewonnen von", 10]},
+    {"type": "click", "value": "RaidLedgerAward"},
+    {"type": "boss_kill", "value": "festergut"},
+    {"type": "wait", "value": 2},
+    {"type": "screenshot", "value": "beute_ungrouped"},
+    {"type": "click", "value": "RaidLedgerLootGroupByBoss"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "beute_grouped"},
+    {"type": "click", "value": "RaidLedgerTabawards"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "vergaben_grouped"},
+    {"type": "click", "value": "RaidLedgerGroupByBoss"},
+    {"type": "click", "value": "RaidLedgerTabloot"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "beute_off_from_vergaben"},
+    {"type": "click", "value": "RaidLedgerLootGroupByBoss"},
+    {"type": "wait", "value": 1},
+    {"type": "screenshot", "value": "beute_on_again"},
+    {"type": "click", "value": "RaidLedgerTabawards"},
+    {"type": "screenshot", "value": "vergaben_on_again"}
+  ],
+  "checks": [
+    {"type": "frame_visible", "value": "RaidLedgerLootGroupByBoss", "covers": ["FR-RL-043"]},
+    {"type": "global_equals", "path": "RaidLedgerDB.groupByBoss", "value": true, "covers": ["FR-RL-043"]},
+    {"type": "frame_text_contains", "frame": "RaidLedgerItemRow1", "value": "Fauldarm (", "covers": ["FR-RL-043"]},
+    {"type": "frame_text_contains", "frame": "RaidLedgerHistory1", "value": "Lord Mark'gar", "covers": ["FR-RL-042", "FR-RL-043"]},
+    {"type": "chat_contains", "value": "gewonnen von", "covers": ["FR-RL-042"]},
+    {"type": "no_lua_errors", "value": true}
+  ]
+}

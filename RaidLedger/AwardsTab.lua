@@ -581,6 +581,8 @@ local function setGroupByBoss(on)
     ui.refresh()
 end
 bossButton:SetScript("OnClick", function() setGroupByBoss(not groupedByBoss()) end)
+-- BEUTE has a BOSS switch of its own for the same setting (FR-RL-043, #32).
+ns.groupedByBoss, ns.setGroupByBoss = groupedByBoss, setGroupByBoss
 ns.commands.byboss = function(rest)
     rest = ns.lower(ns.trim(rest or ""))
     if rest == "on" or rest == "off" then setGroupByBoss(rest == "on")
