@@ -349,19 +349,14 @@ local function byBoss(lines, items, sourceOf)
         for _, item in ipairs(items) do table.insert(lines, item) end
         return
     end
-    local order, groups = {}, {}
-    for _, item in ipairs(items) do
-        local source = ns.bosses.sourceOf(sourceOf(item))
-        if not groups[source] then
-            groups[source] = {}
-            table.insert(order, source)
-        end
-        table.insert(groups[source], item)
+    -- FR-RL-078: TOKENS & MATERIALS comes last; its tooltip counts each kind.
+    local function countOf(line)
+        return line.entry and line.entry.count or line.records and table.getn(line.records) or 1
     end
-    for _, source in ipairs(order) do
-        table.insert(lines, { heading = string.format("%s (%d)", source, table.getn(groups[source])), boss = true,
-            items = groups[source] })
-        for _, item in ipairs(groups[source]) do table.insert(lines, item) end
+    for _, group in ipairs(ns.bosses.group(items, sourceOf, countOf)) do
+        table.insert(lines, { heading = string.format("%s (%d)", group.source, table.getn(group.lines)),
+            boss = true, items = group.lines, counts = group.counts })
+        for _, item in ipairs(group.lines) do table.insert(lines, item) end
     end
 end
 
@@ -684,7 +679,8 @@ itemRows.each(function(row)
     row:SetScript("OnClick", function(self)
         local line = self.line
         -- A boss heading picks the boss of its items by hand (FR-RL-063).
-        if line and line.boss and line.items and ns.openBossMenu then ns.openBossMenu(self, line.items) return end
+        -- TOKENS & MATERIALS has no pick (FR-RL-078).
+        if line and line.boss and line.items and not line.counts and ns.openBossMenu then ns.openBossMenu(self, line.items) return end
         if not line or line.heading then return end
         if line.entry then
             if core.selectedEntry() ~= line.entry then rollOffset = 0 end
@@ -707,7 +703,12 @@ itemRows.each(function(row)
         local line = self.line
         if line and line.boss and line.items then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Click: choose the boss of these items"])
+            if line.counts then   -- FR-RL-078: the group's counts, no pick
+                GameTooltip:SetText(L["TOKENS & MATERIALS"])
+                ns.bosses.addGroupLines(line.counts)
+            else
+                GameTooltip:SetText(L["Click: choose the boss of these items"])
+            end
             GameTooltip:Show()
             return
         end

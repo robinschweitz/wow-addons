@@ -59,8 +59,11 @@ test("FR-RL-064 a chest without boss fight or name gets its boss from its items"
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     noCorpse()
     loot({ GUNSHIP_ITEM, TOKEN })
-    expect(forge.english(sourceOfRow(1))).toContain("From: Gunship Battle")
-    expect(forge.english(sourceOfRow(2))).toContain("From: Gunship Battle")   -- the token follows the window
+    -- FR-RL-078: the token goes to TOKENS & MATERIALS and says where it was looted.
+    local both = forge.english(table.concat(sourceOfRow(1), "\n") .. "\n" .. table.concat(sourceOfRow(2), "\n"))
+    expect(both).toContain("From: Gunship Battle")
+    expect(both).toContain("From: TOKENS & MATERIALS")
+    expect(both).toContain("Looted from: Gunship Battle")   -- the token follows the window
     GiveMasterLoot(1, 2)                          -- Alice
     forge.advance(0.1)
     expect(db().history[1].boss).toBe(36948)
@@ -91,21 +94,28 @@ test("FR-RL-064 boss loot on a trash corpse names the boss; the export keeps the
     done()
 end)
 
-test("FR-RL-064 a boss's own corpse keeps its boss whatever it drops", function()
+-- FR-RL-078 (#40): the table decides before the corpse (before, Rotface won).
+test("FR-RL-078 the table names the boss even on another boss's corpse", function()
     corpse(ROTFACE, "Rotface")
     loot({ MARROWGAR_ITEM })
-    expect(forge.english(sourceOfRow(1))).toContain("From: Rotface")
+    expect(forge.english(sourceOfRow(1))).toContain("From: Lord Marrowgar")
     done()
 end)
 
-test("FR-RL-064 items of two bosses give no boss; items in no list say nothing", function()
+-- FR-RL-078 (#40): per item, each keeps its own table boss; a token alone
+-- names no boss and goes to TOKENS & MATERIALS with no "Looted from".
+test("FR-RL-078 items of two bosses keep their own boss; a token alone names none", function()
     noCorpse()
     loot({ MARROWGAR_ITEM, GUNSHIP_ITEM })
-    expect(forge.english(sourceOfRow(1))).toContain("From: Other")
+    local both = forge.english(table.concat(sourceOfRow(1), "\n") .. "\n" .. table.concat(sourceOfRow(2), "\n"))
+    expect(both).toContain("From: Lord Marrowgar")
+    expect(both).toContain("From: Gunship Battle")
     done()
     noCorpse()
     loot({ TOKEN })
-    expect(forge.english(sourceOfRow(1))).toContain("From: Other")
+    local lines = forge.english(table.concat(sourceOfRow(1), "\n"))
+    expect(lines).toContain("From: TOKENS & MATERIALS")
+    expect(string.find(lines, "Looted from", 1, true)).toBeNil()
     done()
 end)
 
@@ -134,6 +144,6 @@ test("FR-RL-064 the German chest names of the table are built in", function()
     GameTooltip:Show()
     loot({ TOKEN })
     GameTooltip:Hide()
-    expect(forge.english(sourceOfRow(1))).toContain("From: Gunship Battle")
+    expect(forge.english(sourceOfRow(1))).toContain("Looted from: Gunship Battle")   -- FR-RL-078: the token's group says where
     done()
 end)

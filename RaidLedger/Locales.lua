@@ -679,6 +679,13 @@ L["What changed in this raid's ledger, who did it and when: trades, awards, tall
 -- learned client name wins for every boss but the grouped ones.
 L["From: %s"] = "Von: %s"
 L["Other"] = "Sonstiges"
+-- FR-RL-078: one boss per item, and TOKENS & MATERIALS
+L["TOKENS & MATERIALS"] = "MARKEN & MATERIAL"
+L["%s (picked; table: %s)"] = "%s (gewählt; Tabelle: %s)"
+L["Looted from: %s"] = "Geplündert von: %s"
+L["Paladin, Priest, Warlock"] = "Paladin, Priester, Hexenmeister"
+L["Warrior, Hunter, Shaman"] = "Krieger, Jäger, Schamane"
+L["Rogue, Death Knight, Mage, Druid"] = "Schurke, Todesritter, Magier, Druide"
 L["NPC %d"] = "NPC %d"
 L["no awards to list by boss."] = "keine Vergaben, die nach Boss aufgelistet werden können."
 L["%s: %d item(s)"] = "%s: %d Item(s)"

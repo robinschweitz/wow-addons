@@ -126,18 +126,20 @@ test("FR-RL-040 the Blood Prince Council is one boss, whatever prince is looted"
     done()
 end)
 
-test("FR-RL-040 a chest opened 2 minutes after a boss fight belongs to that boss", function()
+-- FR-RL-078 (#40): no time-based guess. Before, this chest belonged to the
+-- boss fight of 2 minutes ago (Valithria); now an item no table names is Other.
+test("FR-RL-078 a chest opened 2 minutes after a boss fight is Other", function()
     forge.unit("boss1", { name = "Valithria Dreamwalker", guid = VALITHRIA, isPlayer = false })
     forge.fire("INSTANCE_ENCOUNTER_ENGAGE_UNIT")
     forge.unit("boss1", false)
     forge.advance(120, 5)                         -- coarse steps: only time matters here
     chest()
     loot(20513)
-    expect(forge.english(lootTooltip())).toContain("From: Valithria Dreamwalker")
+    expect(forge.english(lootTooltip())).toContain("From: Other")
     GiveMasterLoot(1, 3)                          -- Bob
     forge.advance(0.1)
     expect(forge.english(db().history[1].recipient)).toBe("Bob")
-    expect(db().history[1].boss).toBe(36789)
+    expect(db().history[1].boss).toBeNil()
     expect(db().history[1].npc).toBeNil()         -- the export's source stays as it was
     done()
 end)
@@ -163,5 +165,5 @@ end)
 test("FR-RL-040 /ledger bosses lists the shown raid's awards per boss", function()
     forge.slash("/ledger bosses")
     expect(forge.english(forge.chat())).toContain("Lord Mark'gar: 1 item(s)")
-    expect(forge.english(forge.chat())).toContain("Valithria Dreamwalker: 1 item(s)")
+    expect(forge.english(forge.chat())).toContain("Other: 1 item(s)")   -- the chest of FR-RL-078's test
 end)
