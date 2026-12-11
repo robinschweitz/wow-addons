@@ -27,6 +27,17 @@ clearLoot:SetPoint("TOPRIGHT", itemPane, "TOPRIGHT", -8, -6)
 local addOpen = ns.flatButton(itemPane, "+", 22, "RaidLedgerAddItemOpen")
 addOpen:SetHeight(18)
 addOpen:SetPoint("RIGHT", clearLoot, "LEFT", -4, 0)
+-- BOSS groups BEUTE and VERGABEN by boss: the same setting as VERGABEN's
+-- switch (FR-RL-042), here where the loot is (FR-RL-043, wow-addons#32).
+local bossSwitch = ns.flatButton(itemPane, L["BOSS"], 48, "RaidLedgerLootGroupByBoss")
+bossSwitch:SetHeight(16)
+bossSwitch:SetPoint("TOPRIGHT", itemPane, "TOPRIGHT", -8, -28)   -- the second line, right of the rules line
+bossSwitch:SetScript("OnClick", function()
+    if not ns.setGroupByBoss then return end
+    itemOffset = 0
+    ns.setGroupByBoss(not ns.groupedByBoss())
+end)
+ns.tip(bossSwitch, L["Group BEUTE and VERGABEN by boss (click again: as before)"])
 local emptyText = ns.label(itemPane, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
 emptyText:SetPoint("CENTER", itemPane, "CENTER", 0, 10)
 emptyText:SetWidth(LEFT_WIDTH - 30)
@@ -36,7 +47,7 @@ emptyText:SetJustifyH("CENTER")
 -- The first line: who gets loot by rule (FR-RL-070); the loot rows start below it.
 local rulesLine = ns.label(itemPane, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92}, "RaidLedgerRulesLine")
 rulesLine:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 12, -30)
-rulesLine:SetPoint("RIGHT", itemPane, "RIGHT", -10, 0)
+rulesLine:SetPoint("RIGHT", bossSwitch, "LEFT", -6, 0)   -- BOSS sits at its right end (FR-RL-043)
 rulesLine:SetJustifyH("LEFT")
 rulesLine:SetWordWrap(false)
 local LIST_TOP = 28 + ns.ROW_HEIGHT
@@ -412,6 +423,7 @@ local function drawItems()
     local lines, openCount = lootLines()
     local selected = core.selectedEntry()
     itemOffset = math.max(0, math.min(itemOffset, table.getn(lines) - table.getn(itemRows)))
+    ns.setPrimary(bossSwitch, ns.groupedByBoss and ns.groupedByBoss() or false)
     itemPane.heading:SetText(openCount > 0 and string.format(L["LOOT (%d)  |  %d OPEN"], table.getn(core.active()), openCount)
         or string.format(L["LOOT (%d)"], table.getn(core.active())))
     for i, row in ipairs(itemRows) do
@@ -668,7 +680,7 @@ ns.tip(lootTab.button, L["The loot to roll: start rolls, see every roll, hand it
 ---------------------------------------------------------------------------
 -- Clicks and tooltips
 ---------------------------------------------------------------------------
-for _, row in ipairs(itemRows) do
+itemRows.each(function(row)
     row:SetScript("OnClick", function(self)
         local line = self.line
         -- A boss heading picks the boss of its items by hand (FR-RL-063).
@@ -722,9 +734,9 @@ for _, row in ipairs(itemRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
-for _, row in ipairs(rollRows) do
+rollRows.each(function(row)
     row:SetScript("OnClick", function(self, which)
         if which == "RightButton" then
             if self.roll then ns.openRollMenu(self, self.roll, nil) end
@@ -742,7 +754,7 @@ for _, row in ipairs(rollRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
 for g = 1, 5 do
     for _, cell in ipairs(picker.cells[g]) do
@@ -1159,6 +1171,7 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerRollHeading", itemPane.heading)
         ForgeTestBridge:RegisterFrame("RaidLedgerAward", giveButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItemOpen", addOpen)
+        ForgeTestBridge:RegisterFrame("RaidLedgerLootGroupByBoss", bossSwitch)   -- FR-RL-043
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItem", addItem)
         ForgeTestBridge:RegisterFrame("RaidLedgerRecipient", recipientBox)
         ForgeTestBridge:RegisterFrame("RaidLedgerRulesLine", rulesLine)   -- FR-RL-070

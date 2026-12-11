@@ -472,7 +472,7 @@ end
 ---------------------------------------------------------------------------
 -- Clicks and tooltips
 ---------------------------------------------------------------------------
-for _, row in ipairs(awardRows) do
+awardRows.each(function(row)
     row:SetScript("OnClick", function(self)
         -- A boss heading picks the boss of its awards by hand (FR-RL-063).
         if not self.record and self.line and self.line.items and ns.openBossMenu then
@@ -513,9 +513,9 @@ for _, row in ipairs(awardRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
-for _, row in ipairs(logRows) do
+logRows.each(function(row)
     row:SetScript("OnClick", function(self, which)
         if which == "RightButton" then
             if self.roll then ns.openRollMenu(self, self.roll, selectedRecord()) end
@@ -533,7 +533,7 @@ for _, row in ipairs(logRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
 ns.scrollable(list, function() return awardOffset end, function(v) awardOffset = v end, drawList)
 ns.scrollable(detail, function() return logOffset end, function(v) logOffset = v end, drawDetail)
@@ -581,6 +581,8 @@ local function setGroupByBoss(on)
     ui.refresh()
 end
 bossButton:SetScript("OnClick", function() setGroupByBoss(not groupedByBoss()) end)
+-- BEUTE has a BOSS switch of its own for the same setting (FR-RL-043, #32).
+ns.groupedByBoss, ns.setGroupByBoss = groupedByBoss, setGroupByBoss
 ns.commands.byboss = function(rest)
     rest = ns.lower(ns.trim(rest or ""))
     if rest == "on" or rest == "off" then setGroupByBoss(rest == "on")
