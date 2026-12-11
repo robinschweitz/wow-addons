@@ -11,6 +11,8 @@ before_load(function()
     forge.stub("SetLootMethod", function(...) table.insert(calls, { ... }) end)
     forge.stub("GetLootMethod", function() return method, nil, masterIndex end)
     forge.stub("IsInInstance", function() return inInstance and 1 or nil, inInstance and "raid" or "none" end)
+    -- Entering a raid instance asks for its lock (FR-RL-077); the answer is not part of these tests.
+    forge.stub("RequestRaidInfo", function() end)
     local unitExists, unitAffectingCombat = UnitExists, UnitAffectingCombat
     forge.stub("UnitExists", function(unit)
         if unit == "boss1" then return bossUnit and 1 or nil end

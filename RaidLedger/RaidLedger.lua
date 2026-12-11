@@ -276,7 +276,7 @@ function saved.close()
     local session = db.session or (field(playerName()) .. "-" .. time())
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
-        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, closedAt = time() })
+        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, closedAt = time(), instance = db.instance })
     saved.trim()
 end
 
@@ -494,6 +494,11 @@ end
 -- so ledgers that do not hold that raid ignore it (FR-RL-027); a shared
 -- finished raid (FR-RL-030) has "2", which receivers keep.
 local function encodeRecord(r, session, mark)
+    -- Field 21: the raid instance's ID (FR-RL-077); field 20 stays the mark, empty when unset.
+    local db = ensureDatabase()
+    local raid = session and session ~= db.session and saved.find(session) or db
+    local id = raid and raid.instance
+    if id then mark = (mark or "") .. ";" .. id end
     return table.concat({ "A", session or currentSession(), field(r.origin or playerName()), r.id, r.rev or 1, r.at or 0,
         r.itemID or "", r.npc or "", field(r.recipient), r.state or "manual", r.confirmed and 1 or 0,
         r.spec or "", r.roll or "", r.low or "", r.high or "", field(r.winner or ""), r.rolls or 0,
@@ -1150,21 +1155,76 @@ local function sessionStart(session)
     return tonumber(string.match(session or "", "%-(%d+)$"))
 end
 
+-- The raid instance's ID (FR-RL-077): "high:low" of the lock the server
+-- gives at the first boss kill. `here` is the lock of the raid instance the
+-- player is in (from the last UPDATE_INSTANCE_INFO); db.locks remembers when
+-- each raid lock seen resets, so an old raid's lock is known to be over.
+local instance = {}
+
+-- instance.valid: two numbers of at most 10 digits each (a 64-bit ID's high and low word).
+function instance.valid(value)
+    local high, low = string.match(value or "", "^(%d+):(%d+)$")
+    return high ~= nil and string.len(high) <= 10 and string.len(low) <= 10
+end
+
+function instance.update()
+    local db = ensureDatabase()
+    db.locks = db.locks or {}
+    local name, kind, difficulty = GetInstanceInfo()
+    instance.here = nil
+    for i = 1, (GetNumSavedInstances() or 0) do
+        local savedName, low, reset, savedDifficulty, _, _, high, isRaid = GetSavedInstanceInfo(i)
+        if savedName and isRaid and low and reset then
+            local id = (high or 0) .. ":" .. low
+            db.locks[id] = time() + reset
+            if kind == "raid" and savedName == name and savedDifficulty == difficulty then instance.here = id end
+        end
+    end
+    for id, resetAt in pairs(db.locks) do
+        if resetAt < time() - 30 * 86400 then db.locks[id] = nil end
+    end
+    -- One ID per raid: the current raid keeps the first lock it learns, but
+    -- only a lock of the week it ran in (Robin's review of PR #34, AC-03): a
+    -- raid lock lasts a week, so its week began 7 days before its reset. Last
+    -- week's raid without an ID must not take tonight's lock, or NEW RAID
+    -- would call the lead's raid in it old. An hour allows for a raid leader's
+    -- PC clock, which names the raid's start.
+    if instance.here and not db.instance and instance.ranIn(db, instance.here) then db.instance = instance.here end
+end
+
+-- instance.ranIn: whether the current raid started in the week of lock `id`
+-- (a raid without a start, an empty new one, did).
+function instance.ranIn(db, id)
+    local resetAt = db.locks and db.locks[id]
+    local started = sessionStart(db.session) or db.startedAt
+    if not resetAt or not started then return true end
+    return started >= resetAt - 7 * 86400 - 3600
+end
+
+function instance.over(id)
+    local resetAt = id and ensureDatabase().locks and ensureDatabase().locks[id]
+    return resetAt ~= nil and resetAt <= time()
+end
+
 -- keepBeside stores another ledger's raid under HISTORY without switching to it
 -- (one stored raid per sender, so a spammer cannot fill the list).
-local function keepBeside(raid, session, sender)
-    if raid then return raid end
+local function keepBeside(raid, session, sender, id)
+    if raid then
+        raid.instance = raid.instance or id
+        return raid
+    end
     local db = ensureDatabase()
     local key = lower(sender)
     if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
     saved.storedBy[key] = session
-    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
+    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {},
+        instance = id }
     table.insert(db.raids, 1, raid)
     saved.trim()
     return saved.find(session)
 end
 
-local function acceptSession(session, sender, mark)
+local function acceptSession(session, sender, mark, id)
     local db = ensureDatabase()
     if session == "" then return nil end
     if session == db.session then return db end
@@ -1182,7 +1242,7 @@ local function acceptSession(session, sender, mark)
                 mine[session], mine.n = true, (mine.n or 0) + 1
             end
             raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {},
-                tallyAdjust = {} }
+                tallyAdjust = {}, instance = id }
             saved.insert(raid)
             saved.trim()
             if not saved.find(session) then return nil end   -- older than every raid kept
@@ -1206,19 +1266,27 @@ local function acceptSession(session, sender, mark)
         -- other ledgers still hold last week's raid (FR-RL-023).
         local since = db.oldBefore
         if db.session and current and db.history[1] then since = math.max(since or 0, current) end
-        if session == db.closedSession or theirs and since and theirs < since then
-            return keepBeside(raid, session, sender)
+        -- The raid instance's ID decides first (FR-RL-077): the closed raid's
+        -- instance before the NEW RAID press, or a lock that has reset, is old;
+        -- the lock the player is in is followed, whatever its start time says.
+        local old = session == db.closedSession or instance.over(id)
+            or id and id == db.closedInstance and theirs and db.newRaidAt and theirs < db.newRaidAt
+        local here = id and id == instance.here
+        if old or not here and theirs and since and theirs < since then
+            return keepBeside(raid, session, sender, id)
         end
         if raid then
+            raid.instance = raid.instance or id
             saved.reopen(raid, true)
         else
             saved.close()
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
+            db.instance = id
             db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
         end
         return db
     end
-    raid = keepBeside(raid, session, sender)
+    raid = keepBeside(raid, session, sender, id)
     if not raid then return nil end
     saved.offer(session, sender)
     return raid
@@ -1242,7 +1310,9 @@ local function applyRecord(f, sender)
     if not tonumber(f[6]) or not itemNumber or itemNumber < 1 or itemNumber ~= math.floor(itemNumber) then return end
     if not receivedName(f[3]) or not receivedName(f[9]) or not receivedName(f[16], true) then return end
     if f[19] ~= "" and not string.find(f[19], "^%d%d?:%d%d$") then return end
-    local raid = acceptSession(f[2], sender, (f[20] == "1" or f[20] == "2") and f[20] or nil)
+    local lock = f[21] ~= "" and f[21] or nil
+    if lock and not instance.valid(lock) then return end
+    local raid = acceptSession(f[2], sender, (f[20] == "1" or f[20] == "2") and f[20] or nil, lock)
     if not raid then return end
     local db = ensureDatabase()
     local record = findShared(f[3], id, raid)
@@ -1484,12 +1554,15 @@ local function startNewRaid(quiet)
     -- after it is followed (a raider who joined late and pressed NEW RAID); no
     -- time limit (Robin's review of PR #23: the raid instance's ID will decide).
     -- Reopening or following a raid (quiet) clears both.
-    db.oldBefore, db.closedSession = nil, nil
+    db.oldBefore, db.closedSession, db.closedInstance, db.newRaidAt = nil, nil, nil, nil
     if not quiet and db.session then
         db.closedSession = db.session
         local started = sessionStart(db.session)
         db.oldBefore = started and started + 1
+        -- FR-RL-077: the closed raid's instance, and when NEW RAID was pressed.
+        db.closedInstance, db.newRaidAt = db.instance, time()
     end
+    db.instance = nil   -- NEW RAID always starts a new raid, also in the same lock
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil
@@ -1517,7 +1590,7 @@ function saved.reopen(raid, follow)
     startNewRaid(true)
     db.history, db.session, db.startedAt = raid.history, raid.session, raid.startedAt
     db.raidID, db.disenchanter, db.tallyAdjust = raid.raidID, raid.disenchanter, raid.tallyAdjust or {}
-    db.trades, db.log = raid.trades, raid.log
+    db.trades, db.log, db.instance = raid.trades, raid.log, raid.instance
     if not follow then queue(table.concat({ "R", raid.session, field(playerName()) }, ";")) end
     ui.refresh()
 end
@@ -2665,6 +2738,8 @@ Ledger:RegisterEvent("RAID_ROSTER_UPDATE")
 Ledger:RegisterEvent("PARTY_MEMBERS_CHANGED")
 Ledger:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 Ledger:RegisterEvent("CHAT_MSG_ADDON")
+Ledger:RegisterEvent("PLAYER_ENTERING_WORLD")
+Ledger:RegisterEvent("UPDATE_INSTANCE_INFO")
 Ledger:SetScript("OnEvent", function(self, event, ...)
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, subEvent, _, _, _, destGUID, destName = ...
@@ -2688,7 +2763,14 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
         ui.hideMasterLoot()
         ui.refresh()
     elseif event == "CHAT_MSG_SYSTEM" then
+        -- The first boss kill binds the player: ask for the lock's ID (FR-RL-077).
+        if INSTANCE_SAVED and ... == INSTANCE_SAVED then RequestRaidInfo() end
         recordRoll(...)
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        instance.here = nil
+        if select(2, IsInInstance()) == "raid" then RequestRaidInfo() end
+    elseif event == "UPDATE_INSTANCE_INFO" then
+        instance.update()
     elseif event == "CHAT_MSG_LOOT" then
         onLootMessage(...)
     elseif event == "CHAT_MSG_ADDON" then
