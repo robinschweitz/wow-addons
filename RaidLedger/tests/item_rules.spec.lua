@@ -7,6 +7,7 @@ local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local corpses = 0
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(50274, { name = "Shadowfrost Shard", link = SHARD, quality = 4 })
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.stub("UNKNOWNOBJECT", "Unknown")
@@ -103,9 +104,14 @@ end)
 test("FR-RL-038 only an editor's ledger hands out by rule", function()
     local before = #forge.awards()
     db().editors = { "Bob" }
+    -- FR-RL-055: the master looter counts as an editor only while the raid leader runs no
+    -- RaidLedger, so here Heiler leads the raid and its RaidLedger has said hello.
+    forge.raid({ "Tester", "Tank", { name = "Heiler", rank = 2 } })
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "H;2.12.0;1", "RAID", "Heiler")
     lootCorpse({ { id = 50274 } })
     expect(#forge.awards()).toBe(before)
     db().editors = nil
+    forge.raid({ "Tester", "Tank", "Heiler" })
     done()
 end)
 

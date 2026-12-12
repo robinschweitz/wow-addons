@@ -2,7 +2,8 @@
 -- change the ledger (start rolls, award, correct), set in the SETTINGS panel or
 -- with /ledger allow|deny and shared with the group; everybody else only
 -- watches. The panel also shows which raid members run RaidLedger or
--- RaidWishlist. An empty list keeps the old rules.
+-- RaidWishlist. Since 2026-12-11 (FR-RL-055, wow-addons#44) the list is never open in a raid: the
+-- raid leader is always on it (more in editor_rights.spec.lua).
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
 
@@ -70,14 +71,15 @@ test("the settings list raid members with their addons", function()
     expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
 end)
 
-test("adding the first editor in the settings also adds yourself, and the list is shared", function()
+test("FR-RL-055 the raid leader (you) is on the list; adding an editor in the settings shares it", function()
+    expect(forge.english(db().editors)).toEqual({ "Tester" })
     local before = #forge.addonMessages()
     forge.type(forge.frame("RaidLedgerEditorName"), "Alice")
     forge.clickText(forge.L("ADD"))
-    expect(forge.english(db().editors)).toEqual({ "Alice", "Tester" })
+    expect(forge.english(db().editors)).toEqual({ "Tester", "Alice" })
     forge.advance(1, 0.25)
     local sent = table.concat(sentSince(before), "\n")
-    expect(forge.english(sent)).toContain(";Alice,Tester")
+    expect(forge.english(sent)).toContain(";Tester,Alice")
     expect(string.sub(sent, 1, 2)).toBe("E;")
     expect(forge.findText(forge.L("Alice"))).toBeTruthy()
     expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
@@ -100,16 +102,20 @@ test("FR-RL-055 awards from players who are not on the list are ignored", functi
     expect(#db().history).toBe(1)
 end)
 
-test("a newer list from an editor replaces this one; one from anybody else does not", function()
+test("a newer list from an editor replaces this one, keeping the raid leader; one from anybody else does not", function()
     receive("E;" .. (time() + 100) .. ";Bob", "Bob")
     expect(forge.english(db().editors)).toEqual({ "Tester", "Cara" })
     receive("E;" .. (time() + 100) .. ";Cara,Alice", "Cara")
-    expect(forge.english(db().editors)).toEqual({ "Cara", "Alice" })
+    expect(forge.english(db().editors)).toEqual({ "Cara", "Alice", "Tester" })
 end)
 
 test("FR-RL-055 off the list the ledger only watches: no rolls, no awards, no corrections", function()
     forge.click("RaidLedgerTabButtonLoot")   -- from the settings to the loot
     forge.slash("/ledger newraid confirm")
+    -- Alice leads the raid now; a newer list from Cara leaves you (the former raid leader) out.
+    forge.raid({ { name = "Tester" }, { name = "Alice", rank = 2 }, "Bob", "Cara", "Dora" })
+    receive("E;" .. (time() + 150) .. ";Cara,Alice", "Cara")
+    expect(forge.english(db().editors)).toEqual({ "Cara", "Alice" })
     local before = #forge.sent()
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
@@ -129,14 +135,13 @@ test("a list without you cannot be changed by you", function()
     expect(forge.english(forge.lastChat())).toContain("Only the editors")
 end)
 
-test("FR-RL-055 the editors' own list can be emptied by an editor: the old rules apply again", function()
+test("FR-RL-055 an emptied list keeps the raid leader: the list is never open again", function()
     receive("E;" .. (time() + 200) .. ";", "Cara")
-    expect(db().editors).toEqual({})
-    forge.slash("/ledger newraid confirm")
+    expect(forge.english(db().editors)).toEqual({ "Alice" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
-    expect(raidSaid("[Loot] " .. CREST .. " - /rnd now!")).toBe(true)
-    forge.slash("/ledger clear")
+    expect(raidSaid("[Loot] " .. CREST .. " - /rnd now!")).toBe(false)
+    expect(forge.english(forge.lastChat())).toContain("Only the editors")
     forge.closeLoot()
 end)
 

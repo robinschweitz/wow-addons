@@ -2354,7 +2354,7 @@ end
 -- new held award is recorded first. The roll then runs like any later roll,
 -- and the winner is the recipient at once.
 local function mayStartRolls()
-    if ns.hasEditors and ns.hasEditors() then return ns.mayEdit() end   -- the editor list decides
+    if ns.mayEdit then return ns.mayEdit() end   -- the editors decide in a group (FR-RL-055)
     local raid, party = GetNumRaidMembers() or 0, GetNumPartyMembers() or 0
     if raid == 0 and party == 0 then return true end
     local method, partyMaster, raidMaster = GetLootMethod()
@@ -2392,7 +2392,7 @@ local function rollBagItem(link)
         return
     end
     if not mayStartRolls() then
-        say(ns.hasEditors and ns.hasEditors() and ns.deniedText() or L["only the master looter or the raid lead can start rolls."])
+        say(ns.deniedText and ns.deniedText() or L["only the master looter or the raid lead can start rolls."])
         return
     end
     ui.show("loot")

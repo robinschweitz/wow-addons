@@ -29,7 +29,7 @@ local function awardFrom(session, id)
 end
 
 test("FR-RL-026 a ledger with no raid of its own shares no empty raid when it answers a sync", function()
-    forge.raid({ "Tester", "Lead", "Wisher" })
+    forge.raid({ "Tester", { name = "Lead", rank = 2 }, "Wisher" })
     forge.advance(12, 0.25)                    -- the login sync and its answers go first
     local before = #forge.addonMessages()
     receive("Q;-;Wisher", "Wisher")
