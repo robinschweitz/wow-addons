@@ -4,8 +4,8 @@
   "character": "Test",
   "peers": 0,
   "fixtures": [
-    "master_loot", "raid_group",
-    "boss_loot"
+    "master_loot",
+    "icc25_instance"
   ],
   "steps": [
     {"type": "slash", "value": "/ledger newraid confirm"},
@@ -15,7 +15,7 @@
     {"type": "slash", "value": "/ledger rule add 50274 {character}"},
     {"type": "slash", "value": "/ledger rule on"},
     {"type": "quest_add", "value": "shadowmourne_shards"},
-    {"type": "shard_kill", "value": "festergut_25h"},
+    {"type": "instance_shard_kill", "value": "festergut"},
     {"type": "wait", "value": 8},
     {"type": "screenshot", "value": "beute_grouped"},
     {"type": "click", "value": "RaidLedgerTabawards"},

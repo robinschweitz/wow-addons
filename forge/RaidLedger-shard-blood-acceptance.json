@@ -4,8 +4,8 @@
   "character": "Test",
   "peers": 0,
   "fixtures": [
-    "master_loot", "raid_group",
-    "boss_loot"
+    "master_loot",
+    "icc25_instance"
   ],
   "steps": [
     {
@@ -37,8 +37,8 @@
       "value": "shadowmourne_blood"
     },
     {
-      "type": "shard_kill",
-      "value": "festergut_25h"
+      "type": "instance_shard_kill",
+      "value": "festergut"
     },
     {
       "type": "wait",
