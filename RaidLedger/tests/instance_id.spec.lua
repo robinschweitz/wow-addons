@@ -12,6 +12,7 @@ local ICC = "Icecrown Citadel"
 local locks, inside, requested = {}, nil, 0
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Bob", "Cara", "Dora" }, editorsRaid = true })   -- this player and the mates whose ledgers send are editors (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
     forge.stub("INSTANCE_SAVED", "You are now saved to this instance")

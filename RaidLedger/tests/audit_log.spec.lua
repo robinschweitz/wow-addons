@@ -9,6 +9,7 @@ local TOKEN = "|cffa335ee|Hitem:52025:0:0:0:0:0:0:0:80|h[Mark of Sanctification]
 local bags = {}
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Cara" }, editorsRaid = true })   -- this ledger's player and Cara, whose ledger sends, are editors (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(52025, { name = "Mark of Sanctification", link = TOKEN, quality = 4 })
     bags = { [0] = { CREST } }

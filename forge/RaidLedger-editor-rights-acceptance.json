@@ -1,0 +1,199 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group",
+    "raid_lead"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset",
+      "client": "member"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 8
+    },
+    {
+      "type": "slash",
+      "value": "/ledger allow Nobodyhere",
+      "client": "member"
+    },
+    {
+      "type": "master_looter",
+      "value": "member"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "screenshot",
+      "value": "editor_popup"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerEditorPopupAdd"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "slash",
+      "value": "/ledger allow Laterone",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "slash",
+      "value": "/ledger deny {character}"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger roll 20513",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ],
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von",
+        10
+      ],
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 4
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "lead_awards"
+    }
+  ],
+  "checks": [
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.editors.2",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.editors.3",
+      "value": "{member}",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.editors.4",
+      "value": "Laterone",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.editors.5",
+      "value": null,
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.itemID",
+      "value": 20513,
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "{member} ist Plündermeister, aber nicht freigegeben",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "{character} leitet den Raid und bleibt freigegeben.",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "Nur Freigegebene dürfen ändern",
+      "client": "member",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.editors.3",
+      "value": "{member}",
+      "client": "member",
+      "covers": [
+        "FR-RL-055"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ]
+}

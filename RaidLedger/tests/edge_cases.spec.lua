@@ -3,6 +3,7 @@ local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
 end)
@@ -68,7 +69,8 @@ test("FR-RL-050 in a party (not a raid) roll announcements reach the party", fun
 end)
 
 test("FR-RL-050 raid announcements go to raid chat", function()
-    forge.raid({ "Alice", "Bob", "Cara" })
+    forge.raid({ { name = "Alice", rank = 2 }, "Bob", "Cara" })
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "E;" .. time() .. ";Alice,Tester", "RAID", "Alice")   -- an editor here (FR-RL-055)
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     expect(sentTo("RAID", "/rnd now!")).toBe(true)

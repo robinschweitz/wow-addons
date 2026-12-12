@@ -10,6 +10,7 @@ local BRACERS = "|cffa335ee|Hitem:45509:0:0:0:0:0:0:0:80|h[Bracers of the Untold
 local CLOAK = "|cffa335ee|Hitem:45510:0:0:0:0:0:0:0:80|h[Cloak of Whispers]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(45509, { name = "Bracers of the Untold", link = BRACERS, quality = 4 })
     forge.item(45510, { name = "Cloak of Whispers", link = CLOAK, quality = 4, tooltip = { "ITEM_BIND_ON_EQUIP" } })
 end)

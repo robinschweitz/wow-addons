@@ -5,6 +5,7 @@ local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Cara" }, editorsRaid = true })   -- Cara's ledger counts; Lead leads the raid; Tester only watches (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
 end)
@@ -30,7 +31,7 @@ local LAST_WEEK, OLDER, TODAY
 
 test("FR-RL-026 a raider holding an older raid follows the master looter's new raid", function()
     LAST_WEEK, OLDER, TODAY = "Lead-" .. (time() - 7 * 86400), "Cara-" .. (time() - 14 * 86400), "Lead-" .. (time() - 60)
-    forge.raid({ "Tester", "Lead", "Cara" })
+    forge.raid({ "Tester", { name = "Lead", rank = 2 }, "Cara" })
     awardFrom(OLDER, "Cara", 1, 21281, "Cara")
     awardFrom(LAST_WEEK, "Lead", 1, 20513, "Cara")
     expect(db().session).toBe(LAST_WEEK)

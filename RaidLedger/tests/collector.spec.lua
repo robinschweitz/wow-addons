@@ -155,11 +155,16 @@ end)
 test("FR-RL-065 only an editor's ledger collects", function()
     local before = #forge.awards()
     db().editors = { "Bob" }
+    -- FR-RL-055: the master looter counts as an editor only while the raid leader runs no
+    -- RaidLedger, so here Heiler leads the raid and its RaidLedger has said hello.
+    forge.raid({ "Tester", "Tank", { name = "Heiler", rank = 2 } })
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "H;2.12.0;1", "RAID", "Heiler")
     lootCorpse({ { id = 49949 } })
     expect(#forge.awards()).toBe(before)
     forge.slash("/ledger collect off")
     expect(db().rules.collect).toBe(true)          -- refused
     db().editors = nil
+    forge.raid({ "Tester", "Tank", "Heiler" })
     done()
 end)
 

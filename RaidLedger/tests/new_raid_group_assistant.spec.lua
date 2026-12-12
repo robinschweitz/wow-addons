@@ -4,6 +4,7 @@
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- the assistant is an editor; Lead leads the raid (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
 end)
 
@@ -26,7 +27,7 @@ end
 
 test("FR-RL-022 an assistant with awards of its own is asked, and YES starts the new raid", function()
     forge.frame("RaidLedgerFrame"):Show()
-    forge.raid({ "Tester", "Lead", "Bob" })
+    forge.raid({ "Tester", { name = "Lead", rank = 2 }, "Bob" })
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     forge.roll("Bob", 70)
