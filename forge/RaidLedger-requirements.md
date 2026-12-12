@@ -398,7 +398,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Verification:** `pass_and_correct.spec.lua`
 
 ### FR-RL-055 - Editors run the ledger
-- **Status:** Implemented (offline; changed 2026-12-11 and 2026-12-12, wow-addons#44)
+- **Status:** Implemented (changed 2026-12-11 and 2026-12-12, wow-addons#44)
 - **Source:** User decision, 2026-10-19 (the core loot rules, listed here on 2026-12-02 for Addon Forge FR-14.5). Changed by WEM1 on 2026-12-11 (wow-addons#44, replaces #31): the list is never open in a group; the raid leader is always an editor; a master looter must be accepted.
 - **Statement:** In a group, a ledger MUST accept awards, roll logs, tally corrections, the disenchanter and the editor list (MSG-RL-1, -2, -5, -6, -11) only from an editor, and off the list it only watches; an empty list no longer means "everyone". Outside a group a ledger MAY always be changed by its own player.
   1. **The raid leader is always an editor.** In a raid, every ledger adds the raid leader to its list (raid only: a party leader is not added). The raid leader MUST NOT be removed while they lead; `/ledger deny` and the SETTINGS list refuse it with a message, and a shared list without them is accepted with them kept.
@@ -409,6 +409,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
   Trades (MSG-RL-7) stay accepted from every group member (OQ-RL-8).
 - **Acceptance criteria (wow-addons#44):** AC-01 the raid leader is added and trusted; AC-02 no open list; AC-03 a master looter who is not an editor is dropped, and editors get the chat line and the popup; AC-04 the popup adds; AC-05 an added master looter stays, no popup again; AC-06 a former raid leader stays; AC-07 the raid leader cannot be removed; AC-08 editors change the list, others are refused; AC-09 trades unchanged; AC-10 the popup fits in deDE with a 12-letter name. Decided in the chat on 2026-12-11 as well: solo a ledger is its own; in a party only listed players edit; the master looter steps in while the raid leader runs no RaidLedger. Decided on 2026-12-12 (replaces "nobody is removed automatically"): AC-11 entering a raid resets the list to the raid leader; AC-12 editors of an earlier raid are not passed on to the next; AC-13 a reload, a new raid leader, NEW RAID and a battleground reset nothing.
 - **Verification:** `access.spec.lua`, `editor_rights.spec.lua`, `editor_reset.spec.lua`, `editor_reset_reload.spec.lua`, `editor_rights_deDE.spec.lua`, `messages.spec.lua`
+- **Evidence:** live 2026-12-12 (wotlk-client `8f93c71`, addon-forge FR-10.24): `RaidLedger-editor-rights-acceptance.json` run `f3b15f4c0aa5` (11/11: AC-01, AC-03, AC-04, AC-06, AC-07, AC-08); the raid reset (AC-11 to AC-13) is checked offline only. 48 of the 49 live plans passed in a raid group. `RaidLedger-shard-blood-acceptance.json` cannot (run `f10d2bef7689`): AzerothCore hands no raid-quest item to a raid group outside a raid dungeon (`Player::HasQuestForItem`), and in a party nobody may edit; it last passed on the rules before #44.
 
 ### FR-RL-056 - Identical tokens roll together
 - **Status:** Implemented (offline)

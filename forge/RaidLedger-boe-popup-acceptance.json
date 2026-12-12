@@ -151,7 +151,7 @@
     {
       "type": "frame_text_contains",
       "frame": "RaidLedgerPickerCell1",
-      "value": "{character}"
+      "value": "{bot}"
     },
     {
       "type": "no_lua_errors",
