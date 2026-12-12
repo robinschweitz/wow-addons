@@ -9,7 +9,7 @@ local chats = {}
 before_load(function()
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(50363, { name = "Deathbringer's Will", link = WILL, quality = 4 })
-    forge.setSaved("RaidLedgerDB", { raidID = 42, nextID = 2, history = {
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true, raidID = 42, nextID = 2, history = {
         { id = 2, item = CREST, itemID = 20513, recipient = "Bob", state = "manual", confirmed = true, at = 200, time = "21:10", spec = "ms" },
         { id = 1, item = CREST, itemID = 20513, recipient = "Alice", state = "manual", confirmed = true, at = 100, time = "21:00", spec = "ms" },
     } })
@@ -49,12 +49,15 @@ test("FR-RL-041 test mode needs to be outside a group", function()
     forge.party({})
 end)
 
-test("FR-RL-041 only editors may start it", function()
+-- Changed 2026-12-11 (FR-RL-055, wow-addons#44): outside a group a ledger is its own player's, and test
+-- mode runs only outside a group, so an editor list without you no longer stops it.
+test("FR-RL-041 FR-RL-055 outside a group test mode starts whatever the editor list says", function()
     db().editors = { "Bob" }
     forge.slash("/ledger test")
-    expect(forge.english(forge.chat())).toContain("only editors can use test mode.")
+    expect(forge.shown("RaidLedgerTestMode")).toBe(true)
+    forge.slash("/ledger test off")
     expect(forge.shown("RaidLedgerTestMode")).toBe(false)
-    db().editors = nil
+    db().editors = { "Tester" }
 end)
 
 test("FR-RL-041 test mode lists test items and puts the real awards aside", function()

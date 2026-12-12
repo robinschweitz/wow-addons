@@ -93,7 +93,8 @@ test("a raider who is not master looter or lead cannot start bag rolls", functio
     local count = table.getn(db().history)
     clickBag(0, 1, { alt = true })
     expect(table.getn(db().history)).toBe(count)
-    expect(forge.english(forge.chat())).toContain("RaidLedger: only the master looter or the raid lead can start rolls.")
+    -- Since FR-RL-055 (2026-12-11) the editors decide in a group, and the refusal says so.
+    expect(forge.english(forge.chat())).toContain("RaidLedger: Only the editors may change the ledger")
 end)
 
 test("/ledger roll <itemID> finds the item in the bags (live plans cannot type links)", function()

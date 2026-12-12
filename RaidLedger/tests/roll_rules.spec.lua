@@ -3,6 +3,7 @@
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
 end)
 
@@ -27,7 +28,8 @@ test("FR-RL-044 a re-roll does not replace a player's first roll", function()
 end)
 
 test("FR-RL-045 a tie on the top roll starts a raid tie-break among the tied players only", function()
-    forge.raid({ "Alice", "Bob", "Cara" })
+    forge.raid({ { name = "Alice", rank = 2 }, "Bob", "Cara" })
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "E;" .. time() .. ";Alice,Tester", "RAID", "Alice")   -- an editor here (FR-RL-055)
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     forge.roll("Alice", 97)

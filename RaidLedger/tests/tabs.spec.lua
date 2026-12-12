@@ -7,6 +7,7 @@ local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]
 local BOE = "|cffa335ee|Hitem:45510:0:0:0:0:0:0:0:80|h[Cloak of Whispers]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Cara" }, editorsRaid = true })   -- this ledger's player and Cara, whose ledger sends, are editors (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
     forge.item(45510, { name = "Cloak of Whispers", link = BOE, quality = 4, tooltip = { "ITEM_BIND_ON_EQUIP" } })
@@ -189,6 +190,10 @@ test("EINSTELLUNGEN: roll lengths, minimap button, window and sync without chat 
 end)
 
 test("off the editor list the buttons are greyed out", function()
+    -- FR-RL-055: a master looter counts as an editor only while the raid leader runs no RaidLedger,
+    -- so here Cara leads the raid and her RaidLedger has said hello.
+    forge.raid({ "Tester", "Alice", "Bob", { name = "Cara", rank = 2 } })
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "H;2.12.0;1", "RAID", "Cara")
     forge.fire("CHAT_MSG_ADDON", "FLLedger", "E;" .. (time() + 100) .. ";Cara", "RAID", "Cara")
     forge.click("RaidLedgerTabButtonLoot")
     forge.openLoot({ { id = 20513 } })
