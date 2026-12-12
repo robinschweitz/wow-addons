@@ -24,7 +24,7 @@
     { "type": "wait", "value": 3 },
     { "type": "click", "value": "RaidLedgerAddItemOpen" },
     { "type": "screenshot", "value": "add_item" },
-    { "type": "click", "value": "RaidLedgerTabtrades" },
+    { "type": "click", "value": "RaidLedgerTablog" },
     { "type": "click", "value": "RaidLedgerTabloot" },
     { "type": "click", "value": "RaidLedgerAddItemOpen" },
     { "type": "slash", "value": "/ledger timer reset" }
