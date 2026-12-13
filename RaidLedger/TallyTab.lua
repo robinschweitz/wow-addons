@@ -15,6 +15,7 @@ local COUNTERS = {
     { key = "os", tokens = false, spec = "os", caption = L["Items off spec"] },
     { key = "tms", tokens = true, spec = "ms", caption = L["Tokens main spec"] },
     { key = "tos", tokens = true, spec = "os", caption = L["Tokens off spec"] },
+    { key = "fr", caption = L["Focus wins (shown only)"] },   -- FR-RL-079: nothing ranks by them
 }
 local CORRECTED = { 1.00, 0.86, 0.45 }
 
@@ -24,7 +25,7 @@ local playerOffset, selectedName = 0, nil
 local list = ns.pane(panel, 0, 0, LEFT_WIDTH, nil, "RaidLedgerTallyList")
 list.heading:SetText(L["TALLY THIS RAID"])
 local columnHeads = {}
-for i, caption in ipairs({ L["TOK. OS"], L["TOK. MS"], L["ITEMS OS"], L["ITEMS MS"] }) do
+for i, caption in ipairs({ L["TOK. OS"], L["TOK. MS"], L["ITEMS OS"], L["ITEMS MS"], L["FOCUS"] }) do
     local head = ns.label(list, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
     head:SetPoint("TOPRIGHT", list, "TOPRIGHT", -16 - (i - 1) * 62, -32)
     head:SetWidth(56)
@@ -37,7 +38,7 @@ nameHead:SetPoint("TOPLEFT", list, "TOPLEFT", 17, -32)
 nameHead:SetText(L["PLAYER"])
 
 local playerRows = ns.rowList(function(i)
-    local row = ns.listRow(list, 0, { 56, 56, 56, 56 }, "RaidLedgerTallyRow" .. i)
+    local row = ns.listRow(list, 0, { 56, 56, 56, 56, 56 }, "RaidLedgerTallyRow" .. i)
     row:SetPoint("TOPLEFT", list, "TOPLEFT", 10, -46 - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", list, "RIGHT", -10, 0)
     return row
@@ -79,25 +80,41 @@ for i, counter in ipairs(COUNTERS) do
     plus:SetHeight(20)
     plus:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, y)
     minus.counter, plus.counter = counter.key, counter.key
-    counterRows[i] = { value = value, minus = minus, plus = plus }
+    counterRows[i] = { caption = caption, value = value, minus = minus, plus = plus }
 end
 local resetButton = ns.flatButton(detail, L["RESET CORRECTIONS"], 150, "RaidLedgerTallyReset")
 resetButton:SetHeight(20)
-resetButton:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -186)
 
 local awardsHeading = ns.label(detail, "GameFontNormal", 10, {1.00, 0.80, 0.32})
-awardsHeading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -218)
 local awardRows = ns.rowList(function(i)
     local row = ns.listRow(detail, 0, { 34 }, "RaidLedgerTallyAward" .. i)
-    row:SetPoint("TOPLEFT", detail, "TOPLEFT", 10, -AWARDS_TOP - (i - 1) * ns.ROW_HEIGHT)
+    row:SetPoint("TOPLEFT", awardsHeading, "TOPLEFT", -2, -16 - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     return row
 end)
 
+-- placeDetail shows the focus row only while the raid has focus rolls, and
+-- closes the gap below it otherwise.
+local detailHeight, focusShown
+local function placeDetail(focus)
+    focusShown = focus
+    local row, down = counterRows[5], focus and 26 or 0
+    for _, part in ipairs({ row.caption, row.value, row.minus, row.plus, columnHeads[5] }) do
+        if focus then part:Show() else part:Hide() end
+    end
+    resetButton:ClearAllPoints()
+    resetButton:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -186 - down)
+    awardsHeading:ClearAllPoints()
+    awardsHeading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -218 - down)
+    if detailHeight then awardRows.fit(ns.rowsFit(detailHeight, AWARDS_TOP + down, 16)) end
+end
+placeDetail(false)
+
 -- A larger window: more players and awards.
 ns.onResize(function(_, height)
+    detailHeight = height
     playerRows.fit(ns.rowsFit(height, 46, 24))
-    awardRows.fit(ns.rowsFit(height, AWARDS_TOP, 16))
+    placeDetail(focusShown)
 end)
 
 ---------------------------------------------------------------------------
@@ -128,7 +145,9 @@ local function counts(name)
     local fix = roster.adjustments()[ns.lower(name)] or {}
     local out = {}
     for _, counter in ipairs(COUNTERS) do
-        out[counter.key] = { total = core.tallyOf(counter.tokens and tokens or items, name, counter.spec), fix = fix[counter.key] or 0 }
+        local total = counter.spec and core.tallyOf(counter.tokens and tokens or items, name, counter.spec)
+            or core.focusCount(name)
+        out[counter.key] = { total = total, fix = fix[counter.key] or 0 }
     end
     return out
 end
@@ -145,9 +164,9 @@ local function drawList()
             row:SetText(name)
             ns.classColor(row.text, name)
             local c = counts(name)
-            for column, key in ipairs({ "tos", "tms", "os", "ms" }) do
+            for column, key in ipairs({ "tos", "tms", "os", "ms", "fr" }) do
                 local cell = row.columns[column]
-                cell:SetText(tostring(c[key].total) .. (c[key].fix ~= 0 and "*" or ""))
+                cell:SetText(key == "fr" and not focusShown and "" or tostring(c[key].total) .. (c[key].fix ~= 0 and "*" or ""))
                 if c[key].fix ~= 0 then cell:SetTextColor(CORRECTED[1], CORRECTED[2], CORRECTED[3])
                 elseif c[key].total > 0 then cell:SetTextColor(0.94, 0.97, 1.00)
                 else cell:SetTextColor(0.45, 0.55, 0.62) end
@@ -218,6 +237,7 @@ local function drawDetail()
 end
 
 local function refresh()
+    placeDetail(roster.showsFocus())
     drawList()
     drawDetail()
 end

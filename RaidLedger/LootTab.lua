@@ -242,9 +242,10 @@ menu.title:SetWordWrap(false)
 menu.options = {}
 local MENU_TIPS = { pass = L["The player passes: the next-best roll wins"], ms = L["Count it as main spec (1-100)"],
     enh = L["Count it as enhanced main spec: asks for the points"], os = L["Count it as off spec (1-99)"],
+    fr = L["Count it as a focus roll (101-200): adds 100"],
     none = L["The roll does not count"], allow = L["The roll came too late: count it anyway"] }
 for _, option in ipairs({ { "Allow", L["ALLOW"], "allow" }, { "Pass", L["PASS"], "pass" }, { "MS", L["MAIN SPEC"], "ms" },
-        { "Enhanced", L["ENHANCED..."], "enh" }, { "OS", L["OFF SPEC"], "os" },
+        { "Enhanced", L["ENHANCED..."], "enh" }, { "Focus", L["FOCUS"], "fr" }, { "OS", L["OFF SPEC"], "os" },
         { "None", L["DOES NOT COUNT"], "none" } }) do
     local button = ns.flatButton(menu, option[2], 112, "RaidLedgerRollMenu" .. option[1])
     button:SetHeight(18)
@@ -270,8 +271,9 @@ function ns.openRollMenu(row, roll, record)
     local free = roll.kind == "boe"
     local late = roll.note == "too late"
     local y = -26
+    local own = roster.kindOf(roll.kind, roll.low)
     for _, option in ipairs(menu.options) do
-        if (late and option.how ~= "allow") or (not late and option.how == "allow")
+        if not roster.offers(option.how, own, record and core.shownRaid()) or (late and option.how ~= "allow") or (not late and option.how == "allow")
             or (free and option.how ~= "pass" and option.how ~= "none") then
             option:Hide()
         else

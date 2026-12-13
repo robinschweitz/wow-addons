@@ -168,7 +168,7 @@ Only the master looter (or an editor) changes rolls. Right-click a roll in the r
 
 Every change is announced ("[item] - Bob's roll counts as main spec 11-110
 (100)."), and the roll log keeps what was really rolled. The same commands:
-`/ledger pass <name>` and `/ledger count <name> ms|os|none|allow|enh <0-50>`.
+`/ledger pass <name>` and `/ledger count <name> ms|fr|os|none|allow|enh <0-50>`.
 
 A `/rnd` that comes after the roll ended is not lost: it stays in that roll's
 log as **too late** and does not count, until the next roll starts. Right-click
@@ -230,7 +230,7 @@ without a roll do not count. Items already won in the loot list but not handed o
 their winners too, so a second roll on the same corpse ranks correctly. The
 win announcement names both counts ("1 MS / 0 OS items so far").
 `/ledger tally` lists everyone (items, then tokens), and
-`/ledger spec <#> ms|os|none` moves an award to the other spec or out of
+`/ledger spec <#> ms|fr|os|none|enh <0-50>` moves an award to the other spec or out of
 the tally. A roll nobody takes is announced as "nobody wanted it" and the row
 shows NOBODY.
 
