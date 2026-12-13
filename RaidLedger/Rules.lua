@@ -124,6 +124,7 @@ function rules.reset()
     data.enabled, data.quiet, data.collect, data.collector, data.blood = nil, nil, nil, nil, nil
     data.items = {}
     ns.say(L["the item rules are back to their defaults (collector and shard rule off, no names)."])
+    if rules.changed then rules.changed() end   -- an editor's NEW RAID resets them for the group (FR-RL-082)
     if rules.refresh then rules.refresh() end
 end
 
@@ -147,6 +148,104 @@ function rules.setCollecting(on) db().collect = on and true or nil end
 function rules.setCollector(name)
     name = ns.field(ns.trim(name or ""))
     db().collector = name ~= "" and name or nil
+end
+
+---------------------------------------------------------------------------
+-- The rule set shared with the group (FR-RL-082, MSG-RL-15)
+---------------------------------------------------------------------------
+-- The rules hand out loot only on the master looter's ledger, so they are one
+-- rule set that every editor's ledger shares when its player changes it and
+-- with its hello: G;time;flags;collector;shard player;blood player. The newest
+-- rule set of an editor wins, like the editor list (MSG-RL-11).
+local MAX_AHEAD = 300   -- a rule set more than 5 minutes ahead of our clock is refused
+
+-- A character's name, as the editor list checks it: letters only, never "|".
+local function isName(name)
+    local length = string.len(name)
+    return length >= 2 and length <= 24 and string.find(name, "^[%a\128-\255]+$") ~= nil
+end
+local function sendable(name) return (name and isName(name)) and name or "" end
+
+-- setTime: when our rule set last changed; one far ahead of our clock counts as 0.
+local function setTime()
+    local at = db().at or 0
+    return at <= time() + MAX_AHEAD and at or 0
+end
+
+local function content()
+    local data = db()
+    local shard = data.items[SHARD] and data.items[SHARD].name
+    return table.concat({ (data.enabled and "1" or "0") .. (data.quiet and "1" or "0") .. (data.collect and "1" or "0"),
+        sendable(data.collector), sendable(shard), sendable(data.blood) }, ";")
+end
+
+-- logRules: one line in the audit log (FR-RL-075) with the rule set as it is now.
+local function logRules(by)
+    if not ns.logEntry then return end
+    local collector, shards, blood = rules.summary()
+    ns.logEntry(ns.ensureDatabase(), { kind = "rules", by = by, collector = collector, shards = shards, blood = blood,
+        quiet = db().quiet and true or nil })
+end
+
+-- rules.share sends our rule set to the group, from an editor's ledger only.
+function rules.share()
+    if setTime() == 0 or not ns.groupChannel or not ns.groupChannel() then return end
+    if ns.mayEdit and not ns.mayEdit() then return end
+    ns.queue("G;" .. setTime() .. ";" .. content())
+end
+
+-- rules.changed: this ledger's player changed a rule. Only an editor's change is
+-- shared: it gets a newer time than the rule set before it and one log line.
+local DEFAULTS = "000;;;"   -- the rule set of a new raid (FR-RL-069)
+function rules.changed()
+    local now = content()
+    if now == (db().sig or DEFAULTS) then return end
+    db().sig = now
+    if ns.mayEdit and not ns.mayEdit() then
+        db().at = 0   -- a local change: the next rule set an editor shares is taken again
+        return
+    end
+    db().at = math.max(time(), setTime() + 1)
+    rules.share()
+    logRules(ns.playerName())
+end
+
+-- Typed names count at once, but go out to the group only after the player stops typing.
+local typedAt
+local typing = CreateFrame("Frame")
+typing:SetScript("OnUpdate", function()
+    if typedAt and GetTime() >= typedAt then
+        typedAt = nil
+        rules.changed()
+    end
+end)
+function rules.typed() typedAt = GetTime() + 1.5 end
+
+-- rules.accept takes a newer rule set from an editor (MSG-RL-15); anything
+-- malformed drops the whole rule set (Addon Forge SC-019).
+function rules.accept(f, sender)
+    if table.getn(f) ~= 6 then return end
+    local at = string.find(f[2] or "", "^%d+$") and tonumber(f[2])
+    if not at or at > time() + MAX_AHEAD or at <= setTime() then return end
+    if not string.find(f[3], "^[01][01][01]$") then return end
+    for i = 4, 6 do
+        if f[i] ~= "" and not isName(f[i]) then return end
+    end
+    if not (ns.trusts and ns.trusts(sender)) then return end
+    local data = db()
+    data.enabled = string.sub(f[3], 1, 1) == "1" or nil
+    data.quiet = string.sub(f[3], 2, 2) == "1" or nil
+    data.collect = string.sub(f[3], 3, 3) == "1" or nil
+    data.collector = f[4] ~= "" and f[4] or nil
+    data.items = {}
+    if f[5] ~= "" then data.items[SHARD] = { name = f[5], link = linkOf(SHARD) } end
+    data.blood = f[6] ~= "" and f[6] or nil
+    data.at = at
+    data.sig = content()
+    logRules(sender)
+    local collector, shards, blood = rules.summary()
+    ns.say(string.format(L["%s shared the item rules: collector %s, shards %s, blood %s."], sender, collector, shards, blood))
+    if rules.refresh then rules.refresh() end
 end
 
 -- An item that may still be handed out: not rolled, won or set aside ...
@@ -421,22 +520,25 @@ end
 
 onButton:SetScript("OnClick", function()
     rules.setEnabled(not rules.enabled())
+    rules.changed()
     rules.refresh()
 end)
 announceButton:SetScript("OnClick", function()
     rules.setAnnounce(not rules.announces())
+    rules.changed()
     rules.refresh()
 end)
 collectButton:SetScript("OnClick", function()
     rules.setCollecting(not rules.collecting())
+    rules.changed()
     rules.refresh()
 end)
 -- A typed or picked name counts at once.
 collectBox:SetScript("OnTextChanged", function(self)
-    if not ns.mayEdit or ns.mayEdit() then rules.setCollector(self:GetText()) end
+    if not ns.mayEdit or ns.mayEdit() then rules.setCollector(self:GetText()) rules.typed() end
 end)
 nameBox:SetScript("OnTextChanged", function(self)
-    if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) end
+    if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) rules.typed() end
 end)
 -- TELL THE RAID (FR-RL-071): one line in the group's chat, only on a click.
 local tellButton = ns.flatButton(window, L["TELL THE RAID"], 208, "RaidLedgerRulesTell")
@@ -451,7 +553,7 @@ end)
 ns.tip(tellButton, L["Say in the group's chat who gets the loot: master looter, collector, shards and blood"])
 
 bloodBox:SetScript("OnTextChanged", function(self)
-    if not ns.mayEdit or ns.mayEdit() then rules.setBlood(self:GetText()) end
+    if not ns.mayEdit or ns.mayEdit() then rules.setBlood(self:GetText()) rules.typed() end
 end)
 
 ns.tip(collectButton, L["Hand every item in BEUTE to one player as an open item, while you are the master looter"])
@@ -502,6 +604,7 @@ ns.commands.rule = function(rest)
         text = L["usage: /ledger rule add <item link or ID> <name> | del <ID> | on | off | announce on|off"]
     end
     ns.say(text)
+    rules.changed()
     rules.refresh()
 end
 ns.commands.rules = function()
@@ -530,6 +633,7 @@ ns.commands.collect = function(rest)
     else
         ns.say(string.format(L["collector is off (it would be %s)."], rules.collector()))
     end
+    rules.changed()
     rules.refresh()
 end
 ns.commands.counted = function()

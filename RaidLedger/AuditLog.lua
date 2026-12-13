@@ -88,6 +88,7 @@ local KINDS = {
     tally = { group = "corrections", label = L["CORRECTION"] },
     disenchanter = { group = "other", label = L["DISENCHANTER"] },
     editors = { group = "other", label = L["EDITORS"] },
+    rules = { group = "other", label = L["RULES"] },   -- the item rules (FR-RL-082)
 }
 local FILTERS = {
     { group = nil, caption = L["SHOW: ALL"] },
@@ -144,6 +145,10 @@ local function lineText(e)
     elseif e.kind == "editors" then
         local names = (e.names and e.names ~= "") and e.names or L["nobody (everyone may change the ledger)"]
         return string.format("%s: %s", e.by, string.format(L["editors: %s"], names))
+    elseif e.kind == "rules" then
+        local text = string.format(L["rules: collector %s, shards %s, blood %s"], e.collector or "?", e.shards or "?",
+            e.blood or "?")
+        return string.format("%s: %s", e.by, text .. (e.quiet and L[" (hand-outs not announced)"] or ""))
     end
     return string.format("%s: %s", e.by, awardText(e))
 end
@@ -198,14 +203,14 @@ ns.tip(search, L["Show only lines that contain this text: a player, a name or an
 local filterButton = ns.flatButton(list, FILTERS[1].caption, 150, "RaidLedgerLogFilter")
 filterButton:SetHeight(20)
 filterButton:SetPoint("RIGHT", searchLabel, "LEFT", -10, 0)
-ns.tip(filterButton, L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors)"])
+ns.tip(filterButton, L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors, item rules)"])
 
 local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70}, "RaidLedgerLogEmpty")
 emptyText:SetPoint("LEFT", list, "LEFT", 16, 0)
 emptyText:SetPoint("RIGHT", list, "RIGHT", -16, 0)
 
 local rows = ns.rowList(function(i)
-    local row = ns.listRow(list, 0, { 40, 84 }, "RaidLedgerLogRow" .. i)
+    local row = ns.listRow(list, 0, { 72, 84 }, "RaidLedgerLogRow" .. i)
     row:SetPoint("TOPLEFT", list, "TOPLEFT", 10, -30 - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", list, "RIGHT", -10, 0)
     _G["RaidLedgerLogRow" .. i .. "Time"] = row.columns[1]
@@ -219,7 +224,7 @@ local rows = ns.rowList(function(i)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
         end
-        local when = date("%H:%M", e.at)
+        local when = date(L["%m/%d %H:%M"], e.at)   -- with the date: a raid can run over several evenings
         if e.kind == "trade" then
             GameTooltip:AddLine(string.format(L["%s gave it to %s at %s."], e.by, e.who, when), 0.8, 0.8, 0.8, true)
         else
@@ -274,7 +279,7 @@ local function draw()
         row.entry = e
         if e then
             row:SetText(e.text)
-            row.columns[1]:SetText(date("%H:%M", e.at))
+            row.columns[1]:SetText(date(L["%m/%d %H:%M"], e.at))
             row.columns[2]:SetText(KINDS[e.kind].label)
             ns.highlight(row, nil)
             row:Show()
@@ -305,5 +310,5 @@ local tab = ns.addTab("log", function()
     local db = ns.ensureDatabase()
     return string.format(L["LOG (%d)"], table.getn(db.log or {}) + table.getn(db.trades or {}))
 end, panel, refresh, "RaidLedgerTabButtonLog")
-ns.tip(tab.button, L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter and the editors (the log changes nothing)"])
+ns.tip(tab.button, L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter, the editors and the item rules (the log changes nothing)"])
 ns.scrollable(list, function() return offset end, function(v) offset = v end, draw)

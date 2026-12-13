@@ -210,3 +210,17 @@ test("MSG-RL-13 MSG-RL-14 the same lines work when they are valid", function()
     expect(kinds["M;"]).toBe(true)
     expect(kinds["A;"]).toBe(true)
 end)
+
+test("MSG-RL-15 malformed rule sets are dropped", function()
+    local at = "G;" .. (time() + 60) .. ";"
+    unchanged({ "G", "Alice" }, { "G;notanumber;100;;Tank;", "Alice" }, { "G;" .. (time() + 3600) .. ";100;;Tank;", "Alice" },
+        { "G;9999999999;100;;Tank;", "Alice" }, { "G;-5;100;;Tank;", "Alice" }, { "G;1e9;100;;Tank;", "Alice" },
+        { at .. "10;;Tank;", "Alice" }, { at .. "1002;;Tank;", "Alice" }, { at .. "abc;;Tank;", "Alice" },
+        { at .. "100;;|cffff0000Tank|r;", "Alice" }, { at .. "100;;Tank,Bob;", "Alice" }, { at .. "100;;" .. string.rep("a", 25) .. ";", "Alice" },
+        { at .. "100;B0b;Tank;", "Alice" }, { at .. "100;;Tank;two words", "Alice" }, { at .. "100;;Tank", "Alice" },
+        { at .. "100;;Tank;;more", "Alice" })
+end)
+
+test("MSG-RL-15 unauthorized rule sets are dropped", function()
+    unchanged({ "G;" .. (time() + 60) .. ";100;;Tank;", "Stranger" }, { "G;" .. (time() + 60) .. ";100;;Tank;", "Bob" })
+end)
