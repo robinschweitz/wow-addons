@@ -9,6 +9,7 @@ local CLOAK = "|cffa335ee|Hitem:45510:0:0:0:0:0:0:0:80|h[Cloak of Whispers]|h|r"
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(45509, { name = "Bracers of the Untold", link = BRACERS, quality = 4, tooltip = { "ITEM_BIND_ON_EQUIP" } })
     forge.item(45510, { name = "Cloak of Whispers", link = CLOAK, quality = 4, tooltip = { "ITEM_BIND_ON_EQUIP" } })
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4, tooltip = { "ITEM_BIND_ON_PICKUP" } })

@@ -38,10 +38,15 @@ test("FR-RL-064 an item that gets its link later still names the chest's boss", 
     -- An add dies during the fight; its kill is the window's last kill.
     forge.fire("COMBAT_LOG_EVENT_UNFILTERED", 0, "UNIT_DIED", "0x0", "", 0, ADD, "Skybreaker Hornblower", 0)
     chest({ { id = SARONITE }, { name = "Uncached" } })
-    expect(forge.english(sourceOfRow(1))).toContain("From: Skybreaker Hornblower")   -- the add, by its learned name
+    -- FR-RL-078: saronite is in TOKENS & MATERIALS, and the add names nothing.
+    local first = forge.english(table.concat(sourceOfRow(1), "\n"))
+    expect(first).toContain("From: TOKENS & MATERIALS")
+    expect(string.find(first, "Skybreaker Hornblower", 1, true)).toBeNil()
+    expect(string.find(first, "NPC 37035", 1, true)).toBeNil()
     chest({ { id = SARONITE }, { id = GUNSHIP_ITEM } })   -- the client now has the second link
-    expect(forge.english(sourceOfRow(1))).toContain("From: Gunship Battle")
-    expect(forge.english(sourceOfRow(2))).toContain("From: Gunship Battle")   -- the saronite listed before
+    local both = forge.english(table.concat(sourceOfRow(1), "\n") .. "\n" .. table.concat(sourceOfRow(2), "\n"))
+    expect(both).toContain("From: Gunship Battle")
+    expect(both).toContain("Looted from: Gunship Battle")   -- the saronite listed before
     forge.closeLoot()
     forge.slash("/ledger clear")
 end)

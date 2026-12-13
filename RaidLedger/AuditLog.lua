@@ -63,9 +63,9 @@ function ns.logRecord(raid, record, by, at, how)
         state = record.state, spec = record.spec, holder = record.holder })
 end
 
-local COUNTERS = { "ms", "os", "tms", "tos" }
+local COUNTERS = { "ms", "os", "tms", "tos", "fr" }
 
--- ns.logTally logs a tally correction of `name` from `old` to `new` (the four
+-- ns.logTally logs a tally correction of `name` from `old` to `new` (the five
 -- counters of RaidLedger.lua), with the difference of each changed counter.
 function ns.logTally(raid, name, old, new, by, at)
     local entry, changed = { kind = "tally", who = name, by = by, at = at }, false
@@ -96,7 +96,7 @@ local FILTERS = {
     { group = "corrections", caption = L["SHOW: CORRECTIONS"] },
     { group = "other", caption = L["SHOW: OTHER"] },
 }
-local COUNTER_NAMES = { ms = L["MS"], os = L["OS"], tms = L["token MS"], tos = L["token OS"] }
+local COUNTER_NAMES = { ms = L["MS"], os = L["OS"], tms = L["token MS"], tos = L["token OS"], fr = L["focus"] }
 local SPEC_SHORT = { ms = L["MS"], os = L["OS"], fr = L["focus"] }
 
 local function itemText(itemID)

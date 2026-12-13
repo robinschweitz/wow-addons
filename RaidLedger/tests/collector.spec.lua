@@ -154,12 +154,17 @@ end)
 
 test("FR-RL-065 only an editor's ledger collects", function()
     local before = #forge.awards()
+    -- FR-RL-055: in a raid the master looter is always an editor, in a party only a listed player.
+    forge.raid({})
+    forge.party({ "Tank", "Heiler" })
     db().editors = { "Bob" }
     lootCorpse({ { id = 49949 } })
     expect(#forge.awards()).toBe(before)
     forge.slash("/ledger collect off")
     expect(db().rules.collect).toBe(true)          -- refused
     db().editors = nil
+    forge.party({})
+    forge.raid({ "Tester", "Tank", "Heiler" })
     done()
 end)
 

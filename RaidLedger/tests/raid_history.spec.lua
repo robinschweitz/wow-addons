@@ -5,6 +5,7 @@ local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Alice" }, editorsRaid = true })   -- this ledger's player and Alice, whose ledger sends, are editors (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
 end)
@@ -210,12 +211,15 @@ test("FR-RL-026 a sync from another raid is stored beside ours and offered", fun
     receive("A;Alice-77;Alice;7;2;1281052900;21281;;Cara;given;1;os;12;1;99;Bob;1;;12:01")
     expect(#db().raids).toBe(raids + 1)                 -- updated, not stored twice
     expect(forge.english(stored.history[1].recipient)).toBe("Cara")
-    -- One other raid per sender: a second made-up raid from Alice is not stored.
-    receive("A;Alice-88;Alice;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01")
-    expect(#db().raids).toBe(raids + 1)
-    expect(#forge.popups()).toBe(popups + 1)
+    local question = lastPopup().data
+    -- More raids of the same sender are kept too (FR-RL-080; before 2026-12-13
+    -- the second was dropped without a word), at most five per login.
+    for i = 1, 6 do
+        receive("A;Alice-" .. (80 + i) .. ";Alice;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01")
+    end
+    expect(#db().raids).toBe(raids + 5)
 
-    StaticPopupDialogs["RAIDLEDGER_FOLLOW_RAID"].OnAccept(nil, lastPopup().data)
+    StaticPopupDialogs["RAIDLEDGER_FOLLOW_RAID"].OnAccept(nil, question)
     expect(forge.english(db().session)).toBe("Alice-77")
     expect(#db().history).toBe(1)
     local ours = false

@@ -93,12 +93,39 @@ local countsLabel = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68
 countsLabel:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -72)
 countsLabel:SetText(L["COUNTS AS"])
 local specButtons = {}
-for i, spec in ipairs({ { "ms", L["MAIN SPEC"] }, { "os", L["OFF SPEC"] }, { "none", L["NOTHING"] } }) do
+-- The kinds an award can count as; the raid's roll mode decides which are shown (FR-RL-079).
+for i, spec in ipairs({ { "ms", L["MAIN"], L["The award counts in the winner's main-spec tally"] },
+        { "enh", L["ENHANCED"], L["The award counts in the winner's main-spec tally, with points: asks for them"] },
+        { "fr", L["FOCUS"], L["A focus award: shown in SPIELER, counts against nobody; set by hand it uses up no focus win"] },
+        { "os", L["OFF"], L["The award counts in the winner's off-spec tally"] },
+        { "none", L["NOTHING"], L["The award counts in no tally"] } }) do
     local button = ns.flatButton(detail, spec[2], 84, "RaidLedgerSpec" .. spec[1])
     button:SetHeight(20)
     button:SetPoint("TOPLEFT", detail, "TOPLEFT", 12 + (i - 1) * 90, -84)
     button.spec = spec[1]
+    ns.tip(button, spec[3])
     specButtons[i] = button
+end
+-- placeSpecs lays the shown buttons out over the pane's width, each as wide as
+-- its text needs plus an equal share of the rest.
+local specWidth = 258
+local function placeSpecs()
+    local shown, text = {}, 0
+    for _, button in ipairs(specButtons) do
+        if button:IsShown() then
+            table.insert(shown, button)
+            text = text + math.ceil(button:GetFontString():GetStringWidth())
+        end
+    end
+    local n, x = table.getn(shown), 12
+    local spare = math.floor((specWidth - (n - 1) * 6 - text) / n)
+    for i, button in ipairs(shown) do
+        local width = i == n and 12 + specWidth - x or math.ceil(button:GetFontString():GetStringWidth()) + spare
+        button:SetWidth(width)
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", detail, "TOPLEFT", x, -84)
+        x = x + width + 6
+    end
 end
 
 local recipientHint = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
@@ -193,15 +220,8 @@ exportScroll:SetScrollChild(exportText)
 -- A wider window keeps all selected-award actions on one shared grid.
 ns.onResize(function(width, height)
     local listWidth = LEFT_WIDTH + math.floor((width - ns.CONTENT_WIDTH) * 0.4)
-    local inner = width - listWidth - 12 - 24
-    local each = math.floor((inner - 12) / 3)
-    for index, button in ipairs(specButtons) do
-        button:SetWidth(index < 3 and each or inner - each * 2 - 12)
-        if index > 1 then
-            button:ClearAllPoints()
-            button:SetPoint("LEFT", specButtons[index - 1], "RIGHT", 6, 0)
-        end
-    end
+    specWidth = width - listWidth - 12 - 24
+    placeSpecs()
     awardRows.fit(ns.rowsFit(height, 28, 24))
     logRows.fit(ns.rowsFit(height, LOG_TOP, 28))
     exportText:SetWidth(width - 36)
@@ -250,7 +270,10 @@ end
 
 local function selectedRecord()
     local record = core.editing()
-    if record and core.findRecord(record.id, core.shownRaid()) == record and not core.isOpenAward(record) then return record end
+    -- The very award that was clicked: its number may be there twice (FR-RL-081).
+    for _, kept in ipairs(record and core.shownRaid().history or {}) do
+        if kept == record and not core.isOpenAward(record) then return record end
+    end
     core.edit(nil)
 end
 
@@ -266,20 +289,14 @@ local function awardLines()
         for _, record in ipairs(history) do table.insert(lines, { record = record }) end
         return lines, table.getn(history)
     end
-    local order, groups = {}, {}
-    for i = table.getn(history), 1, -1 do
-        local record = history[i]
-        local source = ns.bosses.sourceOf(record)
-        if not groups[source] then
-            groups[source] = {}
-            table.insert(order, source)
-        end
-        table.insert(groups[source], record)
-    end
+    local oldestFirst = {}
+    for i = table.getn(history), 1, -1 do table.insert(oldestFirst, history[i]) end
     local lines = {}
-    for _, source in ipairs(order) do
-        table.insert(lines, { heading = string.format("%s (%d)", source, table.getn(groups[source])), items = groups[source] })
-        for _, record in ipairs(groups[source]) do table.insert(lines, { record = record }) end
+    -- FR-RL-078: TOKENS & MATERIALS comes last; its tooltip counts each kind.
+    for _, group in ipairs(ns.bosses.group(oldestFirst, function(record) return record end)) do
+        table.insert(lines, { heading = string.format("%s (%d)", group.source, table.getn(group.lines)),
+            items = group.lines, counts = group.counts })
+        for _, record in ipairs(group.lines) do table.insert(lines, { record = record }) end
     end
     return lines, table.getn(history)
 end
@@ -392,7 +409,12 @@ local function drawDetail()
         awardTitle:SetText(L["Select an award on the left"])
         nowLine:SetText(L["Here you change its recipient, its tally, or remove it."])
         for _, button in ipairs(controls) do ns.setEnabled(button, false) end
-        for _, button in ipairs(specButtons) do ns.setEnabled(button, false) ns.highlight(button, nil) end
+        for _, button in ipairs(specButtons) do
+            if roster.offers(button.spec, nil, core.shownRaid()) then button:Show() else button:Hide() end
+            ns.setEnabled(button, false)
+            ns.highlight(button, nil)
+        end
+        placeSpecs()
         drawLog(nil)
         return
     end
@@ -403,19 +425,22 @@ local function drawDetail()
         boxRecord, boxRecipient = record, record.recipient
     end
     awardTitle:SetText(string.format("#%d %s", record.id, record.item))
-    local spec = record.spec and (core.SPEC_NAMES[record.spec] or record.spec) or L["no tally"]
+    local spec = roster.kindName(record.spec, record.low)
     local state = stateText(record)
     nowLine:SetText((state ~= "" and string.format(L["NOW: %s (%s)"], record.recipient, state)
         or string.format(L["NOW: %s"], record.recipient)) .. "  |  " .. spec
         .. (record.roll and string.format(L["  |  roll %d"], record.roll) or ""))
     local deleted = record.state == "deleted"
     local countable = not deleted and not core.NO_TALLY[record.state] and record.spec ~= "boe"
+    local own = roster.kindOf(record.spec, record.low)
     for _, button in ipairs(specButtons) do
-        local current = (button.spec == "none" and not record.spec) or button.spec == record.spec
+        local current = button.spec == own
+        if roster.offers(button.spec, own, core.shownRaid()) then button:Show() else button:Hide() end
         ns.setEnabled(button, mayEdit and countable)
         button:SetBackdropColor(current and 0.12 or 0.08, current and 0.36 or 0.25, current and 0.20 or 0.34, 0.98)
         button:GetFontString():SetTextColor(current and 0.55 or 0.70, current and 1.00 or 0.93, current and 0.65 or 1.00)
     end
+    placeSpecs()
     changeButton:SetText(deleted and L["RESTORE + SET"] or L["CHANGE RECIPIENT"])
     ns.setEnabled(changeButton, mayEdit)
     -- Loot of a saved raid cannot go back to this raid's BEUTE.
@@ -472,10 +497,11 @@ end
 ---------------------------------------------------------------------------
 -- Clicks and tooltips
 ---------------------------------------------------------------------------
-for _, row in ipairs(awardRows) do
+awardRows.each(function(row)
     row:SetScript("OnClick", function(self)
-        -- A boss heading picks the boss of its awards by hand (FR-RL-063).
-        if not self.record and self.line and self.line.items and ns.openBossMenu then
+        -- A boss heading picks the boss of its awards by hand (FR-RL-063);
+        -- TOKENS & MATERIALS has no pick (FR-RL-078).
+        if not self.record and self.line and self.line.items and not self.line.counts and ns.openBossMenu then
             ns.openBossMenu(self, self.line.items)
             return
         end
@@ -489,7 +515,12 @@ for _, row in ipairs(awardRows) do
         local record = self.record
         if not record and self.line and self.line.items then
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:SetText(L["Click: choose the boss of these items"])
+            if self.line.counts then   -- FR-RL-078: the group's counts, no pick
+                GameTooltip:SetText(L["TOKENS & MATERIALS"])
+                ns.bosses.addGroupLines(self.line.counts)
+            else
+                GameTooltip:SetText(L["Click: choose the boss of these items"])
+            end
             GameTooltip:Show()
             return
         end
@@ -513,9 +544,9 @@ for _, row in ipairs(awardRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
-for _, row in ipairs(logRows) do
+logRows.each(function(row)
     row:SetScript("OnClick", function(self, which)
         if which == "RightButton" then
             if self.roll then ns.openRollMenu(self, self.roll, selectedRecord()) end
@@ -533,7 +564,7 @@ for _, row in ipairs(logRows) do
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
-end
+end)
 
 ns.scrollable(list, function() return awardOffset end, function(v) awardOffset = v end, drawList)
 ns.scrollable(detail, function() return logOffset end, function(v) logOffset = v end, drawDetail)
@@ -549,7 +580,8 @@ titleButton:SetScript("OnLeave", function() GameTooltip:Hide() end)
 for _, button in ipairs(specButtons) do
     button:SetScript("OnClick", function(self)
         local record = selectedRecord()
-        if record then roster.setSpec(record, self.spec) end
+        if not record then return end
+        if self.spec == "enh" then roster.askAwardPoints(record) else roster.setSpec(record, self.spec) end
     end)
 end
 changeButton:SetScript("OnClick", function()
@@ -568,7 +600,7 @@ StaticPopupDialogs["RAIDLEDGER_REMOVE_AWARD"] = {
     text = L["Remove award %s? The export keeps it as removed; CHANGE RECIPIENT restores it."],
     button1 = YES,
     button2 = NO,
-    OnAccept = function(_, record) core.deleteRecord(record.id, core.shownRaid()) end,
+    OnAccept = function(_, record) core.deleteRecord(record) end,
     timeout = 0,
     whileDead = 1,
     hideOnEscape = 1,
@@ -581,6 +613,8 @@ local function setGroupByBoss(on)
     ui.refresh()
 end
 bossButton:SetScript("OnClick", function() setGroupByBoss(not groupedByBoss()) end)
+-- BEUTE has a BOSS switch of its own for the same setting (FR-RL-043, #32).
+ns.groupedByBoss, ns.setGroupByBoss = groupedByBoss, setGroupByBoss
 ns.commands.byboss = function(rest)
     rest = ns.lower(ns.trim(rest or ""))
     if rest == "on" or rest == "off" then setGroupByBoss(rest == "on")
@@ -612,9 +646,6 @@ ns.tip(exportButton, L["The website export of this raid's awards (RS2 LOOT)"])
 ns.tip(bossButton, L["Group BEUTE and VERGABEN by boss (click again: as before)"])
 ns.tip(newRaidButton, L["New raid: starts an empty award list; this raid is kept under HISTORY"])
 ns.tip(currentButton, L["Back to the current raid's awards"])
-ns.tip(specButtons[1], L["The award counts in the winner's main-spec tally"])
-ns.tip(specButtons[2], L["The award counts in the winner's off-spec tally"])
-ns.tip(specButtons[3], L["The award counts in no tally"])
 ns.tip(recipientBox, L["The award's new recipient; click a roll below to pick its player"])
 ns.tip(changeButton, function()
     local record = selectedRecord()
@@ -631,6 +662,7 @@ events:RegisterEvent("PLAYER_LOGIN")
 events:SetScript("OnEvent", function()
     if ForgeTestBridge and ForgeTestBridge.RegisterFrame then
         ForgeTestBridge:RegisterFrame("RaidLedgerHistory1", awardRows[1])
+        ForgeTestBridge:RegisterFrame("RaidLedgerAwardLine1", awardRows[1])   -- FR-RL-078: a live hover needs its own name
         ForgeTestBridge:RegisterFrame("RaidLedgerExportButton", exportButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerShowCurrent", currentButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerExportText", exportText)

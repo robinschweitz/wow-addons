@@ -7,7 +7,7 @@
   "character": "Test",
   "peers": 0,
   "fixtures": [
-    "master_loot"
+    "master_loot", "raid_group"
   ],
   "steps": [
     {
@@ -51,7 +51,7 @@
     },
     {
       "type": "click",
-      "value": "RaidLedgerMasterLootMember1_1"
+      "value": "RaidLedgerMasterLootMember1_2"
     },
     {
       "type": "wait",

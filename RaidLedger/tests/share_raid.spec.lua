@@ -13,6 +13,7 @@ end
 before_load(function()
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.setSaved("RaidLedgerDB", {
+        editors = { "Tester", "Bob", "Asker" }, editorsRaid = true,   -- the ledgers that send here are editors' (FR-RL-055)
         session = "Kuehl-1793643041", nextID = 10, startedAt = 1793643041,
         history = { record(3, "Tester", "Bob", 1793643300), record(2, "Kuehl", "Bob", 1793643200),
             record(1, "Kuehl", "Asker", 1793643100) },

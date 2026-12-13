@@ -1,6 +1,6 @@
 -- FR-RL-043: BEUTE follows the boss grouping of FR-RL-042 (one switch for both
--- lists). Drops and open items get a heading per boss; open copies of a token
--- are bundled per boss then (each boss's bundle rolls together, FR-RL-016).
+-- lists). Drops and open items get a heading per boss; since FR-RL-078 open
+-- copies of a token are one bundle in TOKENS & MATERIALS (FR-RL-016).
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
 local BOOTS = "|cffa335ee|Hitem:20514:0:0:0:0:0:0:0:60|h[Abyssal Boots]|h|r"
@@ -77,13 +77,13 @@ test("FR-RL-043 with the grouping on, drops and open items are listed per boss",
     expect(math.min(crest, tome)).toBe(marrowgar + 1)
     expect(math.max(crest, tome)).toBe(marrowgar + 2)
     expect(boots).toBe(rotface + 1)
-    -- Open items: each boss's token copy under its own boss, not one bundle.
-    expect(forge.english(t[openHead + 1])).toBe("Lord Marrowgar (1)")
-    expect(t[openHead + 2]).toBe(TOKEN)
-    expect(forge.english(t[openHead + 3])).toBe("Rotface (2)")
-    expect(t[openHead + 4]).toBe(TOKEN)
-    expect(t[openHead + 5]).toBe(RING)
-    expect(indexOf(t, "2x " .. TOKEN)).toBeNil()
+    -- Open items: the ring under its boss; since FR-RL-078 (#40) tokens have no
+    -- boss, so both copies are one bundle in TOKENS & MATERIALS, listed last.
+    expect(forge.english(t[openHead + 1])).toBe("Rotface (1)")
+    expect(t[openHead + 2]).toBe(RING)
+    expect(forge.english(t[openHead + 3])).toContain("TOKENS & MATERIALS")
+    expect(t[openHead + 4]).toBe("2x " .. TOKEN)
+    expect(indexOf(t, "Lord Marrowgar (1)")).toBeNil()
     expect(forge.findText(forge.L("LOOT (3)  |  3 OPEN"))).toBeTruthy()   -- the heading still counts items
 end)
 

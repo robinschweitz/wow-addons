@@ -46,14 +46,14 @@ L["[Loot] %s - %s's roll counts as %s (%d)."] = "[Loot] %s - der Wurf von %s zä
 L["%s has no counted roll on the selected item."] = "%s hat keinen gezählten Wurf auf den gewählten Gegenstand."
 L["a free BoE roll only takes /rnd 100; pass or none only."] = "ein freier BoE-Wurf nimmt nur /rnd 100: nur pass oder none."
 L["usage: /ledger pass <name>"] = "Aufruf: /ledger pass <Name>"
-L["usage: /ledger count <name> ms|os|none|allow|enh <0-50>"] = "Aufruf: /ledger count <Name> ms|os|none|allow|enh <0-50>"
+L["usage: /ledger count <name> ms|fr|os|none|allow|enh <0-50>"] = "Aufruf: /ledger count <Name> ms|fr|os|none|allow|enh <0-50>"
 L["Points for %s's enhanced roll (1+X to 100+X, X 0-50; 0 = plain main spec):"] =
     "Punkte für den Enhanced-Wurf von %s (1+X bis 100+X, X 0-50; 0 = normaler Main-Spec):"
 L["  - corrected, rolled %s"] = "  - korrigiert, gewürfelt: %s"
 L["/ledger pass <name> - the player passes: the next-best roll wins"] =
     "/ledger pass <Name> - der Spieler passt: der nächstbeste Wurf gewinnt"
-L["/ledger count <name> ms|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"] =
-    "/ledger count <Name> ms|os|none|allow|enh <0-50> - ändern, wie ein Wurf auf den gewählten Gegenstand zählt (allow: ein später Wurf)"
+L["/ledger count <name> ms|fr|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"] =
+    "/ledger count <Name> ms|fr|os|none|allow|enh <0-50> - ändern, wie ein Wurf auf den gewählten Gegenstand zählt (allow: ein später Wurf)"
 L["GROUP %d"] = "GRUPPE %d"
 L["RECENT AWARDS"] = "LETZTE VERGABEN"
 L["CLEAR"] = "LEEREN"
@@ -147,12 +147,14 @@ L["Start a new raid? The current raid is kept under HISTORY."] = "Neuen Raid beg
 
 -- Chat
 L["no award #%s."] = "keine Vergabe #%s."
+L["award #%d exists %d times. Write which one you mean:"] = "Vergabe #%d gibt es %d-mal. Schreib dazu, welche du meinst:"
 L["give a name or target the recipient."] = "Namen angeben oder den Empfänger anvisieren."
 L["%s's ledger holds another raid; it is kept under HISTORY. Yours stays the current raid."] =
     "Das Buch von %s gehört zu einem anderen Raid; er wird unter VERLAUF gespeichert. Dein Raid bleibt der aktuelle."
 L["%s's ledger holds another raid. Make it your current raid? Yours is kept under HISTORY."] =
     "Das Buch von %s gehört zu einem anderen Raid. Zu deinem aktuellen Raid machen? Deiner bleibt unter VERLAUF erhalten."
 L["now following %s's raid; asked the group for its awards."] = "folgt jetzt dem Raid von %s; die Gruppe wurde nach dessen Vergaben gefragt."
+L["now following %s's raid; yours is kept under HISTORY."] = "folgt jetzt dem Raid von %s; deiner bleibt unter VERLAUF erhalten."
 L["new raid: the award ledger is empty; the last raid is kept under HISTORY."] = "neuer Raid: das Buch ist leer; der letzte Raid bleibt unter VERLAUF erhalten."
 L["raid of %s deleted from your ledger."] = "Raid vom %s aus deinem Buch gelöscht."
 L["the raid of %s is the current raid again."] = "der Raid vom %s ist wieder der aktuelle Raid."
@@ -162,7 +164,7 @@ L["Continue the raid of %s? The current raid is kept under HISTORY."] = "Den Rai
 L["Delete the raid of %s from your ledger? Other players keep their copy."] = "Den Raid vom %s aus deinem Buch löschen? Die anderen Spieler behalten ihre Kopie."
 L["usage: /ledger set <#> [name]"] = "Aufruf: /ledger set <#> [Name]"
 L["usage: /ledger del <#>"] = "Aufruf: /ledger del <#>"
-L["usage: /ledger spec <#> ms|os|none"] = "Aufruf: /ledger spec <#> ms|os|none"
+L["usage: /ledger spec <#> ms|fr|os|none|enh <0-50>"] = "Aufruf: /ledger spec <#> ms|fr|os|none|enh <0-50>"
 L["usage: /ledger raid <id>"] = "Aufruf: /ledger raid <ID>"
 L["award #%d counts for %s."] = "Vergabe #%d zählt für %s."
 L["no tally"] = "zählt nicht"
@@ -195,7 +197,7 @@ L["/ledger timer [seconds] [tie-break seconds] - roll lengths for new rolls; /le
     "/ledger timer [Sekunden] [Gleichstand-Sekunden] - Wurfzeiten für neue Würfe; /ledger timer reset"
 L["/ledger set <#> [name] - change the recipient of award #, or to your target"] = "/ledger set <#> [Name] - Empfänger von Vergabe # ändern (ohne Name: dein Ziel)"
 L["/ledger del <#> - remove award # (exported as deleted)"] = "/ledger del <#> - Vergabe # entfernen (Export: gelöscht)"
-L["/ledger spec <#> ms|os|none - set which tally award # counts for"] = "/ledger spec <#> ms|os|none - festlegen, wofür Vergabe # zählt"
+L["/ledger spec <#> ms|fr|os|none|enh <0-50> - set which tally award # counts for"] = "/ledger spec <#> ms|fr|os|none|enh <0-50> - festlegen, wofür Vergabe # zählt"
 L["/ledger tally - items per player this raid (main spec / off spec)"] = "/ledger tally - Items pro Spieler in diesem Raid (Main-/Second-Spec)"
 L["/ledger raid <id> - set the website raid ID"] = "/ledger raid <ID> - Raid-ID der Webseite setzen"
 L["/ledger export - show the website export"] = "/ledger export - Export für die Webseite zeigen"
@@ -366,7 +368,7 @@ L["Show its awards and export, continue it, or delete it."] = "Vergaben und Expo
 L["recorded by %s  |  %s  |  raid ID %s"] = "erfasst von %s  |  %s  |  Raid-ID %s"
 L["TALLY OF THIS RAID (%d)"] = "ZÄHLUNG DIESES RAIDS (%d)"
 L["MS %d  OS %d"] = "MS %d  OS %d"
-L["tokens MS %d  OS %d"] = "Tokens MS %d  OS %d"
+L["tok. MS %d  OS %d"] = "Tok. MS %d  OS %d"
 L["Keep at least 1 raid."] = "Mindestens 1 Raid behalten."
 L["Finished raids: their awards, tallies and exports; continue or delete one"] = "Beendete Raids: Vergaben, Zählung und Export; fortsetzen oder löschen"
 L["How many finished raids are kept; the oldest go first. Press Enter to save."] = "Wie viele beendete Raids erhalten bleiben; die ältesten gehen zuerst. Mit Enter speichern."
@@ -404,8 +406,8 @@ L["Sort the raid groups: tanks, healers, then the rest"] = "Raidgruppen sortiere
 -- Editors and addon users (SETTINGS)
 L["SETTINGS"] = "EINSTELLUNGEN"
 L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"] = "FREIGEGEBEN: DÜRFEN WÜRFELN LASSEN, VERGEBEN, KORRIGIEREN"
-L["Empty: everyone may, as before. Click a name to remove it. Shared with the group."] =
-    "Leer: alle dürfen, wie bisher. Klick auf einen Namen entfernt ihn. Wird mit der Gruppe geteilt."
+L["The raid leader is always an editor. Click a name to remove it. Shared with the group."] =
+    "Die Raidleitung ist immer freigegeben. Klick auf einen Namen entfernt ihn. Wird mit der Gruppe geteilt."
 L["ADD"] = "HINZUFÜGEN"
 L["+ TARGET"] = "+ ZIEL"
 L["CHECK"] = "PRÜFEN"
@@ -440,11 +442,16 @@ L["The word players whisper you for an invite (empty: inv)"] =
     "Das Wort, das Spieler dir für eine Einladung flüstern (leer: inv)"
 L["Green: RaidLedger (version)  |  blue: RaidWishlist only  |  grey: no addon  |  gold: editor"] =
     "Grün: RaidLedger (Version)  |  blau: nur RaidWishlist  |  grau: kein Addon  |  gold: freigegeben"
-L["No editors: everyone may change the ledger."] = "Keine Freigabeliste: alle dürfen ändern."
+L["Not in a group: your ledger is yours."] = "Nicht in einer Gruppe: dein Ledger gehört dir."
+L["Master looter: you edit for now."] = "Plündermeister: du darfst vorerst ändern."
 L["You are an editor."] = "Du bist freigegeben."
 L["You only watch: not an editor."] = "Du schaust nur zu: nicht freigegeben."
 L["ADDON IN THE GROUP (%d/%d)"] = "ADDON IN DER GRUPPE (%d/%d)"
-L["nobody (everyone may change the ledger)"] = "niemand (alle dürfen ändern)"
+L["nobody"] = "niemand"
+L["new raid group: the editor list starts again with the raid leader and the master looter."] =
+    "neue Raidgruppe: die Freigaben beginnen wieder nur mit Raidleitung und Plündermeister."
+L["%s leads the raid and stays an editor."] = "%s leitet den Raid und bleibt freigegeben."
+L["%s is the master looter and stays an editor."] = "%s ist Plündermeister und bleibt freigegeben."
 L["Only the editors may change the ledger: %s."] = "Nur Freigegebene dürfen ändern: %s."
 L["usage: /ledger allow|deny <name>"] = "Aufruf: /ledger allow|deny <Name>"
 L["editors: %s"] = "freigegeben: %s"
@@ -491,6 +498,20 @@ L["Empty the loot list (the awards stay)"] = "Die Beuteliste leeren (die Vergabe
 L["SELECTED AWARD"] = "AUSGEWÄHLTE VERGABE"
 L["COUNTS AS"] = "ZÄHLT ALS"
 L["NOTHING"] = "NICHTS"
+L["MAIN"] = "MAIN"
+L["ENHANCED"] = "ENHANCED"
+L["FOCUS"] = "FOKUS"
+L["OFF"] = "SECOND"
+L["The award counts in the winner's main-spec tally, with points: asks for them"] =
+    "Die Vergabe zählt als Main-Spec-Item des Gewinners, mit Punkten: fragt danach"
+L["A focus award: shown in SPIELER, counts against nobody; set by hand it uses up no focus win"] =
+    "Fokus-Vergabe: steht unter SPIELER, zählt gegen niemanden; von Hand gesetzt verbraucht sie keinen Fokus"
+L["Count it as a focus roll (101-200): adds 100"] = "Als Fokus-Wurf werten (101-200): plus 100"
+L["Focus wins (shown only)"] = "Fokus (nur Anzeige)"
+L["FR %d"] = "FR %d"
+L["MS: main spec, OS: off spec, tok.: tokens, FR: focus wins (shown only)"] =
+    "MS: Main-Spec, OS: Second-Spec, Tok.: Tokens, FR: Fokus-Gewinne (nur Anzeige)"
+L[", focus %d"] = ", Fokus %d"
 L["CHANGE"] = "ÄNDERN"
 L["REMOVE"] = "ENTFERNEN"
 L["AWARDS (%d, SCROLL)"] = "VERGABEN (%d, SCROLLEN)"
@@ -679,6 +700,13 @@ L["What changed in this raid's ledger, who did it and when: trades, awards, tall
 -- learned client name wins for every boss but the grouped ones.
 L["From: %s"] = "Von: %s"
 L["Other"] = "Sonstiges"
+-- FR-RL-078: one boss per item, and TOKENS & MATERIALS
+L["TOKENS & MATERIALS"] = "MARKEN & MATERIAL"
+L["%s (picked; table: %s)"] = "%s (gewählt; Tabelle: %s)"
+L["Looted from: %s"] = "Geplündert von: %s"
+L["Paladin, Priest, Warlock"] = "Paladin, Priester, Hexenmeister"
+L["Warrior, Hunter, Shaman"] = "Krieger, Jäger, Schamane"
+L["Rogue, Death Knight, Mage, Druid"] = "Schurke, Todesritter, Magier, Druide"
 L["NPC %d"] = "NPC %d"
 L["no awards to list by boss."] = "keine Vergaben, die nach Boss aufgelistet werden können."
 L["%s: %d item(s)"] = "%s: %d Item(s)"

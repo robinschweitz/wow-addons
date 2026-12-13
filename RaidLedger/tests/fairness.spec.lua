@@ -4,6 +4,7 @@ local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]
 local TOKEN = "|cffa335ee|Hitem:47242:0:0:0:0:0:0:0:80|h[Weiheabzeichen des Kreuzzugs]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
     forge.item(47242, { name = "Weiheabzeichen des Kreuzzugs", link = TOKEN, quality = 4 })
@@ -98,7 +99,7 @@ test("/ledger spec moves an award to the other tally or out of it", function()
     -- deDE "zählt nicht" is both "no tally" and "not counted": compare in the world's language.
     expect(forge.chat()).toContain(forge.L("RaidLedger: award #1 counts for no tally."))
     forge.slash("/ledger spec 1 maybe")
-    expect(forge.english(forge.chat())).toContain("RaidLedger: usage: /ledger spec <#> ms|os|none")
+    expect(forge.english(forge.chat())).toContain("RaidLedger: usage: /ledger spec <#> ms|fr|os|none|enh <0-50>")
 end)
 
 test("hovering an award shows the item, the award and the player's items", function()

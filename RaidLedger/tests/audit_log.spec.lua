@@ -9,6 +9,7 @@ local TOKEN = "|cffa335ee|Hitem:52025:0:0:0:0:0:0:0:80|h[Mark of Sanctification]
 local bags = {}
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Cara" }, editorsRaid = true })   -- this ledger's player and Cara, whose ledger sends, are editors (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(52025, { name = "Mark of Sanctification", link = TOKEN, quality = 4 })
     bags = { [0] = { CREST } }
@@ -134,7 +135,7 @@ test("FR-RL-075 AC-02 a mate's award is logged under its sender, once", function
 end)
 
 test("FR-RL-075 removed awards and items added by hand are logged", function()
-    forge.slash("/ledger del 1")
+    forge.slash("/ledger del 1@Tester")   -- another ledger recorded a #1 too (FR-RL-081)
     expect(log()[1].kind).toBe("deleted")
     forge.ns().core.roster.addOpenItem(TOKEN, "Bob")
     expect(log()[1].kind).toBe("added")
@@ -166,7 +167,7 @@ test("FR-RL-075 the disenchanter and the editor list are logged when they change
     expect(#log()).toBe(before)
     forge.slash("/ledger allow Alice")
     expect(log()[1].kind).toBe("editors")
-    receive("E;1999999999;Alice,Tester,Bob", "Alice")
+    receive("E;" .. (time() + 100) .. ";Alice,Tester,Bob", "Alice")
     expect(forge.english(log()[1].by)).toBe("Alice")
     openLog()
     expect(showing("Cara: disenchanter: Alice")).toContain("DISENCHANTER")
@@ -195,7 +196,7 @@ test("FR-RL-075 AC-04 refused changes are not logged", function()
     receive("T;" .. session .. ";Bob;x;y;z;w;1", "Alice")
     receive("D;" .. session .. ";Dora", "Dora")
     receive("D;" .. session .. ";B|cffff0000ob", "Alice")
-    receive("E;1999999999;Dora", "Dora")
+    receive("E;" .. (time() + 200) .. ";Dora", "Dora")
     receive("E;notanumber;Alice", "Alice")
     receive("X;" .. session .. ";Bob;abc;1", "Cara")
     expect(dump(log())).toBe(before)

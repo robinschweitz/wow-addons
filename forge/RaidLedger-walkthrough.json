@@ -3,7 +3,7 @@
   "addon": "RaidLedger",
   "character": "Test",
   "peers": 0,
-  "fixtures": ["master_loot"],
+  "fixtures": ["master_loot", "raid_group"],
   "steps": [
     {"type": "slash", "value": "/ledger newraid confirm"},
     {"type": "slash", "value": "/ledger reset"},

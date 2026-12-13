@@ -7,7 +7,7 @@ before_load(function()
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
     -- One award saved by version 1.0, which kept no rolls.
-    forge.setSaved("RaidLedgerDB", { history = {
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester", "Alice", "Cara" }, editorsRaid = true, history = {   -- editors: FR-RL-055
         { item = TOME, recipient = "Oldie", rolls = 4, time = "20:00" },
     } })
 end)

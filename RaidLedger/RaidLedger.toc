@@ -21,4 +21,5 @@ Raid.lua
 TestMode.lua
 Rules.lua
 Access.lua
+CatchUp.lua
 Minimap.lua

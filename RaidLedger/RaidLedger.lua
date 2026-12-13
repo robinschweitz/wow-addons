@@ -152,8 +152,9 @@ local function isToken(link)
     return false
 end
 
--- rollLabel describes a counted roll: "MS", "MS 21-120" (with points) or "OS".
+-- rollLabel describes a counted roll: "MS", "MS 21-120" (with points), "OS" or "focus".
 local function rollLabel(r)
+    if r.kind == "fr" then return L["focus"] end
     if r.kind == "os" then return "OS" end
     if r.kind == "boe" then return "BoE" end
     if r.low and r.low > 1 then return "MS " .. r.low .. "-" .. r.high end
@@ -216,9 +217,10 @@ end
 -- tallyAdjust); a saved raid in db.raids has the same fields plus recorder
 -- and closedAt. Functions that take a `raid` work on either.
 ---------------------------------------------------------------------------
--- storedBy: the one other raid each sender may store per login (FR-RL-026),
--- so a ledger cannot push our saved raids out with made-up raids.
-local saved = { DEFAULT_KEEP = 20, storedBy = {}, sharedBy = {}, toldShared = {} }
+-- storedBy: the other raids each sender stored since the login, at most
+-- MAX_STORED (FR-RL-026), so a ledger cannot push our saved raids out with
+-- made-up raids. masterSession: the raid the master looter's ledger last sent.
+local saved = { DEFAULT_KEEP = 20, MAX_STORED = 5, storedBy = {}, sharedBy = {}, toldShared = {} }
 
 function saved.keep() return ensureDatabase().keepRaids or saved.DEFAULT_KEEP end
 
@@ -276,14 +278,40 @@ function saved.close()
     local session = db.session or (field(playerName()) .. "-" .. time())
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
-        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, closedAt = time() })
+        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, rollMode = db.rollMode,
+        closedAt = time(), instance = db.instance })
     saved.trim()
 end
 
-local function findRecord(id, raid)
-    for _, record in ipairs((raid or ensureDatabase()).history) do
-        if record.id == id then return record end
+-- saved.pick: the current raid's award that a command names as "<#>" or
+-- "<#>@<recorder>" (FR-RL-081). Every ledger numbers its own awards, so a
+-- number may be there twice; then it lists them and picks none.
+function saved.pick(id, origin)
+    local found = {}
+    for _, record in ipairs(ensureDatabase().history) do
+        if record.id == tonumber(id)
+            and (not origin or lower(record.origin or playerName()) == lower(origin)) then
+            table.insert(found, record)
+        end
     end
+    if table.getn(found) == 1 then return found[1] end
+    if not found[1] then
+        say(string.format(L["no award #%s."], id .. (origin and "@" .. origin or "")))
+        return nil
+    end
+    say(string.format(L["award #%d exists %d times. Write which one you mean:"], id, table.getn(found)))
+    for _, record in ipairs(found) do
+        say(string.format("%d@%s  %s -> %s", record.id, record.origin or playerName(), record.item or "?",
+            record.recipient or "?"))
+    end
+end
+
+-- saved.number splits "1 Bob" and "1@Anna Bob" into number, recorder, rest.
+function saved.number(text)
+    local id, rest = string.match(text, "^#?(%d+)(.*)$")
+    if not id then return nil end
+    local origin, after = string.match(rest, "^@(%S+)(.*)$")
+    return id, origin, trim(after or rest)
 end
 
 -- tallies counts this raid's awards per player and spec ({ ms = n, os = n }),
@@ -385,8 +413,10 @@ end
 
 local function summaryLine(name)
     local items, tokens = tallies(), tallies(true)
+    local focus = ns.core.focusCount(name)
     return string.format(L["%s this raid: items %d MS / %d OS, tokens %d MS / %d OS"], name,
         tallyOf(items, name, "ms"), tallyOf(items, name, "os"), tallyOf(tokens, name, "ms"), tallyOf(tokens, name, "os"))
+        .. (focus > 0 and string.format(L[", focus %d"], focus) or "")   -- FR-RL-079
 end
 
 -- announceAward tells the raid who got an item, so nobody has to ask.
@@ -431,7 +461,7 @@ local function sortedRollLog(entry)
     local log = {}
     for index, r in ipairs(entry.rollLog) do
         local copy = { name = r.name, value = r.value, round = r.round, note = r.note, order = index,
-            kind = r.kind, low = r.low, high = r.high, was = r.was }
+            kind = r.kind, low = r.low, high = r.high, was = r.was, byHand = r.byHand }
         if r.kind and not r.note then copy.tally = tallyOf(counts, r.name, r.kind) end
         table.insert(log, copy)
     end
@@ -454,6 +484,9 @@ end
 ---------------------------------------------------------------------------
 local SYNC_PREFIX = "FLLedger"
 local outbox = {}
+-- The core's functions that do not fit in the main chunk's 200 locals.
+local roster = { offeredRaids = {} }
+
 local NOTE_CODES = { ["re-roll"] = "r", ["not in tie-break"] = "t", passed = "p", ["not counted"] = "n", ["too late"] = "l",
     ["no focus left"] = "f" }
 
@@ -462,8 +495,23 @@ local function groupChannel()
     if GetNumPartyMembers() and GetNumPartyMembers() > 0 then return "PARTY" end
 end
 
+-- Messages wait while the group is gone for a moment (a loading screen, a party
+-- turning into a raid) and go out when it is back within this time (FR-RL-080).
+local GROUP_GAP = 60
+local groupSeenAt   -- when the ticker last saw a group
+
 local function queue(message)
-    if groupChannel() then table.insert(outbox, message) end
+    if ns.testMode then return end   -- test awards are never shared (FR-RL-041)
+    if groupChannel() or (groupSeenAt and GetTime() - groupSeenAt < GROUP_GAP) then table.insert(outbox, message) end
+end
+
+-- queueOnce leaves out a message that still waits: it goes to the whole group,
+-- so one copy answers everyone who asked.
+local function queueOnce(message)
+    for _, waiting in ipairs(outbox) do
+        if waiting == message then return end
+    end
+    queue(message)
 end
 
 local function currentSession()
@@ -494,17 +542,25 @@ end
 -- so ledgers that do not hold that raid ignore it (FR-RL-027); a shared
 -- finished raid (FR-RL-030) has "2", which receivers keep.
 local function encodeRecord(r, session, mark)
+    -- Field 21: the raid instance's ID (FR-RL-077); field 20 stays the mark, empty when unset.
+    local db = ensureDatabase()
+    local raid = session and session ~= db.session and saved.find(session) or db
+    local id = raid and raid.instance
+    if id then mark = (mark or "") .. ";" .. id end
     return table.concat({ "A", session or currentSession(), field(r.origin or playerName()), r.id, r.rev or 1, r.at or 0,
         r.itemID or "", r.npc or "", field(r.recipient), r.state or "manual", r.confirmed and 1 or 0,
         r.spec or "", r.roll or "", r.low or "", r.high or "", field(r.winner or ""), r.rolls or 0,
         r.token and 1 or "", r.time or "" }, ";") .. (mark and (";" .. mark) or "")
 end
 
--- encodeLog splits a roll log into messages of at most ~200 characters.
+-- encodeLog splits a roll log into messages of at most ~200 characters. A focus
+-- set by hand carries the code "h", so it uses up no focus win on the other
+-- ledgers either (FR-RL-079); older versions read it as a roll without a note.
 local function encodeLog(r, session)
     local entries = {}
     for _, e in ipairs(r.rollLog or {}) do
         local code = e.note and (NOTE_CODES[e.note] or "x") or ""
+        if not e.note and roster.focusByHand(e) then code = "h" end
         table.insert(entries, table.concat({ field(e.name), e.value, e.low or 1, e.high or 100, e.round or 1,
             code, e.tally or "" }, ","))
     end
@@ -589,6 +645,7 @@ local function recordAward(entry, recipient, state, confirmed)
         itemID = itemIDFromLink(entry.item),
         npc = entry.npc,
         boss = entry.boss,
+        picked = entry.picked,   -- a boss picked by hand stays it (FR-RL-078)
         chest = entry.chest,
         rule = byRule or nil,
         recipient = field(recipient),
@@ -665,9 +722,6 @@ end
 local stateLabels = { given = L["GIVEN"], held = L["HELD BY YOU"], manual = L["MANUAL"], deleted = L["REMOVED"],
     parked = L["OPEN"], disenchanted = L["DISENCHANT"], bank = L["GUILD BANK"] }
 
--- The core's functions that do not fit in the main chunk's 200 locals.
-local roster = { offeredRaids = {} }
-
 -- The roll mode (FR-RL-073): "normal", "enhanced" (default) or "focus".
 function roster.rollMode() return ensureDatabase().rollMode or "enhanced" end
 function roster.setRollMode(mode)
@@ -694,18 +748,82 @@ function roster.rollStartText()
     end
     return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec (enhanced: 1+X to 100+X, X up to 50), /rnd 99 off spec."]
 end
--- roster.focusWon: items `name` won with a focus roll this raid, decided ones
--- included; a lost focus roll is not used up (FR-RL-073).
+-- roster.focusByHand: whether the logged roll `r` counts as focus only because
+-- someone set it by hand, here (`was`) or on the ledger that sent it (`byHand`).
+function roster.focusByHand(r)
+    if r.kind ~= "fr" then return false end
+    return r.byHand or (r.was ~= nil and not string.find(r.was, "(101-200)", 1, true)) or false
+end
+-- roster.rolledFocus: whether `name` really rolled 101-200 for this win. A focus
+-- set by hand is only shown: it uses up none of the 2 focus wins (FR-RL-079).
+function roster.rolledFocus(win, log, name)
+    if win.low ~= 101 or win.high ~= 200 then return false end
+    for _, r in ipairs(log or {}) do
+        if r.kind == "fr" and not r.note and lower(r.name) == lower(name) then
+            return not roster.focusByHand(r)
+        end
+    end
+    return true
+end
+-- roster.focusCount: the focus awards SPIELER shows for `name` in `raid` (this
+-- raid by default), rolled or set by hand, items and tokens, with the
+-- corrections. Nothing ranks by it (FR-RL-079).
+function roster.focusCount(name, raid)
+    local db = ensureDatabase()
+    raid = raid or db
+    local key, n = lower(name), 0
+    for _, r in ipairs(raid.history) do
+        if r.spec == "fr" and r.state ~= "deleted" and not NO_TALLY[r.state]
+            and lower((r.state == "held" and r.winner) or r.recipient or "") == key then n = n + 1 end
+    end
+    for _, entry in ipairs(raid == db and active or {}) do
+        for _, w in ipairs(entry.winners or { entry.winner }) do
+            if w.kind == "fr" and lower(w.name) == key then n = n + 1 end
+        end
+    end
+    local fix = (raid.tallyAdjust or {})[key]
+    return math.max(0, n + (fix and fix.fr or 0))
+end
+-- roster.showsFocus: whether `raid` rolls focus, or has a focus award or correction.
+function roster.showsFocus(raid)
+    raid = raid or ensureDatabase()
+    if raid.rollMode == "focus" then return true end
+    for _, r in ipairs(raid.history) do
+        if r.spec == "fr" and r.state ~= "deleted" then return true end
+    end
+    for _, fix in pairs(raid.tallyAdjust or {}) do
+        if (fix.fr or 0) ~= 0 then return true end
+    end
+    return false
+end
+-- roster.kindOf: what an award or roll counts as: "ms", "enh" (main spec with
+-- points), "fr", "os" or "none"; a free BoE roll has none of them.
+function roster.kindOf(spec, low)
+    if spec == "boe" then return nil end
+    if spec == "ms" and low and low > 1 and low <= 51 then return "enh" end
+    return spec or "none"
+end
+-- roster.offers: whether the roll mode of `raid` has `kind`; `own` (the kind it
+-- is now) is always offered (FR-RL-079).
+function roster.offers(kind, own, raid)
+    local mode = (raid or ensureDatabase()).rollMode or "enhanced"
+    if kind == "enh" then return mode == "enhanced" or own == "enh" end
+    if kind == "fr" then return mode == "focus" or own == "fr" end
+    return true
+end
+-- roster.focusWon: items `name` won with a rolled focus roll this raid, decided
+-- ones included; a lost focus roll is not used up (FR-RL-073).
 function roster.focusWon(name)
     local key, n = lower(name), 0
     for _, r in ipairs(ensureDatabase().history) do
-        if r.spec == "fr" and r.state ~= "deleted" and lower((r.state == "held" and r.winner) or r.recipient or "") == key then
+        if r.spec == "fr" and r.state ~= "deleted" and lower((r.state == "held" and r.winner) or r.recipient or "") == key
+            and roster.rolledFocus(r, r.rollLog, name) then
             n = n + 1
         end
     end
     for _, entry in ipairs(active) do
         for _, w in ipairs(entry.winners or { entry.winner }) do
-            if w.kind == "fr" and lower(w.name) == key then n = n + 1 end
+            if w.kind == "fr" and lower(w.name) == key and roster.rolledFocus(w, entry.rollLog, name) then n = n + 1 end
         end
     end
     return n
@@ -839,7 +957,7 @@ local function ensureWindowSource()
     -- Boss names (FR-RL-040, Bosses.lua): a corpse teaches its name; loot from
     -- no corpse (gunship, Valithria) belongs to a boss fight that just ended.
     roster.windowBoss, roster.windowChest, roster.windowCorpse = nil, nil, guid and true or nil
-    roster.windowTrash = nil
+    roster.windowTrash, roster.windowOwnBoss = nil, nil
     roster.windowEntries = {}
     if guid then
         windowKey, windowNpc = guid, npcFromGUID(guid)
@@ -847,6 +965,8 @@ local function ensureWindowSource()
         roster.windowBoss = ns.corpseBoss and ns.corpseBoss(windowNpc) or nil   -- FR-RL-064
         -- FR-RL-074: a corpse that is no boss is trash; its items are checked one by one.
         roster.windowTrash = not (worldBoss or (ns.isBossNpc and ns.isBossNpc(windowNpc)))
+        -- FR-RL-078: a world boss's own corpse is its boss, also when no table names it.
+        if worldBoss and not roster.windowBoss then roster.windowBoss, roster.windowOwnBoss = windowNpc, true end
     elseif lastKill then
         windowKey, windowNpc = "kill:" .. lastKill.guid, lastKill.npc
         if ns.learnName then ns.learnName(lastKill.npc, lastKill.name) end
@@ -941,15 +1061,15 @@ end
 -- (FR-RL-064), it becomes the window's boss, also for its items listed or
 -- handed out before that still carry the old guess; a boss picked by hand stays.
 function roster.refreshWindowBoss()
-    if not windowKey or not ns.lootWindowBoss then return end
+    if not windowKey or not ns.lootWindowBoss or roster.windowOwnBoss then return end
     local boss
     if roster.windowCorpse then boss = ns.corpseBoss and ns.corpseBoss(windowNpc) else boss = ns.lootWindowBoss() end
     local old = roster.windowBoss
     if not boss or boss == old then return end
     roster.windowBoss = boss
     for _, entry in ipairs(roster.windowEntries or {}) do
-        if entry.boss == old then entry.boss = boss end
-        if entry.record and entry.record.boss == old then entry.record.boss = boss end
+        if entry.boss == old and not entry.picked then entry.boss = boss end
+        if entry.record and entry.record.boss == old and not entry.record.picked then entry.record.boss = boss end
     end
 end
 
@@ -1056,13 +1176,8 @@ end
 -- item for a moment and traded it on to the winner. Without a name the
 -- current player target is used. With `roll` (a re-decided roll), that roll's
 -- player becomes the award's winner.
-local function setRecipient(id, name, roll, raid)
+local function setRecipient(record, name, roll, raid)
     if roster.denied() then return false end
-    local record = findRecord(id, raid)
-    if not record then
-        say(string.format(L["no award #%s."], tostring(id)))
-        return false
-    end
     name = trim(name)
     if name == "" then
         if not UnitExists("target") or not UnitIsPlayer("target") then
@@ -1077,7 +1192,7 @@ local function setRecipient(id, name, roll, raid)
     record.state, record.holder = "manual", nil
     record.confirmed = true
     record.roll, record.low, record.high = roll and roll.value, roll and roll.low, roll and roll.high
-    publish(record)
+    publish(record, roll ~= nil)   -- a re-decided roll changed the log too
     ui.status(string.format(L["Award #%d now goes to %s."], record.id, record.recipient))
     -- A saved raid's correction is not news for this raid's chat.
     if not raid or raid == ensureDatabase() then announceAward(record, L["corrected"]) end
@@ -1085,11 +1200,10 @@ local function setRecipient(id, name, roll, raid)
     return true
 end
 
-local function deleteRecord(id, raid)
+local function deleteRecord(record)
     if roster.denied() then return end
-    local record = findRecord(id, raid)
-    if not record or record.state == "deleted" then
-        say(string.format(L["no award #%s."], tostring(id)))
+    if record.state == "deleted" then
+        say(string.format(L["no award #%s."], tostring(record.id)))
         return
     end
     record.state = "deleted"
@@ -1139,35 +1253,143 @@ function saved.offer(session, sender)
     StaticPopup_Show("RAIDLEDGER_FOLLOW_RAID", sender, nil, { session = session, sender = sender })
 end
 
--- acceptSession returns the raid a message about raid `session` belongs in:
--- the current raid, a saved one, or nil. A ledger without awards of its own
--- follows the sender's raid (its old awards are kept under HISTORY); one with
--- its own awards keeps its raid and stores the other one beside it
--- (FR-RL-026). `closed` marks a correction of a finished raid, which only
--- ledgers holding that raid apply (FR-RL-027).
 -- sessionStart: the start time in a raid session ("Name-<time>"), or nil.
 local function sessionStart(session)
     return tonumber(string.match(session or "", "%-(%d+)$"))
 end
 
+-- The raid instance's ID (FR-RL-077): "high:low" of the lock the server
+-- gives at the first boss kill. `here` is the lock of the raid instance the
+-- player is in (from the last UPDATE_INSTANCE_INFO); db.locks remembers when
+-- each raid lock seen resets, so an old raid's lock is known to be over.
+local instance = {}
+
+-- instance.valid: two numbers of at most 10 digits each (a 64-bit ID's high and low word).
+function instance.valid(value)
+    local high, low = string.match(value or "", "^(%d+):(%d+)$")
+    return high ~= nil and string.len(high) <= 10 and string.len(low) <= 10
+end
+
+function instance.update()
+    local db = ensureDatabase()
+    db.locks = db.locks or {}
+    local name, kind, difficulty = GetInstanceInfo()
+    instance.here = nil
+    for i = 1, (GetNumSavedInstances() or 0) do
+        local savedName, low, reset, savedDifficulty, _, _, high, isRaid = GetSavedInstanceInfo(i)
+        if savedName and isRaid and low and reset then
+            local id = (high or 0) .. ":" .. low
+            db.locks[id] = time() + reset
+            if kind == "raid" and savedName == name and savedDifficulty == difficulty then instance.here = id end
+        end
+    end
+    for id, resetAt in pairs(db.locks) do
+        if resetAt < time() - 30 * 86400 then db.locks[id] = nil end
+    end
+    -- One ID per raid: the current raid keeps the first lock it learns, but
+    -- only a lock of the week it ran in (Robin's review of PR #34, AC-03): a
+    -- raid lock lasts a week, so its week began 7 days before its reset. Last
+    -- week's raid without an ID must not take tonight's lock, or NEW RAID
+    -- would call the lead's raid in it old. An hour allows for a raid leader's
+    -- PC clock, which names the raid's start.
+    if instance.here and not db.instance and instance.ranIn(db, instance.here) then db.instance = instance.here end
+end
+
+-- instance.ranIn: whether the current raid started in the week of lock `id`
+-- (a raid without a start, an empty new one, did).
+function instance.ranIn(db, id)
+    local resetAt = db.locks and db.locks[id]
+    local started = sessionStart(db.session) or db.startedAt
+    if not resetAt or not started then return true end
+    return started >= resetAt - 7 * 86400 - 3600
+end
+
+function instance.over(id)
+    local resetAt = id and ensureDatabase().locks and ensureDatabase().locks[id]
+    return resetAt ~= nil and resetAt <= time()
+end
+
 -- keepBeside stores another ledger's raid under HISTORY without switching to it
--- (one stored raid per sender, so a spammer cannot fill the list).
-local function keepBeside(raid, session, sender)
-    if raid then return raid end
+-- (a few raids per sender, so a spammer cannot fill the list).
+local function keepBeside(raid, session, sender, id)
+    if raid then
+        raid.instance = raid.instance or id
+        return raid
+    end
     local db = ensureDatabase()
     local key = lower(sender)
-    if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
-    saved.storedBy[key] = session
-    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {} }
+    local stored = saved.storedBy[key] or { n = 0 }
+    saved.storedBy[key] = stored
+    if not stored[session] then
+        if stored.n >= saved.MAX_STORED then return nil end
+        stored[session], stored.n = true, stored.n + 1
+    end
+    raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {},
+        instance = id }
     table.insert(db.raids, 1, raid)
     saved.trim()
     return saved.find(session)
 end
 
-local function acceptSession(session, sender, mark)
+-- saved.hasOwn: whether the current raid holds awards this ledger recorded.
+function saved.hasOwn()
+    for _, record in ipairs(ensureDatabase().history) do
+        if lower(record.origin or playerName()) == lower(playerName()) then return true end
+    end
+    return false
+end
+
+-- saved.follows: whether raid `session`, sent by `sender`, becomes the current
+-- raid (FR-RL-026, FR-RL-080). The newer raid wins; between two ledgers of the
+-- same evening the master looter's wins, whatever the start times say. A raid
+-- that is over never comes back.
+function saved.follows(session, sender, id)
+    local db = ensureDatabase()
+    local own = saved.hasOwn()
+    local master = ns.masterLooterName and ns.masterLooterName()
+    -- The master looter's own ledger keeps its raid; the others come to it.
+    if own and master and isPlayer(master) then return false end
+    local current, theirs = sessionStart(db.session), sessionStart(session)
+    -- The raid instance's ID decides first (FR-RL-077): the closed raid's
+    -- instance before the NEW RAID press, or a lock that has reset, is old.
+    if session == db.closedSession or instance.over(id)
+        or id and id == db.closedInstance and theirs and db.newRaidAt and theirs < db.newRaidAt then
+        return false
+    end
+    -- The lock the player is in is followed, whatever its start time says.
+    local here = id and id == instance.here
+    -- A NEW RAID the player pressed: until its first loot, the other ledgers
+    -- still hold last week's raid (FR-RL-023).
+    if not here and theirs and db.oldBefore and theirs < db.oldBefore then return false end
+    if master and lower(master) == lower(sender) then return true end
+    -- The master looter's raid is not given up for another editor's.
+    if master and db.history[1] and saved.masterSession == db.session and saved.masterName == lower(master) then
+        return false
+    end
+    if own then
+        current = current or db.startedAt
+        return theirs ~= nil and current ~= nil and theirs > current
+    end
+    -- An older raid never replaces the current one (owner report 2026-12-07:
+    -- another player's ledger answered a sync with last week's raid). An empty
+    -- current raid (no awards at all) holds nothing to protect.
+    return here or not (theirs and current and db.history[1] and theirs < current)
+end
+
+-- acceptSession returns the raid a message about raid `session` belongs in:
+-- the current raid (after switching to the sender's, when saved.follows says
+-- so; the old one is kept under HISTORY), a saved one beside it, or nil.
+-- mark "1" is a correction of a finished raid, which only ledgers holding
+-- that raid apply (FR-RL-027); "2" a finished raid that is shared (FR-RL-030).
+local function acceptSession(session, sender, mark, id)
     local db = ensureDatabase()
     if session == "" then return nil end
-    if session == db.session then return db end
+    local master = ns.masterLooterName and ns.masterLooterName()
+    local fromMaster = not mark and master and lower(master) == lower(sender)
+    if session == db.session then
+        if fromMaster then saved.masterSession, saved.masterName = session, lower(sender) end
+        return db
+    end
     local raid = saved.find(session)
     if mark == "1" then return raid end
     if mark == "2" then
@@ -1182,7 +1404,7 @@ local function acceptSession(session, sender, mark)
                 mine[session], mine.n = true, (mine.n or 0) + 1
             end
             raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {},
-                tallyAdjust = {} }
+                tallyAdjust = {}, instance = id }
             saved.insert(raid)
             saved.trim()
             if not saved.find(session) then return nil end   -- older than every raid kept
@@ -1193,34 +1415,33 @@ local function acceptSession(session, sender, mark)
         end
         return raid
     end
-    local own = false
-    for _, record in ipairs(db.history) do
-        if lower(record.origin or playerName()) == lower(playerName()) then own = true break end
-    end
-    if not own then
-        -- An older raid never replaces the current one (owner report 2026-12-07:
-        -- another player's ledger answered a sync with last week's raid).
-        local current, theirs = sessionStart(db.session), sessionStart(session)
-        -- An empty current raid (no awards at all) holds nothing to protect,
-        -- but a NEW RAID the player pressed does: until its first loot, the
-        -- other ledgers still hold last week's raid (FR-RL-023).
-        local since = db.oldBefore
-        if db.session and current and db.history[1] then since = math.max(since or 0, current) end
-        if session == db.closedSession or theirs and since and theirs < since then
-            return keepBeside(raid, session, sender)
-        end
+    local own = saved.hasOwn()
+    if saved.follows(session, sender, id) then
         if raid then
+            raid.instance = raid.instance or id
             saved.reopen(raid, true)
         else
             saved.close()
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
+            db.instance = id
             db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
+            editing = nil
+        end
+        if fromMaster then saved.masterSession, saved.masterName = session, lower(sender) end
+        if own then
+            -- Our open awards stay with the raid we leave, not in the new raid's loot.
+            for i = table.getn(active), 1, -1 do
+                if active[i].record then
+                    if selected == active[i] then selected = nil end
+                    table.remove(active, i)
+                end
+            end
+            say(string.format(L["now following %s's raid; yours is kept under HISTORY."], sender))
         end
         return db
     end
-    raid = keepBeside(raid, session, sender)
-    if not raid then return nil end
-    saved.offer(session, sender)
+    raid = keepBeside(raid, session, sender, id)
+    if raid and own then saved.offer(session, sender) end
     return raid
 end
 
@@ -1233,8 +1454,12 @@ end
 
 local function applyRecord(f, sender)
     local id, rev = tonumber(f[4]), tonumber(f[5])
-    -- With an editor list, only editors' ledgers change ours.
-    if ns.trusts and not ns.trusts(sender) then return end
+    -- Only editors' ledgers change ours; what was refused is asked for again
+    -- once the sender is an editor (FR-RL-080).
+    if ns.trusts and not ns.trusts(sender) then
+        if ns.catchUp then ns.catchUp.refused(sender) end
+        return
+    end
     if not id or not rev or f[3] == "" or table.getn(f) < 19 then return end
     -- A malformed line is dropped, never repaired (MSG-RL-1): its time and item must be numbers, its
     -- names names, its clock time HH:MM.
@@ -1242,7 +1467,9 @@ local function applyRecord(f, sender)
     if not tonumber(f[6]) or not itemNumber or itemNumber < 1 or itemNumber ~= math.floor(itemNumber) then return end
     if not receivedName(f[3]) or not receivedName(f[9]) or not receivedName(f[16], true) then return end
     if f[19] ~= "" and not string.find(f[19], "^%d%d?:%d%d$") then return end
-    local raid = acceptSession(f[2], sender, (f[20] == "1" or f[20] == "2") and f[20] or nil)
+    local lock = f[21] ~= "" and f[21] or nil
+    if lock and not instance.valid(lock) then return end
+    local raid = acceptSession(f[2], sender, (f[20] == "1" or f[20] == "2") and f[20] or nil, lock)
     if not raid then return end
     local db = ensureDatabase()
     local record = findShared(f[3], id, raid)
@@ -1304,7 +1531,8 @@ local function applyLog(f, sender)
                 table.insert(log, { name = name, value = tonumber(value), low = low, high = high,
                     round = tonumber(round),
                     kind = code ~= "x" and (record.spec == "boe" and "boe" or rollKind(low, high)) or nil,
-                    note = code == "x" and (low .. "-" .. high) or NOTE_NAMES[code], tally = tonumber(tally) })
+                    note = code == "x" and (low .. "-" .. high) or NOTE_NAMES[code], tally = tonumber(tally),
+                    byHand = code == "h" or nil })
             end
         end
     end
@@ -1348,14 +1576,14 @@ end
 -- ledgers that are not in the group, which cannot answer (FR-RL-029).
 local function answerSync(asker)
     shareOpenItems(true)
-    for _, fix in pairs(ensureDatabase().tallyAdjust or {}) do queue(roster.encodeAdjust(fix)) end
+    for _, fix in pairs(ensureDatabase().tallyAdjust or {}) do queueOnce(roster.encodeAdjust(fix)) end
     for i = table.getn(ensureDatabase().history), 1, -1 do
         local record = ensureDatabase().history[i]
         local origin = lower(record.origin or playerName())
         if origin == lower(playerName()) or origin == lower(asker) or not inGroup(record.origin or playerName()) then
             record.origin = record.origin or playerName()
-            queue(encodeRecord(record))
-            for _, message in ipairs(encodeLog(record)) do queue(message) end
+            queueOnce(encodeRecord(record))
+            for _, message in ipairs(encodeLog(record)) do queueOnce(message) end
         end
     end
 end
@@ -1368,6 +1596,14 @@ end
 local function requestWishlists()
     queue("WQ;" .. field(playerName()))
 end
+
+-- What CatchUp.lua needs to compare ledgers and fill gaps (FR-RL-080).
+ns.syncHooks = {
+    queue = queueOnce, encodeRecord = encodeRecord, encodeLog = encodeLog, findShared = findShared,
+    inGroup = inGroup, isName = receivedName, isInstance = instance.valid, follows = saved.follows,
+    requestSync = requestSync,
+    busy = function() return outbox[1] ~= nil end,
+}
 
 local function onAddonMessage(prefix, message, channel, sender)
     if prefix ~= SYNC_PREFIX or type(message) ~= "string" or not sender or isPlayer(sender) then return end
@@ -1384,6 +1620,10 @@ local function onAddonMessage(prefix, message, channel, sender)
         if applyWishlist(f, sender) then ui.refresh() end
     elseif f[1] == "T" then
         roster.applyAdjust(f, sender)
+    elseif f[1] == "V" then
+        ns.catchUp.overview(f, sender)
+    elseif f[1] == "M" then
+        ns.catchUp.missing(f, sender)
     elseif f[1] == "D" then
         roster.applyDisenchanter(f, sender)
     elseif ns.moduleMessage then
@@ -1396,13 +1636,14 @@ end
 -- player on top of the awards, e.g. for loot from before the ledger ran. Four
 -- counters: items main/off spec (ms, os), tokens main/off spec (tms, tos).
 -- Shared as "T;session;name;ms;os;tms;tos;changedAt", reset by a new raid,
--- never in the website export.
+-- never in the website export. A corrected focus count (fr, FR-RL-079) follows
+-- as a ninth field, which older ledgers do not read.
 ---------------------------------------------------------------------------
-local ADJUST_KEYS = { "ms", "os", "tms", "tos" }
+local ADJUST_KEYS = { "ms", "os", "tms", "tos", "fr" }
 
 function roster.encodeAdjust(fix)
     return table.concat({ "T", currentSession(), field(fix.name), fix.ms or 0, fix.os or 0, fix.tms or 0, fix.tos or 0,
-        fix.at or 0 }, ";")
+        fix.at or 0, fix.fr }, ";")
 end
 
 function roster.adjustments()
@@ -1419,9 +1660,9 @@ function roster.adjustTally(name, counter, delta)
     if name == "" then return false end
     local all = roster.adjustments()
     local fix = all[lower(name)] or { name = name, ms = 0, os = 0, tms = 0, tos = 0 }
-    local old = { ms = fix.ms, os = fix.os, tms = fix.tms, tos = fix.tos }
+    local old = { ms = fix.ms, os = fix.os, tms = fix.tms, tos = fix.tos, fr = fix.fr }
     if counter == "reset" then
-        for _, key in ipairs(ADJUST_KEYS) do fix[key] = 0 end
+        for _, key in ipairs(ADJUST_KEYS) do fix[key] = fix[key] and 0 end
     else
         fix[counter] = (fix[counter] or 0) + delta
     end
@@ -1443,6 +1684,11 @@ function roster.applyAdjust(f, sender)
         local count = tonumber(f[i])
         if not count or count ~= math.floor(count) or math.abs(count) > 999 then return end
     end
+    local focus = f[9] ~= "" and f[9] or nil
+    if focus then
+        focus = tonumber(focus)
+        if not focus or focus ~= math.floor(focus) or math.abs(focus) > 999 then return end
+    end
     local raid = acceptSession(f[2], sender)
     if not raid then return end
     raid.tallyAdjust = raid.tallyAdjust or {}
@@ -1451,7 +1697,7 @@ function roster.applyAdjust(f, sender)
     if all[key] and (all[key].at or 0) >= at then return end
     local old = all[key]
     all[key] = { name = f[3], ms = tonumber(f[4]) or 0, os = tonumber(f[5]) or 0, tms = tonumber(f[6]) or 0,
-        tos = tonumber(f[7]) or 0, at = at }
+        tos = tonumber(f[7]) or 0, at = at, fr = focus or (old and old.fr) }   -- an older ledger sends no focus count
     if ns.logTally then ns.logTally(raid, f[3], old, all[key], sender) end   -- FR-RL-075
     ui.refresh()
 end
@@ -1484,12 +1730,15 @@ local function startNewRaid(quiet)
     -- after it is followed (a raider who joined late and pressed NEW RAID); no
     -- time limit (Robin's review of PR #23: the raid instance's ID will decide).
     -- Reopening or following a raid (quiet) clears both.
-    db.oldBefore, db.closedSession = nil, nil
+    db.oldBefore, db.closedSession, db.closedInstance, db.newRaidAt = nil, nil, nil, nil
     if not quiet and db.session then
         db.closedSession = db.session
         local started = sessionStart(db.session)
         db.oldBefore = started and started + 1
+        -- FR-RL-077: the closed raid's instance, and when NEW RAID was pressed.
+        db.closedInstance, db.newRaidAt = db.instance, time()
     end
+    db.instance = nil   -- NEW RAID always starts a new raid, also in the same lock
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
     db.trades = nil
@@ -1517,7 +1766,7 @@ function saved.reopen(raid, follow)
     startNewRaid(true)
     db.history, db.session, db.startedAt = raid.history, raid.session, raid.startedAt
     db.raidID, db.disenchanter, db.tallyAdjust = raid.raidID, raid.disenchanter, raid.tallyAdjust or {}
-    db.trades, db.log = raid.trades, raid.log
+    db.trades, db.log, db.instance = raid.trades, raid.log, raid.instance
     if not follow then queue(table.concat({ "R", raid.session, field(playerName()) }, ";")) end
     ui.refresh()
 end
@@ -2027,12 +2276,14 @@ function roster.change(item, logs, how, points, free)
         if strike then
             r.note = how == "pass" and "passed" or "not counted"
         else
-            -- The roll without points; enhanced main spec adds them again.
-            local base = r.value - ((r.kind == "ms" and r.low and r.low > 1) and (r.low - 1) or 0)
+            -- The roll without points (a focus roll: without its 100); enhanced main spec adds them again.
+            local base = r.value - ((r.kind ~= "os" and r.low and r.low > 1) and (r.low - 1) or 0)
             r.was = r.was or string.format("%d (%d-%d)", r.value, r.low or 1, r.high or 100)
             local add = how == "enh" and points or 0
             if how == "os" then
                 r.kind, r.low, r.high, r.value = "os", 1, 99, base
+            elseif how == "fr" then
+                r.kind, r.low, r.high, r.value = "fr", 101, 200, base + 100
             else
                 r.kind, r.low, r.high, r.value = "ms", 1 + add, 100 + add, base + add
             end
@@ -2050,7 +2301,7 @@ function roster.change(item, logs, how, points, free)
     return true
 end
 
--- roster.apply: how = "pass", "none" (strike the roll), "ms", "os" or "enh"
+-- roster.apply: how = "pass", "none" (strike the roll), "ms", "os", "fr" or "enh"
 -- with `points` (0-50), for `name`'s roll on the selected item, or on the
 -- award `record` (its roll log in the awards tab). Without a record, the
 -- award shown in the awards tab counts when that tab is open (chat commands).
@@ -2142,13 +2393,13 @@ function roster.applyAward(record, name, how, points)
     elseif second and second.kind == best.kind and second.tally == best.tally and second.value == best.value then
         ui.status(string.format(L["Award #%d: %s and %s tie; decide who gets it."], record.id, best.name, second.name))
     elseif lower(best.name) ~= lower(record.recipient or "") then
-        setRecipient(record.id, best.name, best)
+        setRecipient(record, best.name, best)
         return
     else
         record.winner, record.spec = best.name, best.kind
         record.roll, record.low, record.high = best.value, best.low, best.high
     end
-    publish(record)
+    publish(record, true)   -- the struck or recounted roll reaches the other ledgers
     ui.refresh()
 end
 
@@ -2157,6 +2408,13 @@ function roster.askPoints(name, record)
     local r = entry and roster.counted(entry, name or "")[1]
     roster.points = (r and r.kind == "ms" and r.low and r.low > 1) and (r.low - 1) or 0
     StaticPopup_Show("RAIDLEDGER_POINTS", name, nil, { name = name, record = record })
+end
+
+-- roster.askAwardPoints: ENHANCED under COUNTS AS (FR-RL-079).
+function roster.askAwardPoints(record)
+    if roster.denied() then return end
+    roster.points = roster.kindOf(record.spec, record.low) == "enh" and record.low - 1 or 0
+    StaticPopup_Show("RAIDLEDGER_POINTS", record.recipient, nil, { award = record })
 end
 
 StaticPopupDialogs["RAIDLEDGER_POINTS"] = {
@@ -2176,9 +2434,10 @@ StaticPopupDialogs["RAIDLEDGER_POINTS"] = {
         local box = _G[self:GetName() .. "EditBox"]
         local points = tonumber(box and box:GetText() or "")
         if points and points >= 0 and points <= 50 and points == math.floor(points) then
-            roster.apply(data.name, "enh", points, data.record)
+            if data.award then roster.setSpec(data.award, "enh", points)
+            else roster.apply(data.name, "enh", points, data.record) end
         else
-            say(L["usage: /ledger count <name> ms|os|none|allow|enh <0-50>"])
+            say(L["usage: /ledger count <name> ms|fr|os|none|allow|enh <0-50>"])
         end
     end,
     EditBoxOnEnterPressed = function(self)
@@ -2324,8 +2583,8 @@ local function startLaterRoll(record)
             return
         end
     end
-    local entry = { item = record.item, npc = record.npc, boss = record.boss, chest = record.chest, rolls = {}, record = record,
-        later = true }
+    local entry = { item = record.item, npc = record.npc, boss = record.boss, picked = record.picked, chest = record.chest, rolls = {},
+        record = record, later = true }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2339,8 +2598,8 @@ local function startLaterBundle(records)
     if table.getn(records) < 2 then return startLaterRoll(records[1]) end
     for _, record in ipairs(records) do record.nobody = nil end
     local first = records[1]
-    local entry = { item = first.item, npc = first.npc, boss = first.boss, chest = first.chest, rolls = {}, records = records,
-        later = true, count = table.getn(records) }
+    local entry = { item = first.item, npc = first.npc, boss = first.boss, picked = first.picked, chest = first.chest, rolls = {},
+        records = records, later = true, count = table.getn(records) }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2354,7 +2613,7 @@ end
 -- new held award is recorded first. The roll then runs like any later roll,
 -- and the winner is the recipient at once.
 local function mayStartRolls()
-    if ns.hasEditors and ns.hasEditors() then return ns.mayEdit() end   -- the editor list decides
+    if ns.mayEdit then return ns.mayEdit() end   -- the editors decide in a group (FR-RL-055)
     local raid, party = GetNumRaidMembers() or 0, GetNumPartyMembers() or 0
     if raid == 0 and party == 0 then return true end
     local method, partyMaster, raidMaster = GetLootMethod()
@@ -2392,7 +2651,7 @@ local function rollBagItem(link)
         return
     end
     if not mayStartRolls() then
-        say(ns.hasEditors and ns.hasEditors() and ns.deniedText() or L["only the master looter or the raid lead can start rolls."])
+        say(ns.deniedText and ns.deniedText() or L["only the master looter or the raid lead can start rolls."])
         return
     end
     ui.show("loot")
@@ -2643,15 +2902,29 @@ function roster.changeRecipient(record, name)
         ui.status(L["Enter the new recipient's name."])
         return false
     end
-    return setRecipient(record.id, name, nil, saved.raidOf(record)) and true or false
+    return setRecipient(record, name, nil, saved.raidOf(record)) and true or false
 end
 
--- roster.setSpec moves an award to the main- or off-spec tally, or out of it.
-function roster.setSpec(record, spec)
+-- roster.kindName: "main spec", "enhanced", "focus roll", "off spec", "no tally".
+function roster.kindName(spec, low)
+    if roster.kindOf(spec, low) == "enh" then return L["enhanced"] end
+    return spec and (SPEC_NAMES[spec] or spec) or L["no tally"]
+end
+
+-- roster.setSpec: what an award counts as (FR-RL-079): "ms", "enh" with
+-- `points`, "fr", "os" or "none". Main spec takes the points of an enhanced roll
+-- off, enhanced adds them; the other kinds keep the roll as it was rolled.
+function roster.setSpec(record, spec, points)
     if roster.denied() then return false end
-    record.spec = (spec == "ms" or spec == "os") and spec or nil
+    local low = record.low or 1
+    if spec == "enh" or (spec == "ms" and low > 1 and low <= 51) then
+        local add = spec == "enh" and points or 0
+        record.roll = record.roll and record.roll - (low - 1) + add
+        record.low, record.high = 1 + add, 100 + add
+    end
+    record.spec = (spec == "enh" and "ms") or (spec ~= "none" and spec) or nil
     publish(record)
-    ui.status(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
+    ui.status(string.format(L["award #%d counts for %s."], record.id, roster.kindName(record.spec, record.low)))
     ui.refresh()
     return true
 end
@@ -2665,6 +2938,8 @@ Ledger:RegisterEvent("RAID_ROSTER_UPDATE")
 Ledger:RegisterEvent("PARTY_MEMBERS_CHANGED")
 Ledger:RegisterEvent("COMBAT_LOG_EVENT_UNFILTERED")
 Ledger:RegisterEvent("CHAT_MSG_ADDON")
+Ledger:RegisterEvent("PLAYER_ENTERING_WORLD")
+Ledger:RegisterEvent("UPDATE_INSTANCE_INFO")
 Ledger:SetScript("OnEvent", function(self, event, ...)
     if event == "COMBAT_LOG_EVENT_UNFILTERED" then
         local _, subEvent, _, _, _, destGUID, destName = ...
@@ -2688,7 +2963,14 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
         ui.hideMasterLoot()
         ui.refresh()
     elseif event == "CHAT_MSG_SYSTEM" then
+        -- The first boss kill binds the player: ask for the lock's ID (FR-RL-077).
+        if INSTANCE_SAVED and ... == INSTANCE_SAVED then RequestRaidInfo() end
         recordRoll(...)
+    elseif event == "PLAYER_ENTERING_WORLD" then
+        instance.here = nil
+        if select(2, IsInInstance()) == "raid" then RequestRaidInfo() end
+    elseif event == "UPDATE_INSTANCE_INFO" then
+        instance.update()
     elseif event == "CHAT_MSG_LOOT" then
         onLootMessage(...)
     elseif event == "CHAT_MSG_ADDON" then
@@ -2697,6 +2979,8 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
         -- New raiders bring their wishlists; ask once the group has settled.
         local size = math.max(GetNumRaidMembers() or 0, GetNumPartyMembers() or 0)
         if size > groupSize and not syncAt then wishAskAt = GetTime() + 5 end
+        -- Invited long after the login: ask for the raid's awards too (FR-RL-080).
+        if size > 0 and groupSize == 0 and not syncAt then ns.catchUp.joined() end
         groupSize = size
         ui.refresh()
     end
@@ -2718,10 +3002,18 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         updateRollTimers()
         shareOpenItems()
         -- Shared ledger: at most four addon messages per second.
-        if outbox[1] then
-            local channel = groupChannel()
-            if channel then SendAddonMessage(SYNC_PREFIX, table.remove(outbox, 1), channel) else outbox = {} end
+        local channel = groupChannel()
+        if channel then
+            groupSeenAt = GetTime()
+            if outbox[1] then SendAddonMessage(SYNC_PREFIX, table.remove(outbox, 1), channel) end
+        elseif outbox[1] then
+            local waited = not groupSeenAt or GetTime() - groupSeenAt >= GROUP_GAP
+            for i = table.getn(outbox), 1, -1 do
+                -- A roll start is worthless later: its time runs out meanwhile.
+                if waited or string.sub(outbox[i], 1, 2) == "S;" then table.remove(outbox, i) end
+            end
         end
+        ns.catchUp.tick()
         if syncAt and GetTime() >= syncAt then
             syncAt = nil
             if groupChannel() then
@@ -2855,10 +3147,10 @@ ns.core = {
         local method, partyLooter = GetLootMethod()
         return method == "master" and partyLooter == 0
     end,
-    sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, isToken = isToken,
+    sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, focusCount = roster.focusCount, isToken = isToken,
     rollLabel = rollLabel, itemCount = itemCount, ranksAbove = ranksAbove, winningRoll = winningRoll,
     wishersOf = wishersOf, wishOf = wishOf, knowsWishlists = knowsWishlists, summaryLine = summaryLine,
-    isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, findRecord = findRecord, isActive = isActive,
+    isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, isActive = isActive,
     rollSeconds = rollSeconds, tieSeconds = tieSeconds,
     startRoll = function(free) if free then startFreeRoll() else startSelectedRoll() end end,
     startLaterRoll = function(record) if not roster.denied() then startLaterRoll(record) end end,
@@ -2944,9 +3236,9 @@ local HELP = {
     L["/ledger roll <item link or ID> - roll an item from your bags (or Alt+click it in your bags)"],
     L["/ledger set <#> [name] - change the recipient of award #, or to your target"],
     L["/ledger del <#> - remove award # (exported as deleted)"],
-    L["/ledger spec <#> ms|os|none - set which tally award # counts for"],
+    L["/ledger spec <#> ms|fr|os|none|enh <0-50> - set which tally award # counts for"],
     L["/ledger pass <name> - the player passes: the next-best roll wins"],
-    L["/ledger count <name> ms|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"],
+    L["/ledger count <name> ms|fr|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"],
     L["/ledger tally - items per player this raid (main spec / off spec)"],
     L["/ledger deroll - roll the raid's disenchanter (/rnd 100); DE then gives items to them"],
     L["/ledger de <name> - make <name> the raid's disenchanter without a roll"],
@@ -2983,12 +3275,12 @@ SlashCmdList["RAIDLEDGER"] = function(message)
     elseif command == "count" then
         local name, how, points = rest:match("^(%S+)%s+(%a+)%s*(%d*)$")
         how, points = how and string.lower(how), tonumber(points)
-        if name and (how == "ms" or how == "os" or how == "none" or how == "allow") and not points then
+        if name and (how == "ms" or how == "fr" or how == "os" or how == "none" or how == "allow") and not points then
             roster.apply(name, how)
         elseif name and how == "enh" and points and points <= 50 then
             roster.apply(name, "enh", points)
         else
-            say(L["usage: /ledger count <name> ms|os|none|allow|enh <0-50>"])
+            say(L["usage: /ledger count <name> ms|fr|os|none|allow|enh <0-50>"])
         end
     elseif command == "timer" then
         -- /ledger timer [roll] [tie], /ledger timer tie <s>, /ledger timer reset.
@@ -3016,23 +3308,28 @@ SlashCmdList["RAIDLEDGER"] = function(message)
             say(string.format(L["roll timer: %d seconds, tie-break: %d seconds."], rollSeconds(), tieSeconds()))
         end
     elseif command == "set" then
-        local id, name = rest:match("^#?(%d+)%s*(.-)$")
-        if id then setRecipient(tonumber(id), name) else say(L["usage: /ledger set <#> [name]"]) end
+        if roster.denied() then return end
+        local id, origin, name = saved.number(rest)
+        local record = id and saved.pick(id, origin)
+        if record then setRecipient(record, name) elseif not id then say(L["usage: /ledger set <#> [name]"]) end
     elseif command == "del" then
-        local id = rest:match("^#?(%d+)$")
-        if id then deleteRecord(tonumber(id)) else say(L["usage: /ledger del <#>"]) end
+        if roster.denied() then return end
+        local id, origin, more = saved.number(rest)
+        local record = id and more == "" and saved.pick(id, origin)
+        if record then deleteRecord(record) elseif not id or more ~= "" then say(L["usage: /ledger del <#>"]) end
     elseif command == "spec" then
         if roster.denied() then return end
-        local id, spec = rest:match("^#?(%d+)%s+(%a+)$")
-        spec = spec and string.lower(spec)
-        local record = id and findRecord(tonumber(id))
-        if not record or (spec ~= "ms" and spec ~= "os" and spec ~= "none") then
-            say(L["usage: /ledger spec <#> ms|os|none"])
+        local id, origin, kind = saved.number(rest)
+        local spec, points = string.match(kind or "", "^(%a+)%s*(%d*)$")
+        spec, points = spec and string.lower(spec), tonumber(points)
+        if not spec or ((spec ~= "ms" and spec ~= "fr" and spec ~= "os" and spec ~= "none") or points)
+            and not (spec == "enh" and points and points <= 50) then
+            say(L["usage: /ledger spec <#> ms|fr|os|none|enh <0-50>"])
         else
-            record.spec = spec ~= "none" and spec or nil
-            publish(record)
-            say(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
-            ui.refresh()
+            local record = saved.pick(id, origin)
+            if not record then return end
+            roster.setSpec(record, spec, points)
+            say(string.format(L["award #%d counts for %s."], record.id, roster.kindName(record.spec, record.low)))
         end
     elseif command == "sync" then
         ns.core.sync()

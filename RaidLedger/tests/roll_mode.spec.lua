@@ -3,6 +3,7 @@
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
 end)
 
@@ -128,4 +129,41 @@ test("FR-RL-073 the roll start and the open items tell wishlist addons the roll 
     forge.advance(31, 0.25)
     forge.closeLoot()
     forge.slash("/ledger rollmode enhanced")
+end)
+
+-- The lines a player sees, in English; a focus roll read "MS 101-200" before (2026-12-13).
+local function award(index)
+    forge.click("RaidLedgerTabButtonAwards")
+    local record = db().history[index]
+    forge.clickText(string.format("#%d  %s  %s", record.id, record.time, CREST))
+    return record
+end
+
+test("FR-RL-073 a focus roll is shown as focus, never as main spec", function()
+    forge.slash("/ledger newraid confirm")
+    forge.slash("/ledger rollmode focus")
+    rollFor({ { "Alice", 150, 101, 200 }, { "Bob", 90 } })
+    award(1)
+    expect(forge.findText("(focus, ", true)).toBeTruthy()
+    expect(forge.findText("MS 101-200", true)).toBeNil()
+end)
+
+test("FR-RL-073 FOCUS brings back a focus award that was moved to a tally", function()
+    local record = award(1)
+    forge.click("RaidLedgerSpecms")
+    expect(record.spec).toBe("ms")
+    expect(forge.ns().core.roster.focusWon("Alice")).toBe(0)
+    forge.click("RaidLedgerSpecfr")
+    expect(record.spec).toBe("fr")
+    expect(forge.ns().core.roster.focusWon("Alice")).toBe(1)      -- a rolled one: one of her 2 again
+end)
+
+test("FR-RL-073 a focus roll recounted as main spec loses its 100", function()
+    local record = award(1)
+    forge.slash("/ledger count Alice ms")
+    for _, r in ipairs(record.rollLog) do
+        if forge.english(r.name) == "Alice" then expect(r.value).toBe(50) expect(r.low).toBe(1) end
+    end
+    expect(record.recipient).toBe("Bob")     -- 90 beats 50; with 150 Alice kept the item
+    expect(record.spec).toBe("ms")
 end)

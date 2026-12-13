@@ -168,7 +168,7 @@ Only the master looter (or an editor) changes rolls. Right-click a roll in the r
 
 Every change is announced ("[item] - Bob's roll counts as main spec 11-110
 (100)."), and the roll log keeps what was really rolled. The same commands:
-`/ledger pass <name>` and `/ledger count <name> ms|os|none|allow|enh <0-50>`.
+`/ledger pass <name>` and `/ledger count <name> ms|fr|os|none|allow|enh <0-50>`.
 
 A `/rnd` that comes after the roll ended is not lost: it stays in that roll's
 log as **too late** and does not count, until the next roll starts. Right-click
@@ -230,7 +230,7 @@ without a roll do not count. Items already won in the loot list but not handed o
 their winners too, so a second roll on the same corpse ranks correctly. The
 win announcement names both counts ("1 MS / 0 OS items so far").
 `/ledger tally` lists everyone (items, then tokens), and
-`/ledger spec <#> ms|os|none` moves an award to the other spec or out of
+`/ledger spec <#> ms|fr|os|none|enh <0-50>` moves an award to the other spec or out of
 the tally. A roll nobody takes is announced as "nobody wanted it" and the row
 shows NOBODY.
 
@@ -258,7 +258,9 @@ award, park and correct. Type a name and ADD (or + TARGET); adding the first
 one adds you too. Click a name to remove it. The list is saved for the
 account and shared with the group, so everybody else's ledger only watches:
 its buttons are greyed out, and it ignores awards from players
-who are not editors. An empty list keeps the old rules. In chat:
+who are not editors. In a raid the raid leader and the master looter are
+always editors: every ledger adds them by itself, and they cannot be removed
+while they lead or have the loot. In chat:
 `/ledger allow <name>`, `/ledger deny <name>`, `/ledger editors`.
 
 Below the list, every raid member shows which addon they run: green with the
@@ -274,7 +276,7 @@ spec) goes to the other RaidLedger users in the raid or party as addon
 messages, with the award's roll log. Officers therefore see the same list,
 and their corrections travel back. A ledger without awards of its own follows
 the master looter's raid automatically, also after a NEW RAID; one with its
-own awards keeps them and warns instead of merging another raid's ledger.
+own awards does so too and keeps its raid under **VERLAUF** (see below).
 Only the ledger that recorded an award confirms and announces it when the
 loot line arrives, so two ledgers in a raid never announce an item twice.
 
@@ -290,13 +292,21 @@ looter of a raid that continues on another day). Messages are only accepted from
 members, at most four are sent per second, and the newest revision of an award
 wins.
 
-A ledger with awards of its own never merges another raid's awards. When
-another raid's awards arrive (2.10.0), they are kept under **VERLAUF** beside
-yours, chat says whose raid it is, and a question asks whether to make it your
-current raid, for example when a raid continues on another day with another
-character. Nothing switches without **YES**: then your raid goes to VERLAUF,
-theirs becomes the current one, and the group is asked again. The question
-comes once per raid, and again after each `/ledger sync` or **SYNC AWARDS**.
+Nothing has to be synced by hand when an award gets lost on the way. Once a
+minute the editors' ledgers send a short overview of their awards; a ledger that
+lacks some asks for exactly those. A player who is invited long after the login
+asks for the raid's awards as well, and awards that wait while the group is gone
+for a moment are sent when it is back (within a minute). Both sides need a
+RaidLedger with this feature; older ones ignore the overview.
+
+Two raids are never merged into one. When awards of another raid arrive, the
+newer raid becomes your current one and yours is kept under **VERLAUF**; chat
+says so. If two people record at the same time, the master looter's raid wins,
+and the master looter's own ledger never switches. An older raid is only kept
+under VERLAUF; if your ledger holds awards of its own, a question asks whether to
+make it your current raid, once per raid and again after each `/ledger sync` or
+**SYNC AWARDS**. A raid you closed with NEW RAID does not come back by itself.
+Up to five other raids per sender are kept since your last login.
 
 ## Roll log
 
@@ -441,7 +451,12 @@ restored by setting a recipient again). In SPIELER, - / + correct a player's
 items or tokens per spec on top of the awards (e.g. loot from before the
 ledger ran): corrections count in the ranking, are shared with the group's
 ledgers, reset with a new raid and never go into the website export. The slash
-commands do the same:
+commands do the same.
+
+Every ledger numbers its own awards, so a number can be there twice in one raid,
+for example when the master looter changes or another editor records an award. The
+commands then change nothing and list the awards: write `/ledger set 1@Anna Bob`
+for the one Anna recorded. In VERGABEN a click always means that very award.
 
 | Command | Effect |
 | --- | --- |
@@ -449,6 +464,7 @@ commands do the same:
 | `/ledger set <#>` | Change it to your current player target |
 | `/ledger del <#>` | Remove award `#` (kept in the export as `deleted`) |
 | `/ledger spec <#> ms\|os\|none` | Count award `#` for main spec, off spec or no tally |
+| `<#>@<recorder>` | In these three commands: the award `#` that this player recorded |
 | `/ledger pass <name>` | The player passes on the selected item (or the shown award) |
 | `/ledger count <name> ms\|os\|none\|enh <0-50>` | Change how that player's roll counts |
 | `/ledger free` | Post the selected item again as a free BoE roll |

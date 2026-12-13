@@ -9,6 +9,7 @@ local OLD = "Bob-1795000000"
 local NEWER = "Cara-1797000000"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Bob", "Cara" }, editorsRaid = true })   -- Bob's and Cara's ledgers count; Lead leads the raid (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
     forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
 end)
@@ -32,7 +33,7 @@ local function holds(session)
 end
 
 test("FR-RL-026 a ledger without awards follows the current raid", function()
-    forge.raid({ "Tester", "Lead", "Bob", "Cara" })
+    forge.raid({ "Tester", { name = "Lead", rank = 2 }, "Bob", "Cara" })
     awardFrom(CURRENT, "Lead", 1, 20513, "Cara")
     expect(db().session).toBe(CURRENT)
     expect(#db().history).toBe(1)

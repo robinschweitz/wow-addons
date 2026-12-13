@@ -6,6 +6,7 @@
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
+    forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })   -- this ledger's player is an editor (FR-RL-055)
     forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
 end)
 
@@ -57,7 +58,10 @@ end)
 
 test("MSG-RL-1 malformed award lines are dropped", function()
     unchanged({ "A;" .. SESSION .. ";Alice;x;1;;;", "Alice" }, { "A", "Alice" }, { "A;" .. SESSION, "Alice" },
-        { "A;" .. SESSION .. ";Alice;2;1;notatime;abc;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Alice" })
+        { "A;" .. SESSION .. ";Alice;2;1;notatime;abc;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Alice" },
+        -- field 21, the raid instance's ID (FR-RL-077): digits:digits, each at most 10 digits
+        { award(6, "Bob") .. ";;x:1", "Alice" }, { award(7, "Bob") .. ";;12345678901:1", "Alice" },
+        { award(8, "Bob") .. ";;1:2:3", "Alice" }, { award(9, "Bob") .. ";;" .. string.rep("9", 300), "Alice" })
 end)
 
 test("MSG-RL-1 unauthorized award lines are dropped", function()
@@ -153,8 +157,56 @@ end)
 
 test("MSG-RL-11 malformed editor lists are dropped", function()
     unchanged({ "E", "Alice" }, { "E;notanumber;Alice", "Alice" }, { "E;1;" .. string.rep(",", 40), "Alice" })
+    -- Names are checked: letters only, at most 24 bytes, at most 40 of them (Robin's review of wow-addons#51).
+    local at = "E;" .. (time() + 60) .. ";"
+    local many = {}
+    for i = 1, 41 do many[i] = "Name" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26)) end
+    unchanged({ at .. "Alice,|cffff0000Bob|r", "Alice" }, { at .. "Alice,|TInterface\\Icons\\x:99|t", "Alice" },
+        { at .. string.rep("a", 25), "Alice" }, { at .. "Alice,two words", "Alice" }, { at .. "Alice,B0b", "Alice" },
+        { at .. "Alice,,Bob", "Alice" }, { at .. "Alice,", "Alice" }, { at .. "Alice,Bob\nCara", "Alice" },
+        { at .. table.concat(many, ","), "Alice" }, { "E;nan;Alice", "Alice" }, { "E;1e99;Alice", "Alice" },
+        { "E;-5;Alice", "Alice" })
+end)
+
+test("MSG-RL-11 malformed: a list from the far future is dropped and cannot freeze the list", function()
+    unchanged({ "E;9999999999;Alice", "Alice" }, { "E;" .. (time() + 3600) .. ";Alice", "Alice" })
 end)
 
 test("MSG-RL-11 unauthorized editor lists are dropped", function()
     unchanged({ "E;1999999999;Stranger", "Stranger" }, { "E;1999999999;Bob", "Bob" })
+end)
+
+test("MSG-RL-13 malformed overviews are dropped", function()
+    receive("E;" .. (time() + 100) .. ";Tester,Alice", "Alice")
+    forge.advance(3, 0.25)
+    unchanged({ "V", "Alice" }, { "V;" .. SESSION .. ";Alice;;", "Alice" }, { "V;" .. SESSION .. ";Alice;;2:1", "Alice" },
+        { "V;" .. SESSION .. ";Alice;;2:1:0,x:1:0", "Alice" }, { "V;" .. SESSION .. ";Alice;x;2:1:0", "Alice" },
+        { "V;" .. SESSION .. ";|cffff0000A;;2:1:0", "Alice" }, { "V;" .. SESSION .. ";Alice;;2:1:0;more", "Alice" })
+end)
+
+test("MSG-RL-13 unauthorized overviews are dropped", function()
+    unchanged({ "V;" .. SESSION .. ";Alice;;2:1:0", "Stranger" }, { "V;" .. SESSION .. ";Alice;;2:1:0", "Bob" })
+end)
+
+test("MSG-RL-14 malformed requests for awards get no answer", function()
+    unchanged({ "M", "Alice" }, { "M;" .. SESSION .. ";Alice;Tester;", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-1;Alice;Tester;1", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1;2", "Alice" })
+end)
+
+test("MSG-RL-14 unauthorized requests for awards get no answer", function()
+    unchanged({ "M;" .. SESSION .. ";Alice;Tester;1", "Stranger" }, { "M;" .. SESSION .. ";Alice;Tester;1", "Bob", "WHISPER" })
+end)
+
+test("MSG-RL-13 MSG-RL-14 the same lines work when they are valid", function()
+    local sent = #forge.addonMessages()
+    receive("V;" .. SESSION .. ";Alice;;2:1:0", "Alice")
+    receive("M;" .. SESSION .. ";Alice;Tester;1", "Bob")
+    forge.advance(3, 0.25)
+    local kinds = {}
+    for i = sent + 1, #forge.addonMessages() do
+        kinds[string.sub(forge.addonMessages()[i].message, 1, 2)] = true
+    end
+    expect(kinds["M;"]).toBe(true)
+    expect(kinds["A;"]).toBe(true)
 end)

@@ -171,12 +171,21 @@ end
 
 -- ns.rowList(make) is a list's visible rows: rows.fit(n) makes the first n
 -- rows of a pool the list (make(i) creates a missing one) and hides the rest.
+-- rows.each(fn) runs fn on every row, also on rows a larger window adds later
+-- (wow-addons#32: those rows had no click handlers).
 function ns.rowList(make)
-    local rows, pool = {}, {}
+    local rows, pool, setups = {}, {}, {}
+    rows.each = function(fn)
+        table.insert(setups, fn)
+        for _, row in ipairs(pool) do fn(row) end
+    end
     rows.fit = function(count)
         for i = 1, math.max(count, table.getn(pool)) do
             if i <= count then
-                pool[i] = pool[i] or make(i)
+                if not pool[i] then
+                    pool[i] = make(i)
+                    for _, fn in ipairs(setups) do fn(pool[i]) end
+                end
                 rows[i] = pool[i]
             else
                 rows[i] = nil

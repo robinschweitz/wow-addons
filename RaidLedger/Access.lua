@@ -2,15 +2,19 @@
 -- Editors: the names that may change the ledger (start rolls, award, park,
 -- correct). Set in the SETTINGS panel or with /ledger allow|deny|editors,
 -- saved for the account and shared with the group, so everybody else's ledger
--- only watches and ignores awards from non-editors. An empty list keeps the
--- old rules (anyone; rolls on bag items need the master looter or the lead).
+-- only watches and ignores awards from non-editors. Since 2026-12-11
+-- (FR-RL-055, wow-addons#44) the list is never open in a group: the raid
+-- leader is always an editor, and since 2026-12-13 so is the master looter.
+-- The list belongs to one raid: entering a raid starts it again with only
+-- those two, so nobody brings editors along. Outside a group a ledger is its
+-- own player's.
 -- Addon users: every ledger says hello with its version, RaidWishlist answers
 -- too, and the panel shows which raid members run which addon.
 -- Messages (prefix FLLedger, ";"-separated like every RaidLedger format):
 --   HQ;<name>                  who runs the addons? (after login / joining a group)
 --   H;<version>;<editor 0/1>   a ledger: its version, and whether it may edit
 --   HW;<version>               a wishlist
---   E;<changedAt>;<name,...>   the editor list (empty: everyone may edit)
+--   E;<changedAt>;<name,...>   the editor list (accepted from an editor only)
 local addonName, ns = ...
 local L = ns.L
 local Ledger = ns.Ledger
@@ -35,9 +39,81 @@ local function listed(name)
     return false
 end
 
+-- A battleground's group looks like a raid to the API, but is none here.
+local function inBattleground()
+    local _, kind = IsInInstance()
+    return kind == "pvp"
+end
+local function inRaid() return (GetNumRaidMembers() or 0) > 0 and not inBattleground() end
+local function inGroup() return (GetNumRaidMembers() or 0) > 0 or (GetNumPartyMembers() or 0) > 0 end
+
+-- raidLeaderName: the raid's leader (rank 2), nil outside a raid. A party
+-- leader is not one (FR-RL-055: only a raid leader is always an editor).
+local function raidLeaderName()
+    if not inRaid() then return nil end
+    if IsRaidLeader() then return ns.playerName() end
+    for i = 1, GetNumRaidMembers() do
+        local name, rank = GetRaidRosterInfo(i)
+        if name and rank == 2 then return name end
+    end
+end
+
+local function isRaidLeader(name)
+    local leader = raidLeaderName()
+    return leader ~= nil and ns.lower(leader) == ns.lower(name or "")
+end
+
+-- isMasterLooter: whether the raid's loot goes to `name` (nobody in a party).
+local function isMasterLooter(name)
+    local master = inRaid() and ns.masterLooterName and ns.masterLooterName() or nil
+    return master ~= nil and ns.lower(master) == ns.lower(name or "")
+end
+
+local function isEditor(name) return listed(name) or isRaidLeader(name) or isMasterLooter(name) end
+
 function ns.hasEditors() return table.getn(editors()) > 0 end
-function ns.mayEdit() return not ns.hasEditors() or listed(ns.playerName()) end
-function ns.trusts(sender) return not ns.hasEditors() or listed(sender) end
+function ns.mayEdit() return not inGroup() or isEditor(ns.playerName()) end
+function ns.trusts(sender) return isEditor(sender) end
+
+-- keepFixed puts the raid leader and the master looter on the list. Every
+-- ledger does that by itself, so it does not count as a change to share
+-- (editorsAt stays).
+local function keepFixed()
+    if not inRaid() then return false end
+    local added = false
+    local master = ns.masterLooterName and ns.masterLooterName()
+    for _, name in ipairs({ raidLeaderName() or "", master or "" }) do
+        if name ~= "" and not listed(name) then
+            table.insert(editors(), name)
+            added = true
+        end
+    end
+    return added
+end
+
+-- checkRaid starts the list again when this player enters a raid (FR-RL-055
+-- rule 2). db.editorsRaid says that the list is the current raid's; it is
+-- saved, so a reload in a raid keeps the list. After a login the client
+-- learns its raid only a moment later: until settledAt no raid means "not
+-- known yet", not "left the raid".
+local settledAt
+local function checkRaid()
+    if inBattleground() then return end
+    local db = ns.ensureDatabase()
+    if not inRaid() then
+        if settledAt and GetTime() >= settledAt then db.editorsRaid = nil end
+        return
+    end
+    if not db.editorsRaid then
+        local others = false
+        for _, name in ipairs(editors()) do
+            if not isRaidLeader(name) and not isMasterLooter(name) then others = true end
+        end
+        db.editors, db.editorsAt, db.editorsRaid = {}, 0, true
+        helloAt, askAt = helloAt or (GetTime() + 5), true   -- ask for the raid's own list
+        if others then ns.say(L["new raid group: the editor list starts again with the raid leader and the master looter."]) end
+    end
+end
 
 -- capitalize writes a typed name like the client does ("cara" -> "Cara").
 -- Only the first ASCII letter changes: string.lower/upper must never touch
@@ -50,8 +126,24 @@ local function capitalize(name)
     return string.upper(first) .. string.sub(name, 2)
 end
 
+-- What a shared list may hold (MSG-RL-11, Addon Forge SC-019): letters only (bytes
+-- above 127 are parts of letters like "ä"), so never "|"; a raid has 40 players.
+local MAX_EDITORS, MAX_AHEAD = 40, 300
+
+local function isName(name)
+    local length = string.len(name)
+    return length >= 2 and length <= 24 and string.find(name, "^[%a\128-\255]+$") ~= nil
+end
+
+-- listTime: when our list last changed. The newest list wins, so a time far ahead
+-- of our clock (an older version accepted any) would freeze it: that one counts as 0.
+local function listTime()
+    local at = ns.ensureDatabase().editorsAt or 0
+    return at <= time() + MAX_AHEAD and at or 0
+end
+
 local function editorText()
-    return table.getn(editors()) > 0 and table.concat(editors(), ", ") or L["nobody (everyone may change the ledger)"]
+    return table.getn(editors()) > 0 and table.concat(editors(), ", ") or L["nobody"]
 end
 
 function ns.deniedText()
@@ -60,7 +152,11 @@ end
 
 local function shareEditors()
     if not ns.groupChannel() then return end
-    ns.queue(table.concat({ "E", tostring(ns.ensureDatabase().editorsAt or 0), table.concat(editors(), ",") }, ";"))
+    local names = {}
+    for _, name in ipairs(editors()) do
+        if isName(name) then table.insert(names, name) end
+    end
+    ns.queue(table.concat({ "E", tostring(listTime()), table.concat(names, ",") }, ";"))
 end
 
 local function sayHello(ask)
@@ -88,7 +184,7 @@ editorHeading:SetText(L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"])
 
 local editorHint = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
 editorHint:SetPoint("TOPLEFT", editorHeading, "BOTTOMLEFT", 0, -4)
-editorHint:SetText(L["Empty: everyone may, as before. Click a name to remove it. Shared with the group."])
+editorHint:SetText(L["The raid leader is always an editor. Click a name to remove it. Shared with the group."])
 
 local editorButtons = {}
 for i = 1, EDITOR_SLOTS do
@@ -297,11 +393,14 @@ local function refresh()
             button:Hide()
         end
     end
-    if not ns.hasEditors() then
-        mineText:SetText(L["No editors: everyone may change the ledger."])
+    if not inGroup() then
+        mineText:SetText(L["Not in a group: your ledger is yours."])
         mineText:SetTextColor(0.58, 0.79, 0.88)
-    elseif ns.mayEdit() then
+    elseif listed(ns.playerName()) or isRaidLeader(ns.playerName()) then
         mineText:SetText(L["You are an editor."])
+        mineText:SetTextColor(0.45, 0.85, 0.55)
+    elseif ns.mayEdit() then
+        mineText:SetText(L["Master looter: you edit for now."])
         mineText:SetTextColor(0.45, 0.85, 0.55)
     else
         mineText:SetText(L["You only watch: not an editor."])
@@ -323,7 +422,7 @@ local function refresh()
             local cell = cells[column][rows[column]]
             if user and user.ledger then
                 cell:SetText(member.name .. "  " .. user.ledger)
-                if listed(member.name) then cell:SetTextColor(1.00, 0.86, 0.45)
+                if isEditor(member.name) then cell:SetTextColor(1.00, 0.86, 0.45)
                 else cell:SetTextColor(0.45, 0.85, 0.55) end
             elseif user and user.wishlist then
                 cell:SetText(member.name .. "  WL " .. user.wishlist)
@@ -343,15 +442,16 @@ settingsButton = ns.addTab("settings", L["SETTINGS"], panel, function() refresh(
 
 local function showSettings() ns.ui.show("settings") end
 
--- changeEditors adds or removes a name; only editors may change a list (an
--- empty one: anybody, who then becomes an editor too).
+-- changeEditors adds or removes a name; only editors may change the list
+-- (outside a group the ledger is yours: the first name added also adds you).
+-- The raid leader and the master looter are never removed while they are it.
 local function changeEditors(name, add)
     if not ns.mayEdit() then
         ns.say(ns.deniedText())
         return false
     end
     name = capitalize(name)
-    if name == "" then
+    if name == "" or (add and not isName(name)) then
         ns.say(L["usage: /ledger allow|deny <name>"])
         return false
     end
@@ -359,13 +459,20 @@ local function changeEditors(name, add)
     if add then
         if listed(name) then return false end
         table.insert(list, name)
-        if not listed(ns.playerName()) then table.insert(list, ns.playerName()) end
+        if not inGroup() and not listed(ns.playerName()) then table.insert(list, ns.playerName()) end
+    elseif isRaidLeader(name) then
+        ns.say(string.format(L["%s leads the raid and stays an editor."], name))
+        return false
+    elseif isMasterLooter(name) then
+        ns.say(string.format(L["%s is the master looter and stays an editor."], name))
+        return false
     else
         for i = table.getn(list), 1, -1 do
             if ns.lower(list[i]) == ns.lower(name) then table.remove(list, i) end
         end
     end
-    ns.ensureDatabase().editorsAt = time()
+    -- Newer than the list before it, also when its sender's clock was ahead of ours.
+    ns.ensureDatabase().editorsAt = math.max(time(), listTime() + 1)
     shareEditors()
     if ns.logEntry then   -- the audit log (FR-RL-075)
         ns.logEntry(ns.ensureDatabase(), { kind = "editors", names = table.concat(list, ", "), by = ns.playerName() })
@@ -376,21 +483,24 @@ local function changeEditors(name, add)
     return true
 end
 
--- acceptEditors takes a newer list from an editor of ours (or, while we have
--- none, from someone on the list they send).
+-- acceptEditors takes a newer list from an editor of ours; the raid leader
+-- and the master looter stay on it (FR-RL-055). A list with a time from the
+-- future or a name no character can have is dropped as a whole (MSG-RL-11).
 local function acceptEditors(f, sender)
-    local at = tonumber(f[2])
-    if not at or at <= (ns.ensureDatabase().editorsAt or 0) then return end
+    checkRaid()   -- the list may arrive before the roster event
+    local at = string.find(f[2] or "", "^%d+$") and tonumber(f[2])
+    if not at or at > time() + MAX_AHEAD or at <= listTime() then return end
+    if not ns.trusts(sender) then return end
     local names = {}
-    for name in string.gmatch(f[3] or "", "[^,]+") do table.insert(names, name) end
-    local fromList = false
-    for _, name in ipairs(names) do
-        if ns.lower(name) == ns.lower(sender) then fromList = true end
+    if (f[3] or "") ~= "" then   -- an empty list is allowed
+        for name in string.gmatch(f[3] .. ",", "([^,]*),") do
+            if not isName(name) or table.getn(names) >= MAX_EDITORS then return end
+            table.insert(names, name)
+        end
     end
-    if ns.hasEditors() and not listed(sender) then return end
-    if not ns.hasEditors() and not fromList then return end
     local db = ns.ensureDatabase()
     db.editors, db.editorsAt = names, at
+    keepFixed()
     if ns.logEntry then ns.logEntry(db, { kind = "editors", names = table.concat(names, ", "), by = sender }) end   -- FR-RL-075
     ns.say(string.format(L["%s shared the editors: %s"], sender, editorText()))
     refresh()
@@ -467,8 +577,13 @@ local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
 events:RegisterEvent("RAID_ROSTER_UPDATE")
 events:RegisterEvent("PARTY_MEMBERS_CHANGED")
+events:RegisterEvent("PARTY_LEADER_CHANGED")
+events:RegisterEvent("PARTY_LOOT_METHOD_CHANGED")
 events:SetScript("OnEvent", function(_, event)
     local size = math.max(GetNumRaidMembers() or 0, GetNumPartyMembers() or 0)
+    if event == "PLAYER_LOGIN" then settledAt = GetTime() + 10 end
+    checkRaid()
+    if keepFixed() then ns.ui.refresh() end
     if event == "PLAYER_LOGIN" then
         helloAt, askAt = GetTime() + 9, true
         if ForgeTestBridge and ForgeTestBridge.RegisterFrame then
@@ -484,7 +599,12 @@ events:SetScript("OnEvent", function(_, event)
     groupSize = size
     ns.refreshSettings()
 end)
+local settled = false
 events:SetScript("OnUpdate", function()
+    if not settled and settledAt and GetTime() >= settledAt then
+        settled = true
+        checkRaid()   -- a raid left while logged out is over
+    end
     if helloAt and GetTime() >= helloAt then
         helloAt = nil
         sayHello(askAt)
