@@ -161,6 +161,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Security:** Only group members' ledgers are asked; with an editor list, only editors' ledgers count (unchanged). The question names the sender from the event (SC-019). Replacing the ledger needs the player's click.
 - **Acceptance criteria:** Given a ledger with its own awards, when the player syncs and another raid's ledger answers, then chat names that ledger and a question appears; a second sync says it again. Given YES, then this ledger's raid is kept under HISTORY, that raid is current, and the awards sent next are stored. Given NO, then the current raid stays. Given awards of another raid without a sync of the player's own, then the question appears once.
 - **Evidence:** `RaidLedger/tests/shared_ledger.spec.lua::FR-RL-022 a sync explains another raid every time and offers to switch`. Offline only.
+- **Change (2026-12-13):** the question remains only for a raid that is not followed by itself (FR-RL-080): an older one, or any other raid in the master looter's own ledger.
 
 ### FR-RL-023 - Finished raids are kept, not deleted
 - **Status:** Implemented (offline; NEW RAID keeping the raid verified live)
@@ -195,6 +196,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Change (2026-12-07):** A ledger without awards of its own (a raider who is not the master looter) follows another ledger's raid only when it is newer (the start time in the session); an older raid is stored beside the current one under HISTORY and never replaces it. Owner report: awards from other players' addons brought old raid states back. Evidence: `RaidLedger/tests/old_raid_sync.spec.lua` (failed on the old code).
 - **Change (2026-12-07, same day):** A ledger with no raid of its own no longer starts one just to answer a sync with an empty open-items list (that raid was newer than the master looter's, so wishlists followed it and lost BEUTE, RaidWishlist FR-RW-008), and an empty current raid (no awards at all) never holds back another ledger's raid. Evidence: `RaidLedger/tests/raider_ledger.spec.lua` (3 tests, failed on the old code); live with RaidWishlist, run `e2344e5a9df0`; the two-client plans `RaidLedger-calendar-acceptance.json` (run `36ce9fa7509c`) and `RaidLedger-raid-setup-acceptance.json` (run `0f59c61500cc`) passed with it.
 - **Change (2026-12-08):** With the raid instance's ID, FR-RL-077 decides old and new before the start time.
+- **Change (2026-12-13, WEM1, wow-addons#39):** replaces OQ-RL-4 for a newer raid. A ledger with awards of its own follows a newer raid, and the master looter's raid in a tie, by itself (FR-RL-080). Each sender may store up to five other raids per login instead of one: the second one was dropped without a word.
 - **Evidence:** `RaidLedger/tests/raid_history.spec.lua::FR-RL-026 a sync from another raid is stored beside ours and offered`; `tests/shared_ledger.spec.lua::FR-RL-022 a sync explains another raid every time and offers to switch`. Each sender may store one other raid per login, so a ledger cannot push saved raids out with made-up raids. Offline only.
 
 ### FR-RL-027 - Tallies belong to their raid
@@ -621,6 +623,20 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Acceptance criteria:** Given enhanced mode and Alice's award with 120 (21-120), then MAIN, ENHANCED, OFF and NOTHING are shown and ENHANCED is marked; when MAIN is clicked, then the award is 100 (1-100). Given focus mode and an award won with 150 (101-200), then FOCUS is marked and SPIELER shows 1 for its player. Given Alice has a focus win and Bob nothing, when both roll main spec, then the higher roll wins. Given Bob's award is set to FOCUS by hand, then SPIELER shows 1 and he still has 2 focus wins. Given a German client with 25 raiders, then `forge.layoutIssues` finds nothing on VERGABEN, SPIELER and VERLAUF.
 - **Evidence:** `counts_as.spec.lua`, `counts_as_deDE.spec.lua`, `roll_mode.spec.lua`; code: `roster.setSpec`, `offers`, `kindOf`, `focusCount`, `rolledFocus` in `RaidLedger.lua`, `AwardsTab.lua`, `TallyTab.lua`, `HistoryTab.lua`, `LootTab.lua`. Live: `RaidLedger-focus-roll-acceptance.json`, run `4644be138ef8` (7/7): FOKUS marked on a rolled focus award, NICHTS and FOKUS clicked, SPIELER showed 1 focus win; run on a local merge with #34, #45, #46 and #49. ENHANCED, the roll menu, the corrections and VERLAUF are checked offline only.
 
+### FR-RL-080 - A ledger that missed awards gets them back
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#39 (raid of 2026-12-10: awards of the master looter were missing in a raider's VERGABEN). WEM1, 2026-12-13: build the fix; "immer automatisch wechseln. Plündermeister gewinnt in solchen Pattsituationen"; another raid must reach the personal raid history, never be dropped. Which of the causes below happened in that raid is `UNKNOWN`: the saved files of that evening are missing.
+- **Statement:**
+  1. A ledger that joins a group after its login MUST ask the group for its awards, like after a login.
+  2. Messages that wait while there is no group MUST be kept for up to 60 seconds and sent when the group is back; a roll start is dropped, because its time runs out.
+  3. Once a minute an editor's ledger MUST send an overview (MSG-RL-13) of the awards it recorded in the current raid; the master looter's and the raid leader's also list the awards of recorders who are not in the group (FR-RL-029). A ledger that lacks an award, a newer revision or rolls MUST ask for exactly those (MSG-RL-14), each at most three times per login. An editor who holds a newer revision sends it. An award sent on request is not sent again for 10 seconds, and a message that still waits is not queued twice.
+  4. Awards refused because the sender was no editor (FR-RL-055) MUST be asked for once that sender is one.
+  5. When awards of another raid arrive, the newer raid MUST become the current one by itself, also in a ledger with awards of its own; between raids of two recorders the master looter's MUST win, whatever the start times say, and other editors' raids do not replace it. The master looter's own ledger with awards MUST NOT switch. A raid that is over (FR-RL-023, FR-RL-077) MUST NOT come back. The raid left is kept under HISTORY and chat says so.
+  6. Other raids that are not followed MUST be kept under HISTORY, up to five per sender and login.
+- **Security:** Awards and overviews are accepted only from editors (FR-RL-055), as before. Any group member may ask for awards; the answer holds only what the group may see anyway, and the wait of 10 seconds bounds it (SC-019).
+- **Acceptance criteria:** Given a ledger that holds awards 1, 2 and 4, when the overview lists 1 to 4 with a newer 2 and rolls for 4, then it asks for 2, 3 and 4 and, once they arrived, for nothing. Given three awards wait and the group is gone for 5 seconds, then all are sent afterwards. Given a ledger with awards of its own, when the master looter's raid of the same evening arrives, then it is current and the own raid is under HISTORY; when the master looter presses NEW RAID, then his first raid is under HISTORY too.
+- **Evidence:** `catch_up.spec.lua`, `catch_up_master.spec.lua`, `catch_up_switch.spec.lua` (15 of 17 tests failed on the old code), `new_raid_group_assistant.spec.lua`, `raid_history.spec.lua`, `messages.spec.lua`; code: `CatchUp.lua`, `saved.follows`, `acceptSession`, `queue`, the ticker. Offline only.
+
 ## Non-Functional Requirements
 
 ### NFR-RL-001 - Saved data stays small enough
@@ -698,12 +714,22 @@ Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the gro
 - **Accepted from:** the raid lead or an assistant acts on it.
 - **Fields:** RS2;INV;raid ID;raid name;size[;date;time], then name lines.
 
+### MSG-RL-13 - V: an overview of awards
+- **Status:** Implemented (offline)
+- **Accepted from:** an editor's ledger in the group.
+- **Fields:** session, the recorder's name, the raid instance's ID or empty, then award number:revision:rolls, separated by commas. One malformed entry drops the line. (FR-RL-080)
+
+### MSG-RL-14 - M: a request for single awards
+- **Status:** Implemented (offline)
+- **Accepted from:** a group member; only the editor it names answers, and only for its current raid.
+- **Fields:** session, the recorder's name, the editor asked, award numbers separated by commas. (FR-RL-080)
+
 ## Open Questions
 
 - **OQ-RL-1** Answered 2026-11-06: the player chooses how many raids to keep, with no fixed upper limit (FR-RL-023).
 - **OQ-RL-2** Answered 2026-11-06: a new tab (FR-RL-024).
 - **OQ-RL-3** Answered 2026-11-06: yes (FR-RL-025).
-- **OQ-RL-4** Answered 2026-11-06: always tell the player and let them decide (FR-RL-026).
+- **OQ-RL-4** Answered 2026-11-06: always tell the player and let them decide (FR-RL-026). Changed 2026-12-13 (WEM1): a newer raid, and the master looter's in a tie, is followed by itself; the other one is kept under HISTORY (FR-RL-080).
 - **OQ-RL-5** Answered 2026-11-06: yes, and the correction is shared (FR-RL-027).
 - **OQ-RL-6** Answered 2026-11-06: yes (FR-RL-028).
 - **OQ-RL-7** Answered 2026-11-06: only in the player's own ledger (FR-RL-028).

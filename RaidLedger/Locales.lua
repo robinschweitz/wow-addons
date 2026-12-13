@@ -153,6 +153,7 @@ L["%s's ledger holds another raid; it is kept under HISTORY. Yours stays the cur
 L["%s's ledger holds another raid. Make it your current raid? Yours is kept under HISTORY."] =
     "Das Buch von %s gehört zu einem anderen Raid. Zu deinem aktuellen Raid machen? Deiner bleibt unter VERLAUF erhalten."
 L["now following %s's raid; asked the group for its awards."] = "folgt jetzt dem Raid von %s; die Gruppe wurde nach dessen Vergaben gefragt."
+L["now following %s's raid; yours is kept under HISTORY."] = "folgt jetzt dem Raid von %s; deiner bleibt unter VERLAUF erhalten."
 L["new raid: the award ledger is empty; the last raid is kept under HISTORY."] = "neuer Raid: das Buch ist leer; der letzte Raid bleibt unter VERLAUF erhalten."
 L["raid of %s deleted from your ledger."] = "Raid vom %s aus deinem Buch gelöscht."
 L["the raid of %s is the current raid again."] = "der Raid vom %s ist wieder der aktuelle Raid."

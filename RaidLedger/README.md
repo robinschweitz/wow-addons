@@ -274,7 +274,7 @@ spec) goes to the other RaidLedger users in the raid or party as addon
 messages, with the award's roll log. Officers therefore see the same list,
 and their corrections travel back. A ledger without awards of its own follows
 the master looter's raid automatically, also after a NEW RAID; one with its
-own awards keeps them and warns instead of merging another raid's ledger.
+own awards does so too and keeps its raid under **VERLAUF** (see below).
 Only the ledger that recorded an award confirms and announces it when the
 loot line arrives, so two ledgers in a raid never announce an item twice.
 
@@ -290,13 +290,21 @@ looter of a raid that continues on another day). Messages are only accepted from
 members, at most four are sent per second, and the newest revision of an award
 wins.
 
-A ledger with awards of its own never merges another raid's awards. When
-another raid's awards arrive (2.10.0), they are kept under **VERLAUF** beside
-yours, chat says whose raid it is, and a question asks whether to make it your
-current raid, for example when a raid continues on another day with another
-character. Nothing switches without **YES**: then your raid goes to VERLAUF,
-theirs becomes the current one, and the group is asked again. The question
-comes once per raid, and again after each `/ledger sync` or **SYNC AWARDS**.
+Nothing has to be synced by hand when an award gets lost on the way. Once a
+minute the editors' ledgers send a short overview of their awards; a ledger that
+lacks some asks for exactly those. A player who is invited long after the login
+asks for the raid's awards as well, and awards that wait while the group is gone
+for a moment are sent when it is back (within a minute). Both sides need a
+RaidLedger with this feature; older ones ignore the overview.
+
+Two raids are never merged into one. When awards of another raid arrive, the
+newer raid becomes your current one and yours is kept under **VERLAUF**; chat
+says so. If two people record at the same time, the master looter's raid wins,
+and the master looter's own ledger never switches. An older raid is only kept
+under VERLAUF; if your ledger holds awards of its own, a question asks whether to
+make it your current raid, once per raid and again after each `/ledger sync` or
+**SYNC AWARDS**. A raid you closed with NEW RAID does not come back by itself.
+Up to five other raids per sender are kept since your last login.
 
 ## Roll log
 

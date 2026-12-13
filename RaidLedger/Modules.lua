@@ -19,7 +19,7 @@ local _, ns = ...
 local API = 1
 -- Message kinds the core (RaidLedger.lua) and Access.lua read themselves.
 local RESERVED = { A = true, L = true, Q = true, W = true, T = true, D = true,
-                   HQ = true, H = true, HW = true, E = true }
+                   HQ = true, H = true, HW = true, E = true, V = true, M = true }
 local FIELDS = { api = true, commands = true, help = true, messages = true, tab = true, onLoad = true }
 
 local modules, order, messages = {}, {}, {}

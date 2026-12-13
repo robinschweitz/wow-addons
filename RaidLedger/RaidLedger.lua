@@ -217,9 +217,10 @@ end
 -- tallyAdjust); a saved raid in db.raids has the same fields plus recorder
 -- and closedAt. Functions that take a `raid` work on either.
 ---------------------------------------------------------------------------
--- storedBy: the one other raid each sender may store per login (FR-RL-026),
--- so a ledger cannot push our saved raids out with made-up raids.
-local saved = { DEFAULT_KEEP = 20, storedBy = {}, sharedBy = {}, toldShared = {} }
+-- storedBy: the other raids each sender stored since the login, at most
+-- MAX_STORED (FR-RL-026), so a ledger cannot push our saved raids out with
+-- made-up raids. masterSession: the raid the master looter's ledger last sent.
+local saved = { DEFAULT_KEEP = 20, MAX_STORED = 5, storedBy = {}, sharedBy = {}, toldShared = {} }
 
 function saved.keep() return ensureDatabase().keepRaids or saved.DEFAULT_KEEP end
 
@@ -466,8 +467,23 @@ local function groupChannel()
     if GetNumPartyMembers() and GetNumPartyMembers() > 0 then return "PARTY" end
 end
 
+-- Messages wait while the group is gone for a moment (a loading screen, a party
+-- turning into a raid) and go out when it is back within this time (FR-RL-080).
+local GROUP_GAP = 60
+local groupSeenAt   -- when the ticker last saw a group
+
 local function queue(message)
-    if groupChannel() then table.insert(outbox, message) end
+    if ns.testMode then return end   -- test awards are never shared (FR-RL-041)
+    if groupChannel() or (groupSeenAt and GetTime() - groupSeenAt < GROUP_GAP) then table.insert(outbox, message) end
+end
+
+-- queueOnce leaves out a message that still waits: it goes to the whole group,
+-- so one copy answers everyone who asked.
+local function queueOnce(message)
+    for _, waiting in ipairs(outbox) do
+        if waiting == message then return end
+    end
+    queue(message)
 end
 
 local function currentSession()
@@ -1208,12 +1224,6 @@ function saved.offer(session, sender)
     StaticPopup_Show("RAIDLEDGER_FOLLOW_RAID", sender, nil, { session = session, sender = sender })
 end
 
--- acceptSession returns the raid a message about raid `session` belongs in:
--- the current raid, a saved one, or nil. A ledger without awards of its own
--- follows the sender's raid (its old awards are kept under HISTORY); one with
--- its own awards keeps its raid and stores the other one beside it
--- (FR-RL-026). `closed` marks a correction of a finished raid, which only
--- ledgers holding that raid apply (FR-RL-027).
 -- sessionStart: the start time in a raid session ("Name-<time>"), or nil.
 local function sessionStart(session)
     return tonumber(string.match(session or "", "%-(%d+)$"))
@@ -1271,7 +1281,7 @@ function instance.over(id)
 end
 
 -- keepBeside stores another ledger's raid under HISTORY without switching to it
--- (one stored raid per sender, so a spammer cannot fill the list).
+-- (a few raids per sender, so a spammer cannot fill the list).
 local function keepBeside(raid, session, sender, id)
     if raid then
         raid.instance = raid.instance or id
@@ -1279,8 +1289,12 @@ local function keepBeside(raid, session, sender, id)
     end
     local db = ensureDatabase()
     local key = lower(sender)
-    if saved.storedBy[key] and saved.storedBy[key] ~= session then return nil end
-    saved.storedBy[key] = session
+    local stored = saved.storedBy[key] or { n = 0 }
+    saved.storedBy[key] = stored
+    if not stored[session] then
+        if stored.n >= saved.MAX_STORED then return nil end
+        stored[session], stored.n = true, stored.n + 1
+    end
     raid = { session = session, recorder = saved.recorderOf(session) or field(sender), history = {}, tallyAdjust = {},
         instance = id }
     table.insert(db.raids, 1, raid)
@@ -1288,10 +1302,65 @@ local function keepBeside(raid, session, sender, id)
     return saved.find(session)
 end
 
+-- saved.hasOwn: whether the current raid holds awards this ledger recorded.
+function saved.hasOwn()
+    for _, record in ipairs(ensureDatabase().history) do
+        if lower(record.origin or playerName()) == lower(playerName()) then return true end
+    end
+    return false
+end
+
+-- saved.follows: whether raid `session`, sent by `sender`, becomes the current
+-- raid (FR-RL-026, FR-RL-080). The newer raid wins; between two ledgers of the
+-- same evening the master looter's wins, whatever the start times say. A raid
+-- that is over never comes back.
+function saved.follows(session, sender, id)
+    local db = ensureDatabase()
+    local own = saved.hasOwn()
+    local master = ns.masterLooterName and ns.masterLooterName()
+    -- The master looter's own ledger keeps its raid; the others come to it.
+    if own and master and isPlayer(master) then return false end
+    local current, theirs = sessionStart(db.session), sessionStart(session)
+    -- The raid instance's ID decides first (FR-RL-077): the closed raid's
+    -- instance before the NEW RAID press, or a lock that has reset, is old.
+    if session == db.closedSession or instance.over(id)
+        or id and id == db.closedInstance and theirs and db.newRaidAt and theirs < db.newRaidAt then
+        return false
+    end
+    -- The lock the player is in is followed, whatever its start time says.
+    local here = id and id == instance.here
+    -- A NEW RAID the player pressed: until its first loot, the other ledgers
+    -- still hold last week's raid (FR-RL-023).
+    if not here and theirs and db.oldBefore and theirs < db.oldBefore then return false end
+    if master and lower(master) == lower(sender) then return true end
+    -- The master looter's raid is not given up for another editor's.
+    if master and db.history[1] and saved.masterSession == db.session and saved.masterName == lower(master) then
+        return false
+    end
+    if own then
+        current = current or db.startedAt
+        return theirs ~= nil and current ~= nil and theirs > current
+    end
+    -- An older raid never replaces the current one (owner report 2026-12-07:
+    -- another player's ledger answered a sync with last week's raid). An empty
+    -- current raid (no awards at all) holds nothing to protect.
+    return here or not (theirs and current and db.history[1] and theirs < current)
+end
+
+-- acceptSession returns the raid a message about raid `session` belongs in:
+-- the current raid (after switching to the sender's, when saved.follows says
+-- so; the old one is kept under HISTORY), a saved one beside it, or nil.
+-- mark "1" is a correction of a finished raid, which only ledgers holding
+-- that raid apply (FR-RL-027); "2" a finished raid that is shared (FR-RL-030).
 local function acceptSession(session, sender, mark, id)
     local db = ensureDatabase()
     if session == "" then return nil end
-    if session == db.session then return db end
+    local master = ns.masterLooterName and ns.masterLooterName()
+    local fromMaster = not mark and master and lower(master) == lower(sender)
+    if session == db.session then
+        if fromMaster then saved.masterSession, saved.masterName = session, lower(sender) end
+        return db
+    end
     local raid = saved.find(session)
     if mark == "1" then return raid end
     if mark == "2" then
@@ -1317,28 +1386,8 @@ local function acceptSession(session, sender, mark, id)
         end
         return raid
     end
-    local own = false
-    for _, record in ipairs(db.history) do
-        if lower(record.origin or playerName()) == lower(playerName()) then own = true break end
-    end
-    if not own then
-        -- An older raid never replaces the current one (owner report 2026-12-07:
-        -- another player's ledger answered a sync with last week's raid).
-        local current, theirs = sessionStart(db.session), sessionStart(session)
-        -- An empty current raid (no awards at all) holds nothing to protect,
-        -- but a NEW RAID the player pressed does: until its first loot, the
-        -- other ledgers still hold last week's raid (FR-RL-023).
-        local since = db.oldBefore
-        if db.session and current and db.history[1] then since = math.max(since or 0, current) end
-        -- The raid instance's ID decides first (FR-RL-077): the closed raid's
-        -- instance before the NEW RAID press, or a lock that has reset, is old;
-        -- the lock the player is in is followed, whatever its start time says.
-        local old = session == db.closedSession or instance.over(id)
-            or id and id == db.closedInstance and theirs and db.newRaidAt and theirs < db.newRaidAt
-        local here = id and id == instance.here
-        if old or not here and theirs and since and theirs < since then
-            return keepBeside(raid, session, sender, id)
-        end
+    local own = saved.hasOwn()
+    if saved.follows(session, sender, id) then
         if raid then
             raid.instance = raid.instance or id
             saved.reopen(raid, true)
@@ -1347,12 +1396,14 @@ local function acceptSession(session, sender, mark, id)
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
             db.instance = id
             db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
+            editing = nil
         end
+        if fromMaster then saved.masterSession, saved.masterName = session, lower(sender) end
+        if own then say(string.format(L["now following %s's raid; yours is kept under HISTORY."], sender)) end
         return db
     end
     raid = keepBeside(raid, session, sender, id)
-    if not raid then return nil end
-    saved.offer(session, sender)
+    if raid and own then saved.offer(session, sender) end
     return raid
 end
 
@@ -1365,8 +1416,12 @@ end
 
 local function applyRecord(f, sender)
     local id, rev = tonumber(f[4]), tonumber(f[5])
-    -- With an editor list, only editors' ledgers change ours.
-    if ns.trusts and not ns.trusts(sender) then return end
+    -- Only editors' ledgers change ours; what was refused is asked for again
+    -- once the sender is an editor (FR-RL-080).
+    if ns.trusts and not ns.trusts(sender) then
+        if ns.catchUp then ns.catchUp.refused(sender) end
+        return
+    end
     if not id or not rev or f[3] == "" or table.getn(f) < 19 then return end
     -- A malformed line is dropped, never repaired (MSG-RL-1): its time and item must be numbers, its
     -- names names, its clock time HH:MM.
@@ -1482,14 +1537,14 @@ end
 -- ledgers that are not in the group, which cannot answer (FR-RL-029).
 local function answerSync(asker)
     shareOpenItems(true)
-    for _, fix in pairs(ensureDatabase().tallyAdjust or {}) do queue(roster.encodeAdjust(fix)) end
+    for _, fix in pairs(ensureDatabase().tallyAdjust or {}) do queueOnce(roster.encodeAdjust(fix)) end
     for i = table.getn(ensureDatabase().history), 1, -1 do
         local record = ensureDatabase().history[i]
         local origin = lower(record.origin or playerName())
         if origin == lower(playerName()) or origin == lower(asker) or not inGroup(record.origin or playerName()) then
             record.origin = record.origin or playerName()
-            queue(encodeRecord(record))
-            for _, message in ipairs(encodeLog(record)) do queue(message) end
+            queueOnce(encodeRecord(record))
+            for _, message in ipairs(encodeLog(record)) do queueOnce(message) end
         end
     end
 end
@@ -1502,6 +1557,14 @@ end
 local function requestWishlists()
     queue("WQ;" .. field(playerName()))
 end
+
+-- What CatchUp.lua needs to compare ledgers and fill gaps (FR-RL-080).
+ns.syncHooks = {
+    queue = queueOnce, encodeRecord = encodeRecord, encodeLog = encodeLog, findShared = findShared,
+    inGroup = inGroup, isName = receivedName, isInstance = instance.valid, follows = saved.follows,
+    requestSync = requestSync,
+    busy = function() return outbox[1] ~= nil end,
+}
 
 local function onAddonMessage(prefix, message, channel, sender)
     if prefix ~= SYNC_PREFIX or type(message) ~= "string" or not sender or isPlayer(sender) then return end
@@ -1518,6 +1581,10 @@ local function onAddonMessage(prefix, message, channel, sender)
         if applyWishlist(f, sender) then ui.refresh() end
     elseif f[1] == "T" then
         roster.applyAdjust(f, sender)
+    elseif f[1] == "V" then
+        ns.catchUp.overview(f, sender)
+    elseif f[1] == "M" then
+        ns.catchUp.missing(f, sender)
     elseif f[1] == "D" then
         roster.applyDisenchanter(f, sender)
     elseif ns.moduleMessage then
@@ -2873,6 +2940,8 @@ Ledger:SetScript("OnEvent", function(self, event, ...)
         -- New raiders bring their wishlists; ask once the group has settled.
         local size = math.max(GetNumRaidMembers() or 0, GetNumPartyMembers() or 0)
         if size > groupSize and not syncAt then wishAskAt = GetTime() + 5 end
+        -- Invited long after the login: ask for the raid's awards too (FR-RL-080).
+        if size > 0 and groupSize == 0 and not syncAt then ns.catchUp.joined() end
         groupSize = size
         ui.refresh()
     end
@@ -2894,10 +2963,18 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
         updateRollTimers()
         shareOpenItems()
         -- Shared ledger: at most four addon messages per second.
-        if outbox[1] then
-            local channel = groupChannel()
-            if channel then SendAddonMessage(SYNC_PREFIX, table.remove(outbox, 1), channel) else outbox = {} end
+        local channel = groupChannel()
+        if channel then
+            groupSeenAt = GetTime()
+            if outbox[1] then SendAddonMessage(SYNC_PREFIX, table.remove(outbox, 1), channel) end
+        elseif outbox[1] then
+            local waited = not groupSeenAt or GetTime() - groupSeenAt >= GROUP_GAP
+            for i = table.getn(outbox), 1, -1 do
+                -- A roll start is worthless later: its time runs out meanwhile.
+                if waited or string.sub(outbox[i], 1, 2) == "S;" then table.remove(outbox, i) end
+            end
         end
+        ns.catchUp.tick()
         if syncAt and GetTime() >= syncAt then
             syncAt = nil
             if groupChannel() then

@@ -162,3 +162,38 @@ end)
 test("MSG-RL-11 unauthorized editor lists are dropped", function()
     unchanged({ "E;1999999999;Stranger", "Stranger" }, { "E;1999999999;Bob", "Bob" })
 end)
+
+test("MSG-RL-13 malformed overviews are dropped", function()
+    receive("E;" .. (time() + 100) .. ";Tester,Alice", "Alice")
+    forge.advance(3, 0.25)
+    unchanged({ "V", "Alice" }, { "V;" .. SESSION .. ";Alice;;", "Alice" }, { "V;" .. SESSION .. ";Alice;;2:1", "Alice" },
+        { "V;" .. SESSION .. ";Alice;;2:1:0,x:1:0", "Alice" }, { "V;" .. SESSION .. ";Alice;x;2:1:0", "Alice" },
+        { "V;" .. SESSION .. ";|cffff0000A;;2:1:0", "Alice" }, { "V;" .. SESSION .. ";Alice;;2:1:0;more", "Alice" })
+end)
+
+test("MSG-RL-13 unauthorized overviews are dropped", function()
+    unchanged({ "V;" .. SESSION .. ";Alice;;2:1:0", "Stranger" }, { "V;" .. SESSION .. ";Alice;;2:1:0", "Bob" })
+end)
+
+test("MSG-RL-14 malformed requests for awards get no answer", function()
+    unchanged({ "M", "Alice" }, { "M;" .. SESSION .. ";Alice;Tester;", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-1;Alice;Tester;1", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1;2", "Alice" })
+end)
+
+test("MSG-RL-14 unauthorized requests for awards get no answer", function()
+    unchanged({ "M;" .. SESSION .. ";Alice;Tester;1", "Stranger" }, { "M;" .. SESSION .. ";Alice;Tester;1", "Bob", "WHISPER" })
+end)
+
+test("MSG-RL-13 MSG-RL-14 the same lines work when they are valid", function()
+    local sent = #forge.addonMessages()
+    receive("V;" .. SESSION .. ";Alice;;2:1:0", "Alice")
+    receive("M;" .. SESSION .. ";Alice;Tester;1", "Bob")
+    forge.advance(3, 0.25)
+    local kinds = {}
+    for i = sent + 1, #forge.addonMessages() do
+        kinds[string.sub(forge.addonMessages()[i].message, 1, 2)] = true
+    end
+    expect(kinds["M;"]).toBe(true)
+    expect(kinds["A;"]).toBe(true)
+end)
