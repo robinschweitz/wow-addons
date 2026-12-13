@@ -277,7 +277,8 @@ function saved.close()
     local session = db.session or (field(playerName()) .. "-" .. time())
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
-        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, closedAt = time(), instance = db.instance })
+        tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, rollMode = db.rollMode,
+        closedAt = time(), instance = db.instance })
     saved.trim()
 end
 
@@ -386,8 +387,10 @@ end
 
 local function summaryLine(name)
     local items, tokens = tallies(), tallies(true)
+    local focus = ns.core.focusCount(name)
     return string.format(L["%s this raid: items %d MS / %d OS, tokens %d MS / %d OS"], name,
         tallyOf(items, name, "ms"), tallyOf(items, name, "os"), tallyOf(tokens, name, "ms"), tallyOf(tokens, name, "os"))
+        .. (focus > 0 and string.format(L[", focus %d"], focus) or "")   -- FR-RL-079
 end
 
 -- announceAward tells the raid who got an item, so nobody has to ask.
@@ -700,18 +703,76 @@ function roster.rollStartText()
     end
     return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec (enhanced: 1+X to 100+X, X up to 50), /rnd 99 off spec."]
 end
--- roster.focusWon: items `name` won with a focus roll this raid, decided ones
--- included; a lost focus roll is not used up (FR-RL-073).
+-- roster.rolledFocus: whether `name` really rolled 101-200 for this win. A focus
+-- set by hand is only shown: it uses up none of the 2 focus wins (FR-RL-079).
+function roster.rolledFocus(win, log, name)
+    if win.low ~= 101 or win.high ~= 200 then return false end
+    for _, r in ipairs(log or {}) do
+        if r.kind == "fr" and not r.note and lower(r.name) == lower(name) then
+            return not r.was or string.find(r.was, "(101-200)", 1, true) ~= nil
+        end
+    end
+    return true
+end
+-- roster.focusCount: the focus awards SPIELER shows for `name` in `raid` (this
+-- raid by default), rolled or set by hand, items and tokens, with the
+-- corrections. Nothing ranks by it (FR-RL-079).
+function roster.focusCount(name, raid)
+    local db = ensureDatabase()
+    raid = raid or db
+    local key, n = lower(name), 0
+    for _, r in ipairs(raid.history) do
+        if r.spec == "fr" and r.state ~= "deleted" and not NO_TALLY[r.state]
+            and lower((r.state == "held" and r.winner) or r.recipient or "") == key then n = n + 1 end
+    end
+    for _, entry in ipairs(raid == db and active or {}) do
+        for _, w in ipairs(entry.winners or { entry.winner }) do
+            if w.kind == "fr" and lower(w.name) == key then n = n + 1 end
+        end
+    end
+    local fix = (raid.tallyAdjust or {})[key]
+    return math.max(0, n + (fix and fix.fr or 0))
+end
+-- roster.showsFocus: whether `raid` rolls focus, or has a focus award or correction.
+function roster.showsFocus(raid)
+    raid = raid or ensureDatabase()
+    if raid.rollMode == "focus" then return true end
+    for _, r in ipairs(raid.history) do
+        if r.spec == "fr" and r.state ~= "deleted" then return true end
+    end
+    for _, fix in pairs(raid.tallyAdjust or {}) do
+        if (fix.fr or 0) ~= 0 then return true end
+    end
+    return false
+end
+-- roster.kindOf: what an award or roll counts as: "ms", "enh" (main spec with
+-- points), "fr", "os" or "none"; a free BoE roll has none of them.
+function roster.kindOf(spec, low)
+    if spec == "boe" then return nil end
+    if spec == "ms" and low and low > 1 and low <= 51 then return "enh" end
+    return spec or "none"
+end
+-- roster.offers: whether the roll mode of `raid` has `kind`; `own` (the kind it
+-- is now) is always offered (FR-RL-079).
+function roster.offers(kind, own, raid)
+    local mode = (raid or ensureDatabase()).rollMode or "enhanced"
+    if kind == "enh" then return mode == "enhanced" or own == "enh" end
+    if kind == "fr" then return mode == "focus" or own == "fr" end
+    return true
+end
+-- roster.focusWon: items `name` won with a rolled focus roll this raid, decided
+-- ones included; a lost focus roll is not used up (FR-RL-073).
 function roster.focusWon(name)
     local key, n = lower(name), 0
     for _, r in ipairs(ensureDatabase().history) do
-        if r.spec == "fr" and r.state ~= "deleted" and lower((r.state == "held" and r.winner) or r.recipient or "") == key then
+        if r.spec == "fr" and r.state ~= "deleted" and lower((r.state == "held" and r.winner) or r.recipient or "") == key
+            and roster.rolledFocus(r, r.rollLog, name) then
             n = n + 1
         end
     end
     for _, entry in ipairs(active) do
         for _, w in ipairs(entry.winners or { entry.winner }) do
-            if w.kind == "fr" and lower(w.name) == key then n = n + 1 end
+            if w.kind == "fr" and lower(w.name) == key and roster.rolledFocus(w, entry.rollLog, name) then n = n + 1 end
         end
     end
     return n
@@ -1469,13 +1530,14 @@ end
 -- player on top of the awards, e.g. for loot from before the ledger ran. Four
 -- counters: items main/off spec (ms, os), tokens main/off spec (tms, tos).
 -- Shared as "T;session;name;ms;os;tms;tos;changedAt", reset by a new raid,
--- never in the website export.
+-- never in the website export. A corrected focus count (fr, FR-RL-079) follows
+-- as a ninth field, which older ledgers do not read.
 ---------------------------------------------------------------------------
-local ADJUST_KEYS = { "ms", "os", "tms", "tos" }
+local ADJUST_KEYS = { "ms", "os", "tms", "tos", "fr" }
 
 function roster.encodeAdjust(fix)
     return table.concat({ "T", currentSession(), field(fix.name), fix.ms or 0, fix.os or 0, fix.tms or 0, fix.tos or 0,
-        fix.at or 0 }, ";")
+        fix.at or 0, fix.fr }, ";")
 end
 
 function roster.adjustments()
@@ -1492,9 +1554,9 @@ function roster.adjustTally(name, counter, delta)
     if name == "" then return false end
     local all = roster.adjustments()
     local fix = all[lower(name)] or { name = name, ms = 0, os = 0, tms = 0, tos = 0 }
-    local old = { ms = fix.ms, os = fix.os, tms = fix.tms, tos = fix.tos }
+    local old = { ms = fix.ms, os = fix.os, tms = fix.tms, tos = fix.tos, fr = fix.fr }
     if counter == "reset" then
-        for _, key in ipairs(ADJUST_KEYS) do fix[key] = 0 end
+        for _, key in ipairs(ADJUST_KEYS) do fix[key] = fix[key] and 0 end
     else
         fix[counter] = (fix[counter] or 0) + delta
     end
@@ -1516,6 +1578,11 @@ function roster.applyAdjust(f, sender)
         local count = tonumber(f[i])
         if not count or count ~= math.floor(count) or math.abs(count) > 999 then return end
     end
+    local focus = f[9] ~= "" and f[9] or nil
+    if focus then
+        focus = tonumber(focus)
+        if not focus or focus ~= math.floor(focus) or math.abs(focus) > 999 then return end
+    end
     local raid = acceptSession(f[2], sender)
     if not raid then return end
     raid.tallyAdjust = raid.tallyAdjust or {}
@@ -1524,7 +1591,7 @@ function roster.applyAdjust(f, sender)
     if all[key] and (all[key].at or 0) >= at then return end
     local old = all[key]
     all[key] = { name = f[3], ms = tonumber(f[4]) or 0, os = tonumber(f[5]) or 0, tms = tonumber(f[6]) or 0,
-        tos = tonumber(f[7]) or 0, at = at }
+        tos = tonumber(f[7]) or 0, at = at, fr = focus or (old and old.fr) }   -- an older ledger sends no focus count
     if ns.logTally then ns.logTally(raid, f[3], old, all[key], sender) end   -- FR-RL-075
     ui.refresh()
 end
@@ -2109,6 +2176,8 @@ function roster.change(item, logs, how, points, free)
             local add = how == "enh" and points or 0
             if how == "os" then
                 r.kind, r.low, r.high, r.value = "os", 1, 99, base
+            elseif how == "fr" then
+                r.kind, r.low, r.high, r.value = "fr", 101, 200, base + 100
             else
                 r.kind, r.low, r.high, r.value = "ms", 1 + add, 100 + add, base + add
             end
@@ -2126,7 +2195,7 @@ function roster.change(item, logs, how, points, free)
     return true
 end
 
--- roster.apply: how = "pass", "none" (strike the roll), "ms", "os" or "enh"
+-- roster.apply: how = "pass", "none" (strike the roll), "ms", "os", "fr" or "enh"
 -- with `points` (0-50), for `name`'s roll on the selected item, or on the
 -- award `record` (its roll log in the awards tab). Without a record, the
 -- award shown in the awards tab counts when that tab is open (chat commands).
@@ -2235,6 +2304,13 @@ function roster.askPoints(name, record)
     StaticPopup_Show("RAIDLEDGER_POINTS", name, nil, { name = name, record = record })
 end
 
+-- roster.askAwardPoints: ENHANCED under COUNTS AS (FR-RL-079).
+function roster.askAwardPoints(record)
+    if roster.denied() then return end
+    roster.points = roster.kindOf(record.spec, record.low) == "enh" and record.low - 1 or 0
+    StaticPopup_Show("RAIDLEDGER_POINTS", record.recipient, nil, { award = record })
+end
+
 StaticPopupDialogs["RAIDLEDGER_POINTS"] = {
     text = L["Points for %s's enhanced roll (1+X to 100+X, X 0-50; 0 = plain main spec):"],
     button1 = OKAY,
@@ -2252,9 +2328,10 @@ StaticPopupDialogs["RAIDLEDGER_POINTS"] = {
         local box = _G[self:GetName() .. "EditBox"]
         local points = tonumber(box and box:GetText() or "")
         if points and points >= 0 and points <= 50 and points == math.floor(points) then
-            roster.apply(data.name, "enh", points, data.record)
+            if data.award then roster.setSpec(data.award, "enh", points)
+            else roster.apply(data.name, "enh", points, data.record) end
         else
-            say(L["usage: /ledger count <name> ms|os|none|allow|enh <0-50>"])
+            say(L["usage: /ledger count <name> ms|fr|os|none|allow|enh <0-50>"])
         end
     end,
     EditBoxOnEnterPressed = function(self)
@@ -2722,14 +2799,26 @@ function roster.changeRecipient(record, name)
     return setRecipient(record.id, name, nil, saved.raidOf(record)) and true or false
 end
 
--- roster.setSpec moves an award to the main- or off-spec tally, or out of it.
--- Out of it, an award won with a focus roll is a focus award again (FR-RL-073).
-function roster.setSpec(record, spec)
+-- roster.kindName: "main spec", "enhanced", "focus roll", "off spec", "no tally".
+function roster.kindName(spec, low)
+    if roster.kindOf(spec, low) == "enh" then return L["enhanced"] end
+    return spec and (SPEC_NAMES[spec] or spec) or L["no tally"]
+end
+
+-- roster.setSpec: what an award counts as (FR-RL-079): "ms", "enh" with
+-- `points`, "fr", "os" or "none". Main spec takes the points of an enhanced roll
+-- off, enhanced adds them; the other kinds keep the roll as it was rolled.
+function roster.setSpec(record, spec, points)
     if roster.denied() then return false end
-    local focus = record.low == 101 and record.high == 200 and "fr" or nil
-    record.spec = (spec == "ms" or spec == "os") and spec or focus
+    local low = record.low or 1
+    if spec == "enh" or (spec == "ms" and low > 1 and low <= 51) then
+        local add = spec == "enh" and points or 0
+        record.roll = record.roll and record.roll - (low - 1) + add
+        record.low, record.high = 1 + add, 100 + add
+    end
+    record.spec = (spec == "enh" and "ms") or (spec ~= "none" and spec) or nil
     publish(record)
-    ui.status(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
+    ui.status(string.format(L["award #%d counts for %s."], record.id, roster.kindName(record.spec, record.low)))
     ui.refresh()
     return true
 end
@@ -2942,7 +3031,7 @@ ns.core = {
         local method, partyLooter = GetLootMethod()
         return method == "master" and partyLooter == 0
     end,
-    sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, isToken = isToken,
+    sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, focusCount = roster.focusCount, isToken = isToken,
     rollLabel = rollLabel, itemCount = itemCount, ranksAbove = ranksAbove, winningRoll = winningRoll,
     wishersOf = wishersOf, wishOf = wishOf, knowsWishlists = knowsWishlists, summaryLine = summaryLine,
     isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, findRecord = findRecord, isActive = isActive,
@@ -3031,9 +3120,9 @@ local HELP = {
     L["/ledger roll <item link or ID> - roll an item from your bags (or Alt+click it in your bags)"],
     L["/ledger set <#> [name] - change the recipient of award #, or to your target"],
     L["/ledger del <#> - remove award # (exported as deleted)"],
-    L["/ledger spec <#> ms|os|none - set which tally award # counts for"],
+    L["/ledger spec <#> ms|fr|os|none|enh <0-50> - set which tally award # counts for"],
     L["/ledger pass <name> - the player passes: the next-best roll wins"],
-    L["/ledger count <name> ms|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"],
+    L["/ledger count <name> ms|fr|os|none|allow|enh <0-50> - change how a roll on the selected item counts (allow: a late roll)"],
     L["/ledger tally - items per player this raid (main spec / off spec)"],
     L["/ledger deroll - roll the raid's disenchanter (/rnd 100); DE then gives items to them"],
     L["/ledger de <name> - make <name> the raid's disenchanter without a roll"],
@@ -3070,12 +3159,12 @@ SlashCmdList["RAIDLEDGER"] = function(message)
     elseif command == "count" then
         local name, how, points = rest:match("^(%S+)%s+(%a+)%s*(%d*)$")
         how, points = how and string.lower(how), tonumber(points)
-        if name and (how == "ms" or how == "os" or how == "none" or how == "allow") and not points then
+        if name and (how == "ms" or how == "fr" or how == "os" or how == "none" or how == "allow") and not points then
             roster.apply(name, how)
         elseif name and how == "enh" and points and points <= 50 then
             roster.apply(name, "enh", points)
         else
-            say(L["usage: /ledger count <name> ms|os|none|allow|enh <0-50>"])
+            say(L["usage: /ledger count <name> ms|fr|os|none|allow|enh <0-50>"])
         end
     elseif command == "timer" then
         -- /ledger timer [roll] [tie], /ledger timer tie <s>, /ledger timer reset.
@@ -3110,14 +3199,15 @@ SlashCmdList["RAIDLEDGER"] = function(message)
         if id then deleteRecord(tonumber(id)) else say(L["usage: /ledger del <#>"]) end
     elseif command == "spec" then
         if roster.denied() then return end
-        local id, spec = rest:match("^#?(%d+)%s+(%a+)$")
-        spec = spec and string.lower(spec)
+        local id, spec, points = rest:match("^#?(%d+)%s+(%a+)%s*(%d*)$")
+        spec, points = spec and string.lower(spec), tonumber(points)
         local record = id and findRecord(tonumber(id))
-        if not record or (spec ~= "ms" and spec ~= "os" and spec ~= "none") then
-            say(L["usage: /ledger spec <#> ms|os|none"])
+        if not record or ((spec ~= "ms" and spec ~= "fr" and spec ~= "os" and spec ~= "none") or points)
+            and not (spec == "enh" and points and points <= 50) then
+            say(L["usage: /ledger spec <#> ms|fr|os|none|enh <0-50>"])
         else
-            roster.setSpec(record, spec)
-            say(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
+            roster.setSpec(record, spec, points)
+            say(string.format(L["award #%d counts for %s."], record.id, roster.kindName(record.spec, record.low)))
         end
     elseif command == "sync" then
         ns.core.sync()

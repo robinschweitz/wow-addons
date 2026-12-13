@@ -86,7 +86,8 @@ ns.makeBackdrop(deleteButton, 0.28, 0.10, 0.10, 0.98)
 local tallyHeading = ns.label(detail, "GameFontNormal", 10, {1.00, 0.80, 0.32})
 tallyHeading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -140)
 local tallyRows = ns.rowList(function(i)
-    local row = ns.listRow(detail, 0, { 64, 92 }, "RaidLedgerRaidTally" .. i)
+    local row = ns.listRow(detail, 0, { 64, 78, 28 }, "RaidLedgerRaidTally" .. i)
+    ns.tip(row, L["MS: main spec, OS: off spec, tok.: tokens, FR: focus wins (shown only)"])
     row:SetPoint("TOPLEFT", detail, "TOPLEFT", 10, -TALLY_TOP - (i - 1) * ns.ROW_HEIGHT)
     row:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     return row
@@ -137,7 +138,10 @@ local function tallyLines(raid)
     for _, name in ipairs(names) do
         local ms, os = core.tallyOf(items, name, "ms"), core.tallyOf(items, name, "os")
         local tms, tos = core.tallyOf(tokens, name, "ms"), core.tallyOf(tokens, name, "os")
-        if ms + os + tms + tos > 0 then table.insert(lines, { name = name, ms = ms, os = os, tms = tms, tos = tos }) end
+        local fr = core.focusCount(name, raid)   -- FR-RL-079
+        if ms + os + tms + tos + fr > 0 then
+            table.insert(lines, { name = name, ms = ms, os = os, tms = tms, tos = tos, fr = fr })
+        end
     end
     table.sort(lines, function(a, b) return ns.lower(a.name) < ns.lower(b.name) end)
     return lines
@@ -196,7 +200,8 @@ local function drawDetail()
             row:SetText(line.name)
             ns.classColor(row.text, line.name)
             row.columns[1]:SetText(string.format(L["MS %d  OS %d"], line.ms, line.os))
-            row.columns[2]:SetText(line.tms + line.tos > 0 and string.format(L["tokens MS %d  OS %d"], line.tms, line.tos) or "")
+            row.columns[2]:SetText(line.tms + line.tos > 0 and string.format(L["tok. MS %d  OS %d"], line.tms, line.tos) or "")
+            row.columns[3]:SetText(line.fr > 0 and string.format(L["FR %d"], line.fr) or "")
             ns.highlight(row, nil)
             row:Show()
         else

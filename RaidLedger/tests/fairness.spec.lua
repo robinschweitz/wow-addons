@@ -99,7 +99,7 @@ test("/ledger spec moves an award to the other tally or out of it", function()
     -- deDE "zählt nicht" is both "no tally" and "not counted": compare in the world's language.
     expect(forge.chat()).toContain(forge.L("RaidLedger: award #1 counts for no tally."))
     forge.slash("/ledger spec 1 maybe")
-    expect(forge.english(forge.chat())).toContain("RaidLedger: usage: /ledger spec <#> ms|os|none")
+    expect(forge.english(forge.chat())).toContain("RaidLedger: usage: /ledger spec <#> ms|fr|os|none|enh <0-50>")
 end)
 
 test("hovering an award shows the item, the award and the player's items", function()

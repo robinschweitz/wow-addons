@@ -148,18 +148,14 @@ test("FR-RL-073 a focus roll is shown as focus, never as main spec", function()
     expect(forge.findText("MS 101-200", true)).toBeNil()
 end)
 
-test("FR-RL-073 a focus award counts as NOTHING, and NOTHING brings a focus award back", function()
+test("FR-RL-073 FOCUS brings back a focus award that was moved to a tally", function()
     local record = award(1)
-    local marked = { forge.frame("RaidLedgerSpecnone"):GetBackdropColor() }
-    local plain = { forge.frame("RaidLedgerSpecms"):GetBackdropColor() }
-    expect(marked[2] > plain[2]).toBe(true)
     forge.click("RaidLedgerSpecms")
     expect(record.spec).toBe("ms")
-    forge.click("RaidLedgerSpecnone")
-    expect(record.spec).toBe("fr")      -- still one of Alice's 2 focus wins
-    forge.slash("/ledger spec " .. record.id .. " ms")
-    forge.slash("/ledger spec " .. record.id .. " none")
+    expect(forge.ns().core.roster.focusWon("Alice")).toBe(0)
+    forge.click("RaidLedgerSpecfr")
     expect(record.spec).toBe("fr")
+    expect(forge.ns().core.roster.focusWon("Alice")).toBe(1)      -- a rolled one: one of her 2 again
 end)
 
 test("FR-RL-073 a focus roll recounted as main spec loses its 100", function()
