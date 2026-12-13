@@ -73,6 +73,60 @@
       "value": 1
     },
     {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerHistory1",
+        "item:20513",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerHistory1Recipient",
+        "{character}",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerAwardLogHeading",
+        "WÜRFE (",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerRoll1",
+        "{character}  - gewonnen",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerRoll2",
+        "ignoriert: zweiter Wurf",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerRoll3",
+        "ignoriert: 1-1000",
+        5
+      ]
+    },
+    {
       "type": "slash",
       "value": "/ledger raid 42"
     },
@@ -130,16 +184,6 @@
     },
     {
       "type": "frame_text_contains",
-      "frame": "RaidLedgerHistory1",
-      "value": "item:20513"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerHistory1Recipient",
-      "value": "{character}"
-    },
-    {
-      "type": "frame_text_contains",
       "frame": "RaidLedgerExportText",
       "value": "RS2;LOOT;42;{character};"
     },
@@ -147,26 +191,6 @@
       "type": "frame_text_contains",
       "frame": "RaidLedgerExportText",
       "value": ";9500002;20513;{character};given;"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerAwardLogHeading",
-      "value": "WÜRFE ("
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerRoll1",
-      "value": "{character}  - gewonnen"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerRoll2",
-      "value": "ignoriert: zweiter Wurf"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerRoll3",
-      "value": "ignoriert: 1-1000"
     },
     {
       "type": "chat_contains",

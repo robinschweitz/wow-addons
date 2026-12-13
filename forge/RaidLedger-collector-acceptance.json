@@ -58,6 +58,14 @@
     {
       "type": "screenshot",
       "value": "rules_tell"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "wait",
+      "value": 1
     }
   ],
   "checks": [
