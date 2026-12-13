@@ -126,8 +126,8 @@ end)
 
 test("FR-RL-063 only editors pick a boss", function()
     db().editors = { "Bob" }
-    -- FR-RL-055: the master looter counts as an editor only while the raid leader runs no
-    -- RaidLedger, so here Bob leads the raid and its RaidLedger has said hello.
+    -- FR-RL-055: the raid leader and the master looter are always editors, so Bob is both here.
+    forge.stub("GetLootMethod", function() return "master", nil, 3 end)
     forge.raid({ "Tester", "Alice", { name = "Bob", rank = 2 } })
     forge.fire("CHAT_MSG_ADDON", "FLLedger", "H;2.12.0;1", "RAID", "Bob")
     local before = {}
@@ -143,5 +143,6 @@ test("FR-RL-063 only editors pick a boss", function()
     for i, record in ipairs(db().history) do after[i] = record.boss or false end
     expect(after).toEqual(before)
     db().editors = nil
+    forge.stub("GetLootMethod", function() return "master", 0, 1 end)
     forge.raid({ "Tester", "Alice", "Bob" })
 end)

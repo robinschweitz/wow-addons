@@ -109,8 +109,8 @@ end)
 
 test("FR-RL-033 a raider who is not an editor cannot add items", function()
     setUp()
-    -- FR-RL-055: the master looter counts as an editor only while the raid leader runs no
-    -- RaidLedger, so here Cara leads the raid and its RaidLedger has said hello.
+    -- FR-RL-055: the raid leader and the master looter are always editors, so Cara is both here.
+    forge.stub("GetLootMethod", function() return "master", nil, 4 end)
     forge.raid({ "Tester", "Alice", "Bob", { name = "Cara", rank = 2 } })
     forge.fire("CHAT_MSG_ADDON", "FLLedger", "H;2.12.0;1", "RAID", "Cara")
     -- Cara's editor list leaves you out.

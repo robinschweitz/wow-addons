@@ -447,17 +447,10 @@ L["You are an editor."] = "Du bist freigegeben."
 L["You only watch: not an editor."] = "Du schaust nur zu: nicht freigegeben."
 L["ADDON IN THE GROUP (%d/%d)"] = "ADDON IN DER GRUPPE (%d/%d)"
 L["nobody"] = "niemand"
-L["new raid group: the editor list starts again with the raid leader."] =
-    "neue Raidgruppe: die Freigaben beginnen wieder nur mit der Raidleitung."
+L["new raid group: the editor list starts again with the raid leader and the master looter."] =
+    "neue Raidgruppe: die Freigaben beginnen wieder nur mit Raidleitung und Plündermeister."
 L["%s leads the raid and stays an editor."] = "%s leitet den Raid und bleibt freigegeben."
-L["%s is master looter but not an editor: their awards are not accepted. /ledger allow %s"] =
-    "%s ist Plündermeister, aber nicht freigegeben: Vergaben zählen noch nicht. /ledger allow %s"
-L["%s is master looter but not an editor."] = "%s ist Plündermeister, aber nicht freigegeben."
-L["ADD AS EDITOR"] = "FREIGEBEN"
-L["IGNORE"] = "IGNORIEREN"
-L["Put the master looter on the editor list, like /ledger allow"] =
-    "Setzt den Plündermeister auf die Freigabeliste, wie /ledger allow"
-L["Close; the master looter's awards stay unaccepted"] = "Schließen; Vergaben des Plündermeisters zählen weiter nicht"
+L["%s is the master looter and stays an editor."] = "%s ist Plündermeister und bleibt freigegeben."
 L["Only the editors may change the ledger: %s."] = "Nur Freigegebene dürfen ändern: %s."
 L["usage: /ledger allow|deny <name>"] = "Aufruf: /ledger allow|deny <Name>"
 L["editors: %s"] = "freigegeben: %s"

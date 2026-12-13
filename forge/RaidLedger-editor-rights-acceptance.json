@@ -43,11 +43,11 @@
     },
     {
       "type": "screenshot",
-      "value": "editor_popup"
+      "value": "master_looter"
     },
     {
-      "type": "click",
-      "value": "RaidLedgerEditorPopupAdd"
+      "type": "slash",
+      "value": "/ledger deny {member}"
     },
     {
       "type": "wait",
@@ -157,7 +157,7 @@
     },
     {
       "type": "chat_contains",
-      "value": "{member} ist Plündermeister, aber nicht freigegeben",
+      "value": "{member} ist Plündermeister und bleibt freigegeben.",
       "covers": [
         "FR-RL-055"
       ]

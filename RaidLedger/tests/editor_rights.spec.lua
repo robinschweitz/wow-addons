@@ -1,7 +1,7 @@
 -- FR-RL-055 (wow-addons#44, decided 2026-12-11): in a raid only editors change the ledger. The raid
--- leader is always an editor, nobody is removed automatically, editors change the list, a master looter
--- off the list counts for nothing (unless the raid leader runs no RaidLedger), and the editors are asked
--- to add such a master looter. Solo and party: editor_rights_groups.spec.lua; layout: _deDE.
+-- leader is always an editor, nobody is removed automatically and editors change the list. Since
+-- 2026-12-13 the master looter is always an editor too, without anybody's click.
+-- Solo and party: editor_rights_groups.spec.lua.
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
@@ -33,8 +33,6 @@ local function chatSays(text)
     end
     return false
 end
-
-local function popup() return forge.frame("RaidLedgerEditorPopup") end
 
 local function masterLootTo()   -- raid1 is the master looter (forge.masterLoot)
     forge.masterLoot({})
@@ -78,41 +76,36 @@ test("FR-RL-055 AC-07 the raid leader cannot be removed", function()
     expect(listed("Cara")).toBe(false)
 end)
 
-test("FR-RL-055 AC-03 a master looter off the list counts for nothing, and the editors are asked", function()
-    masterLootTo()
-    receive(award(3, "Dora", "Bob"), "Bob")
-    expect(#db().history).toBe(1)
-    expect(chatSays("Bob is master looter but not an editor")).toBe(true)
-    expect(chatSays("/ledger allow Bob")).toBe(true)
-    expect(popup():IsShown()).toBe(true)
-    expect(forge.findText("Bob", true)).toBeTruthy()
-end)
-
-test("FR-RL-055 AC-04 the popup adds the master looter, and their awards count", function()
+test("FR-RL-055 AC-03 the master looter is an editor at once, and their awards count", function()
+    forge.advance(5, 0.25)   -- what was still to be sent is out
     local before = #forge.addonMessages()
-    forge.click("RaidLedgerEditorPopupAdd")
+    expect(listed("Bob")).toBe(false)
+    masterLootTo()
     expect(listed("Bob")).toBe(true)
-    expect(popup():IsShown()).toBe(false)
-    forge.advance(1, 0.25)
-    local shared = false
-    local all = forge.addonMessages()
-    for i = before + 1, #all do
-        if string.sub(all[i].message, 1, 2) == "E;" and string.find(all[i].message, "Bob", 1, true) then shared = true end
-    end
-    expect(shared).toBe(true)
-    receive(award(4, "Dora", "Bob"), "Bob")
+    receive(award(3, "Dora", "Bob"), "Bob")
     expect(#db().history).toBe(2)
+    expect(RaidLedgerEditorPopup).toBe(nil)   -- nobody is asked any more
+    local all = forge.addonMessages()         -- every ledger adds them by itself
+    for i = before + 1, #all do expect(string.sub(all[i].message, 1, 2) == "E;").toBe(false) end
 end)
 
-test("FR-RL-055 AC-05 an added master looter stays, and no popup shows again", function()
+test("FR-RL-055 AC-04 the master looter cannot be removed while they have the loot", function()
+    forge.slash("/ledger deny Bob")
+    expect(listed("Bob")).toBe(true)
+    expect(forge.english(forge.lastChat())).toContain("Bob is the master looter and stays an editor.")
+    receive("E;" .. (time() + 50) .. ";Lead", "Lead")   -- a shared list without them keeps them
+    expect(listed("Lead")).toBe(true)
+    expect(listed("Bob")).toBe(true)
+end)
+
+test("FR-RL-055 AC-05 a former master looter stays until an editor removes them", function()
     forge.stub("GetLootMethod", function() return "group", nil, nil end)
     forge.fire("PARTY_LOOT_METHOD_CHANGED")
     forge.advance(1, 0.25)
-    forge.stub("GetLootMethod", function() return "master", 0, 1 end)
-    forge.fire("PARTY_LOOT_METHOD_CHANGED")
-    forge.advance(1, 0.25)
     expect(listed("Bob")).toBe(true)
-    expect(popup():IsShown()).toBe(false)
+    forge.slash("/ledger deny Bob")
+    expect(listed("Bob")).toBe(false)
+    forge.slash("/ledger allow Bob")
 end)
 
 test("FR-RL-055 AC-08 editors change the list, a shared list keeps the raid leader, others are refused", function()
@@ -124,24 +117,30 @@ test("FR-RL-055 AC-08 editors change the list, a shared list keeps the raid lead
     expect(listed("Dana")).toBe(true)
 end)
 
-test("FR-RL-055 Ignore closes the popup and changes nothing", function()
-    forge.raid({ { name = "Finn" }, { name = "Tester", rank = 2 }, "Bob", "Dana" })
-    masterLootTo()
-    expect(popup():IsShown()).toBe(true)
-    forge.click("RaidLedgerEditorPopupIgnore")
-    expect(popup():IsShown()).toBe(false)
-    expect(listed("Finn")).toBe(false)
+test("FR-RL-055 AC-03 a raider who becomes master looter may change the ledger, with or without the raid leader's RaidLedger", function()
+    forge.leader(false)
+    forge.raid({ { name = "Tester" }, { name = "Mia" }, { name = "Rex", rank = 2 }, "Bob" })
+    forge.stub("GetLootMethod", function() return "group", nil, nil end)
+    receive("E;" .. (time() + 300) .. ";Rex", "Rex")
+    receive("H;2.12.0;1", "Rex")
+    forge.advance(1, 0.25)
+    expect(listed("Tester")).toBe(false)
+    forge.slash("/ledger allow Dora")
+    expect(listed("Dora")).toBe(false)
+    forge.stub("GetLootMethod", function() return "master", 0, 1 end)   -- the loot comes to you
+    forge.fire("PARTY_LOOT_METHOD_CHANGED")
+    expect(listed("Tester")).toBe(true)
+    forge.slash("/ledger allow Dora")
+    expect(listed("Dora")).toBe(true)
 end)
 
-test("FR-RL-055 the master looter counts while the raid leader runs no RaidLedger, not after its hello", function()
-    forge.leader(false)
-    forge.raid({ { name = "Mia" }, { name = "Tester" }, { name = "Rex", rank = 2 }, "Bob" })
-    masterLootTo()
+test("FR-RL-055 AC-03 an award right after the loot change counts before any loot event", function()
+    forge.stub("GetLootMethod", function() return "group", nil, nil end)
+    forge.raid({ { name = "Finn" }, { name = "Tester" }, { name = "Rex", rank = 2 }, "Bob" })
+    forge.advance(1, 0.25)
+    forge.stub("GetLootMethod", function() return "master", nil, 1 end)   -- no event reached this ledger yet
+    expect(listed("Finn")).toBe(false)
     local before = #db().history
-    receive(award(5, "Bob", "Mia"), "Mia")
+    receive(award(5, "Bob", "Finn"), "Finn")
     expect(#db().history).toBe(before + 1)
-    receive("H;2.12.0;1", "Rex")
-    receive(award(6, "Bob", "Mia"), "Mia")
-    expect(#db().history).toBe(before + 1)
-    expect(listed("Mia")).toBe(false)
 end)

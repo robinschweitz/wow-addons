@@ -258,7 +258,9 @@ award, park and correct. Type a name and ADD (or + TARGET); adding the first
 one adds you too. Click a name to remove it. The list is saved for the
 account and shared with the group, so everybody else's ledger only watches:
 its buttons are greyed out, and it ignores awards from players
-who are not editors. An empty list keeps the old rules. In chat:
+who are not editors. In a raid the raid leader and the master looter are
+always editors: every ledger adds them by itself, and they cannot be removed
+while they lead or have the loot. In chat:
 `/ledger allow <name>`, `/ledger deny <name>`, `/ledger editors`.
 
 Below the list, every raid member shows which addon they run: green with the
