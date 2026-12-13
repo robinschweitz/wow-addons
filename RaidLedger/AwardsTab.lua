@@ -411,7 +411,8 @@ local function drawDetail()
     local deleted = record.state == "deleted"
     local countable = not deleted and not core.NO_TALLY[record.state] and record.spec ~= "boe"
     for _, button in ipairs(specButtons) do
-        local current = (button.spec == "none" and not record.spec) or button.spec == record.spec
+        -- A focus award is on neither tally: NOTHING (FR-RL-073).
+        local current = button.spec == record.spec or (button.spec == "none" and (not record.spec or record.spec == "fr"))
         ns.setEnabled(button, mayEdit and countable)
         button:SetBackdropColor(current and 0.12 or 0.08, current and 0.36 or 0.25, current and 0.20 or 0.34, 0.98)
         button:GetFontString():SetTextColor(current and 0.55 or 0.70, current and 1.00 or 0.93, current and 0.65 or 1.00)

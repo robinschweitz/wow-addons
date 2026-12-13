@@ -152,8 +152,9 @@ local function isToken(link)
     return false
 end
 
--- rollLabel describes a counted roll: "MS", "MS 21-120" (with points) or "OS".
+-- rollLabel describes a counted roll: "MS", "MS 21-120" (with points), "OS" or "focus".
 local function rollLabel(r)
+    if r.kind == "fr" then return L["focus"] end
     if r.kind == "os" then return "OS" end
     if r.kind == "boe" then return "BoE" end
     if r.low and r.low > 1 then return "MS " .. r.low .. "-" .. r.high end
@@ -2027,8 +2028,8 @@ function roster.change(item, logs, how, points, free)
         if strike then
             r.note = how == "pass" and "passed" or "not counted"
         else
-            -- The roll without points; enhanced main spec adds them again.
-            local base = r.value - ((r.kind == "ms" and r.low and r.low > 1) and (r.low - 1) or 0)
+            -- The roll without points (a focus roll: without its 100); enhanced main spec adds them again.
+            local base = r.value - ((r.kind ~= "os" and r.low and r.low > 1) and (r.low - 1) or 0)
             r.was = r.was or string.format("%d (%d-%d)", r.value, r.low or 1, r.high or 100)
             local add = how == "enh" and points or 0
             if how == "os" then
@@ -2647,9 +2648,11 @@ function roster.changeRecipient(record, name)
 end
 
 -- roster.setSpec moves an award to the main- or off-spec tally, or out of it.
+-- Out of it, an award won with a focus roll is a focus award again (FR-RL-073).
 function roster.setSpec(record, spec)
     if roster.denied() then return false end
-    record.spec = (spec == "ms" or spec == "os") and spec or nil
+    local focus = record.low == 101 and record.high == 200 and "fr" or nil
+    record.spec = (spec == "ms" or spec == "os") and spec or focus
     publish(record)
     ui.status(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
     ui.refresh()
@@ -3029,10 +3032,8 @@ SlashCmdList["RAIDLEDGER"] = function(message)
         if not record or (spec ~= "ms" and spec ~= "os" and spec ~= "none") then
             say(L["usage: /ledger spec <#> ms|os|none"])
         else
-            record.spec = spec ~= "none" and spec or nil
-            publish(record)
+            roster.setSpec(record, spec)
             say(string.format(L["award #%d counts for %s."], record.id, record.spec and SPEC_NAMES[record.spec] or L["no tally"]))
-            ui.refresh()
         end
     elseif command == "sync" then
         ns.core.sync()
