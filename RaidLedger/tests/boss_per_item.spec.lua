@@ -141,6 +141,29 @@ test("FR-RL-078 AC-05 a pick against the table wins and the tooltip shows both",
     forge.click("RaidLedgerBossMenu6")   -- Icecrown order: Rotface is the sixth boss
     expect(row(1)).toBe("Rotface (1)")
     expect(tooltipOf("RaidLedgerItemRow2")).toContain("From: Rotface (picked; table: Festergut)")
+    -- Handed out, the award stays under the picked boss (Robin's review of wow-addons#51).
+    forge.click("RaidLedgerItemRow2")
+    forge.type("RaidLedgerRecipient", "Alice")
+    forge.click("RaidLedgerAward")
+    forge.fire("CHAT_MSG_LOOT", string.gsub(string.gsub(LOOT_ITEM, "%%s", "Alice", 1), "%%s", link(FESTERGUT_ITEM, "Item " .. FESTERGUT_ITEM), 1), nil)
+    local record = db().history[1]
+    expect(record.itemID).toBe(FESTERGUT_ITEM)
+    expect(record.picked).toBe(true)
+    forge.click("RaidLedgerTabButtonAwards")
+    local under
+    for i = 1, 6 do
+        local text = forge.english(forge.text("RaidLedgerAwardLine" .. i) or "")
+        if string.find(text, "Rotface (1)", 1, true) then under = i end
+        expect(string.find(text, "Festergut (", 1, true)).toBeNil()
+    end
+    expect(under).toBeTruthy()
+    expect(tooltipOf("RaidLedgerAwardLine" .. (under + 1))).toContain("From: Rotface (picked; table: Festergut)")
+    -- Rolled again from the open items, it is still Rotface's.
+    record.state = "parked"
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.ns().core.startLaterRoll(record)
+    expect(row(1)).toBe("Rotface (1)")
+    table.remove(db().history, 1)
     done()
 end)
 

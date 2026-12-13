@@ -126,6 +126,22 @@ local function capitalize(name)
     return string.upper(first) .. string.sub(name, 2)
 end
 
+-- What a shared list may hold (MSG-RL-11, Addon Forge SC-019): letters only (bytes
+-- above 127 are parts of letters like "ä"), so never "|"; a raid has 40 players.
+local MAX_EDITORS, MAX_AHEAD = 40, 300
+
+local function isName(name)
+    local length = string.len(name)
+    return length >= 2 and length <= 24 and string.find(name, "^[%a\128-\255]+$") ~= nil
+end
+
+-- listTime: when our list last changed. The newest list wins, so a time far ahead
+-- of our clock (an older version accepted any) would freeze it: that one counts as 0.
+local function listTime()
+    local at = ns.ensureDatabase().editorsAt or 0
+    return at <= time() + MAX_AHEAD and at or 0
+end
+
 local function editorText()
     return table.getn(editors()) > 0 and table.concat(editors(), ", ") or L["nobody"]
 end
@@ -136,7 +152,11 @@ end
 
 local function shareEditors()
     if not ns.groupChannel() then return end
-    ns.queue(table.concat({ "E", tostring(ns.ensureDatabase().editorsAt or 0), table.concat(editors(), ",") }, ";"))
+    local names = {}
+    for _, name in ipairs(editors()) do
+        if isName(name) then table.insert(names, name) end
+    end
+    ns.queue(table.concat({ "E", tostring(listTime()), table.concat(names, ",") }, ";"))
 end
 
 local function sayHello(ask)
@@ -431,7 +451,7 @@ local function changeEditors(name, add)
         return false
     end
     name = capitalize(name)
-    if name == "" then
+    if name == "" or (add and not isName(name)) then
         ns.say(L["usage: /ledger allow|deny <name>"])
         return false
     end
@@ -451,7 +471,8 @@ local function changeEditors(name, add)
             if ns.lower(list[i]) == ns.lower(name) then table.remove(list, i) end
         end
     end
-    ns.ensureDatabase().editorsAt = time()
+    -- Newer than the list before it, also when its sender's clock was ahead of ours.
+    ns.ensureDatabase().editorsAt = math.max(time(), listTime() + 1)
     shareEditors()
     if ns.logEntry then   -- the audit log (FR-RL-075)
         ns.logEntry(ns.ensureDatabase(), { kind = "editors", names = table.concat(list, ", "), by = ns.playerName() })
@@ -463,14 +484,20 @@ local function changeEditors(name, add)
 end
 
 -- acceptEditors takes a newer list from an editor of ours; the raid leader
--- and the master looter stay on it (FR-RL-055).
+-- and the master looter stay on it (FR-RL-055). A list with a time from the
+-- future or a name no character can have is dropped as a whole (MSG-RL-11).
 local function acceptEditors(f, sender)
     checkRaid()   -- the list may arrive before the roster event
-    local at = tonumber(f[2])
-    if not at or at <= (ns.ensureDatabase().editorsAt or 0) then return end
+    local at = string.find(f[2] or "", "^%d+$") and tonumber(f[2])
+    if not at or at > time() + MAX_AHEAD or at <= listTime() then return end
     if not ns.trusts(sender) then return end
     local names = {}
-    for name in string.gmatch(f[3] or "", "[^,]+") do table.insert(names, name) end
+    if (f[3] or "") ~= "" then   -- an empty list is allowed
+        for name in string.gmatch(f[3] .. ",", "([^,]*),") do
+            if not isName(name) or table.getn(names) >= MAX_EDITORS then return end
+            table.insert(names, name)
+        end
+    end
     local db = ns.ensureDatabase()
     db.editors, db.editorsAt = names, at
     keepFixed()

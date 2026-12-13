@@ -144,3 +144,35 @@ test("FR-RL-055 AC-03 an award right after the loot change counts before any loo
     receive(award(5, "Bob", "Finn"), "Finn")
     expect(#db().history).toBe(before + 1)
 end)
+
+test("FR-RL-055 a change by hand always counts as newer than the list before it", function()
+    forge.stub("GetLootMethod", function() return "group", nil, nil end)
+    forge.leader(true)
+    forge.raid({ { name = "Tester", rank = 2 }, "Rex", "Bob" })
+    forge.advance(1, 0.25)
+    db().editorsAt = 0
+    forge.slash("/ledger allow Rex")
+    local ahead = time() + 200   -- Rex's clock is ahead, within what is accepted
+    receive("E;" .. ahead .. ";Tester,Rex,Bob", "Rex")
+    expect(listed("Bob")).toBe(true)
+    forge.slash("/ledger deny Bob")
+    expect(listed("Bob")).toBe(false)
+    expect(db().editorsAt).toBe(ahead + 1)
+    receive("E;" .. ahead .. ";Tester,Rex,Bob", "Rex")   -- the old list again: it does not come back
+    expect(listed("Bob")).toBe(false)
+    -- A list time an older version saved from the far future does not stay.
+    db().editorsAt = 9999999999
+    receive("E;" .. (time() + 1) .. ";Tester,Rex,Dora", "Rex")
+    expect(listed("Dora")).toBe(true)
+end)
+
+test("FR-RL-055 only a character name can be added", function()
+    local before = #db().editors
+    for _, name in ipairs({ "two words", "B0b", "a|cffb", "a,b", string.rep("x", 25) }) do
+        forge.slash("/ledger allow " .. name)
+        expect(#db().editors).toBe(before)
+        expect(forge.english(forge.lastChat())).toContain("usage: /ledger allow|deny <name>")
+    end
+    forge.slash("/ledger allow Seelenfänger")
+    expect(#db().editors).toBe(before + 1)
+end)

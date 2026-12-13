@@ -461,7 +461,7 @@ local function sortedRollLog(entry)
     local log = {}
     for index, r in ipairs(entry.rollLog) do
         local copy = { name = r.name, value = r.value, round = r.round, note = r.note, order = index,
-            kind = r.kind, low = r.low, high = r.high, was = r.was }
+            kind = r.kind, low = r.low, high = r.high, was = r.was, byHand = r.byHand }
         if r.kind and not r.note then copy.tally = tallyOf(counts, r.name, r.kind) end
         table.insert(log, copy)
     end
@@ -484,6 +484,9 @@ end
 ---------------------------------------------------------------------------
 local SYNC_PREFIX = "FLLedger"
 local outbox = {}
+-- The core's functions that do not fit in the main chunk's 200 locals.
+local roster = { offeredRaids = {} }
+
 local NOTE_CODES = { ["re-roll"] = "r", ["not in tie-break"] = "t", passed = "p", ["not counted"] = "n", ["too late"] = "l",
     ["no focus left"] = "f" }
 
@@ -550,11 +553,14 @@ local function encodeRecord(r, session, mark)
         r.token and 1 or "", r.time or "" }, ";") .. (mark and (";" .. mark) or "")
 end
 
--- encodeLog splits a roll log into messages of at most ~200 characters.
+-- encodeLog splits a roll log into messages of at most ~200 characters. A focus
+-- set by hand carries the code "h", so it uses up no focus win on the other
+-- ledgers either (FR-RL-079); older versions read it as a roll without a note.
 local function encodeLog(r, session)
     local entries = {}
     for _, e in ipairs(r.rollLog or {}) do
         local code = e.note and (NOTE_CODES[e.note] or "x") or ""
+        if not e.note and roster.focusByHand(e) then code = "h" end
         table.insert(entries, table.concat({ field(e.name), e.value, e.low or 1, e.high or 100, e.round or 1,
             code, e.tally or "" }, ","))
     end
@@ -639,6 +645,7 @@ local function recordAward(entry, recipient, state, confirmed)
         itemID = itemIDFromLink(entry.item),
         npc = entry.npc,
         boss = entry.boss,
+        picked = entry.picked,   -- a boss picked by hand stays it (FR-RL-078)
         chest = entry.chest,
         rule = byRule or nil,
         recipient = field(recipient),
@@ -715,9 +722,6 @@ end
 local stateLabels = { given = L["GIVEN"], held = L["HELD BY YOU"], manual = L["MANUAL"], deleted = L["REMOVED"],
     parked = L["OPEN"], disenchanted = L["DISENCHANT"], bank = L["GUILD BANK"] }
 
--- The core's functions that do not fit in the main chunk's 200 locals.
-local roster = { offeredRaids = {} }
-
 -- The roll mode (FR-RL-073): "normal", "enhanced" (default) or "focus".
 function roster.rollMode() return ensureDatabase().rollMode or "enhanced" end
 function roster.setRollMode(mode)
@@ -744,13 +748,19 @@ function roster.rollStartText()
     end
     return L["[Loot] %s - /rnd now! %d seconds. /rnd 100 main spec (enhanced: 1+X to 100+X, X up to 50), /rnd 99 off spec."]
 end
+-- roster.focusByHand: whether the logged roll `r` counts as focus only because
+-- someone set it by hand, here (`was`) or on the ledger that sent it (`byHand`).
+function roster.focusByHand(r)
+    if r.kind ~= "fr" then return false end
+    return r.byHand or (r.was ~= nil and not string.find(r.was, "(101-200)", 1, true)) or false
+end
 -- roster.rolledFocus: whether `name` really rolled 101-200 for this win. A focus
 -- set by hand is only shown: it uses up none of the 2 focus wins (FR-RL-079).
 function roster.rolledFocus(win, log, name)
     if win.low ~= 101 or win.high ~= 200 then return false end
     for _, r in ipairs(log or {}) do
         if r.kind == "fr" and not r.note and lower(r.name) == lower(name) then
-            return not r.was or string.find(r.was, "(101-200)", 1, true) ~= nil
+            return not roster.focusByHand(r)
         end
     end
     return true
@@ -1058,8 +1068,8 @@ function roster.refreshWindowBoss()
     if not boss or boss == old then return end
     roster.windowBoss = boss
     for _, entry in ipairs(roster.windowEntries or {}) do
-        if entry.boss == old then entry.boss = boss end
-        if entry.record and entry.record.boss == old then entry.record.boss = boss end
+        if entry.boss == old and not entry.picked then entry.boss = boss end
+        if entry.record and entry.record.boss == old and not entry.record.picked then entry.record.boss = boss end
     end
 end
 
@@ -1182,7 +1192,7 @@ local function setRecipient(record, name, roll, raid)
     record.state, record.holder = "manual", nil
     record.confirmed = true
     record.roll, record.low, record.high = roll and roll.value, roll and roll.low, roll and roll.high
-    publish(record)
+    publish(record, roll ~= nil)   -- a re-decided roll changed the log too
     ui.status(string.format(L["Award #%d now goes to %s."], record.id, record.recipient))
     -- A saved raid's correction is not news for this raid's chat.
     if not raid or raid == ensureDatabase() then announceAward(record, L["corrected"]) end
@@ -1521,7 +1531,8 @@ local function applyLog(f, sender)
                 table.insert(log, { name = name, value = tonumber(value), low = low, high = high,
                     round = tonumber(round),
                     kind = code ~= "x" and (record.spec == "boe" and "boe" or rollKind(low, high)) or nil,
-                    note = code == "x" and (low .. "-" .. high) or NOTE_NAMES[code], tally = tonumber(tally) })
+                    note = code == "x" and (low .. "-" .. high) or NOTE_NAMES[code], tally = tonumber(tally),
+                    byHand = code == "h" or nil })
             end
         end
     end
@@ -2388,7 +2399,7 @@ function roster.applyAward(record, name, how, points)
         record.winner, record.spec = best.name, best.kind
         record.roll, record.low, record.high = best.value, best.low, best.high
     end
-    publish(record)
+    publish(record, true)   -- the struck or recounted roll reaches the other ledgers
     ui.refresh()
 end
 
@@ -2572,8 +2583,8 @@ local function startLaterRoll(record)
             return
         end
     end
-    local entry = { item = record.item, npc = record.npc, boss = record.boss, chest = record.chest, rolls = {}, record = record,
-        later = true }
+    local entry = { item = record.item, npc = record.npc, boss = record.boss, picked = record.picked, chest = record.chest, rolls = {},
+        record = record, later = true }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry
@@ -2587,8 +2598,8 @@ local function startLaterBundle(records)
     if table.getn(records) < 2 then return startLaterRoll(records[1]) end
     for _, record in ipairs(records) do record.nobody = nil end
     local first = records[1]
-    local entry = { item = first.item, npc = first.npc, boss = first.boss, chest = first.chest, rolls = {}, records = records,
-        later = true, count = table.getn(records) }
+    local entry = { item = first.item, npc = first.npc, boss = first.boss, picked = first.picked, chest = first.chest, rolls = {},
+        records = records, later = true, count = table.getn(records) }
     table.insert(active, 1, entry)
     while table.getn(active) > MAX_ACTIVE do table.remove(active) end
     selected = entry

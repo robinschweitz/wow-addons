@@ -38,7 +38,7 @@ test("FR-RL-055 AC-12 editors of an earlier raid are not passed on to the next o
     forge.raid({})
     -- Xeno's own raid: Xeno makes Yara an editor there, and you as well.
     forge.raid({ { name = "Xeno", rank = 2 }, { name = "Yara" }, { name = "Tester" } })
-    receive("E;" .. (time() + 500) .. ";Xeno,Yara,Tester", "Xeno")
+    receive("E;" .. (time() + 200) .. ";Xeno,Yara,Tester", "Xeno")
     expect(db().editors).toEqual({ "Xeno", "Yara", "Tester" })
     forge.raid({})
     forge.advance(1, 0.25)
@@ -49,7 +49,7 @@ test("FR-RL-055 AC-12 editors of an earlier raid are not passed on to the next o
     forge.advance(7, 0.25)
     expect(db().editors).toEqual({ "Lead" })
     expect(sharedSince(before)).toBe("")
-    receive("E;" .. (time() + 900) .. ";Xeno,Yara", "Yara")
+    receive("E;" .. (time() + 280) .. ";Xeno,Yara", "Yara")
     expect(db().editors).toEqual({ "Lead" })
     -- The raid's own list counts, although Xeno's was newer.
     receive("E;" .. time() .. ";Lead,Tester", "Lead")

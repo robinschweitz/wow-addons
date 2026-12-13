@@ -157,6 +157,19 @@ end)
 
 test("MSG-RL-11 malformed editor lists are dropped", function()
     unchanged({ "E", "Alice" }, { "E;notanumber;Alice", "Alice" }, { "E;1;" .. string.rep(",", 40), "Alice" })
+    -- Names are checked: letters only, at most 24 bytes, at most 40 of them (Robin's review of wow-addons#51).
+    local at = "E;" .. (time() + 60) .. ";"
+    local many = {}
+    for i = 1, 41 do many[i] = "Name" .. string.char(97 + i % 26) .. string.char(97 + math.floor(i / 26)) end
+    unchanged({ at .. "Alice,|cffff0000Bob|r", "Alice" }, { at .. "Alice,|TInterface\\Icons\\x:99|t", "Alice" },
+        { at .. string.rep("a", 25), "Alice" }, { at .. "Alice,two words", "Alice" }, { at .. "Alice,B0b", "Alice" },
+        { at .. "Alice,,Bob", "Alice" }, { at .. "Alice,", "Alice" }, { at .. "Alice,Bob\nCara", "Alice" },
+        { at .. table.concat(many, ","), "Alice" }, { "E;nan;Alice", "Alice" }, { "E;1e99;Alice", "Alice" },
+        { "E;-5;Alice", "Alice" })
+end)
+
+test("MSG-RL-11 malformed: a list from the far future is dropped and cannot freeze the list", function()
+    unchanged({ "E;9999999999;Alice", "Alice" }, { "E;" .. (time() + 3600) .. ";Alice", "Alice" })
 end)
 
 test("MSG-RL-11 unauthorized editor lists are dropped", function()
