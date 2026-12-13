@@ -23,6 +23,16 @@
     { "type": "click", "value": "RaidLedgerAward" },
     { "type": "wait", "value": 3 },
     { "type": "screenshot", "value": "focus_won" },
+    { "type": "click", "value": "RaidLedgerTabawards" },
+    { "type": "click", "value": "RaidLedgerHistory1" },
+    { "type": "screenshot", "value": "counts_as_focus" },
+    { "type": "click", "value": "RaidLedgerSpecnone" },
+    { "type": "click", "value": "RaidLedgerTabtally" },
+    { "type": "click", "value": "RaidLedgerTabawards" },
+    { "type": "click", "value": "RaidLedgerSpecfr" },
+    { "type": "click", "value": "RaidLedgerTabtally" },
+    { "type": "screenshot", "value": "tally_focus" },
+    { "type": "click", "value": "RaidLedgerTabawards" },
     { "type": "slash", "value": "/ledger timer reset" },
     { "type": "slash", "value": "/ledger rollmode enhanced" }
   ],
@@ -49,6 +59,8 @@
       "value": 101,
       "covers": ["FR-RL-073"]
     },
+    { "type": "frame_text_contains", "frame": "RaidLedgerSpecfr", "value": "FOKUS", "covers": ["FR-RL-079"] },
+    { "type": "frame_visible", "value": "RaidLedgerSpecnone", "covers": ["FR-RL-079"] },
     { "type": "no_lua_errors", "value": true }
   ]
 }
