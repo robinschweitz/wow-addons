@@ -571,7 +571,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Evidence:** Code: `RaidLedger/Trades.lua` (`trace`, `/ledger tracetrades`). Offline: `RaidLedger/tests/trade_trace.spec.lua`. Live: not run (it is meant for a real client: one test trade on the owner's Wow.exe client).
 
 ### FR-RL-079 - COUNTS AS by roll mode, and focus wins in SPIELER
-- **Status:** Implemented (offline)
+- **Status:** Implemented (focus mode live 2026-12-13, run `4644be138ef8`)
 - **Source:** WEM1, 2026-12-13: "zählt als" offers every kind the raid's roll mode has; the tally shows the focus items a player won, for display only. Answers the same day: a focus set by hand uses up no focus win; the focus count can be corrected with - / +. Belongs to robinschweitz/wow-addons#38.
 - **Statement:**
   1. **COUNTS AS** in VERGABEN MUST offer the kinds of the raid's roll mode (FR-RL-073): normal: MAIN, OFF, NOTHING; enhanced: also ENHANCED; focus: also FOCUS (deDE `MAIN`, `ENHANCED`, `FOKUS`, `SECOND`, `NICHTS`). The kind the award has now is always offered and marked, also when the mode changed or this ledger does not know it. A finished raid keeps its roll mode. The roll menu (right-click on a roll, FR-RL-054) offers the same kinds.
@@ -580,7 +580,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
   4. SPIELER MUST show each player's focus awards of this raid, items and tokens together, in a column FOCUS and a row with - / +, while the raid rolls focus or has a focus award or correction; the player tooltip and VERLAUF show them too. The count MUST NOT change who wins: a player with focus wins ranks as before.
   5. Only a focus roll the player really rolled (101-200) uses up one of the 2 focus wins of FR-RL-073. An award or roll set to FOCUS by hand and a - / + correction change only the count shown.
 - **Acceptance criteria:** Given enhanced mode and Alice's award with 120 (21-120), then MAIN, ENHANCED, OFF and NOTHING are shown and ENHANCED is marked; when MAIN is clicked, then the award is 100 (1-100). Given focus mode and an award won with 150 (101-200), then FOCUS is marked and SPIELER shows 1 for its player. Given Alice has a focus win and Bob nothing, when both roll main spec, then the higher roll wins. Given Bob's award is set to FOCUS by hand, then SPIELER shows 1 and he still has 2 focus wins. Given a German client with 25 raiders, then `forge.layoutIssues` finds nothing on VERGABEN, SPIELER and VERLAUF.
-- **Evidence:** `counts_as.spec.lua`, `counts_as_deDE.spec.lua`, `roll_mode.spec.lua`; code: `roster.setSpec`, `offers`, `kindOf`, `focusCount`, `rolledFocus` in `RaidLedger.lua`, `AwardsTab.lua`, `TallyTab.lua`, `HistoryTab.lua`, `LootTab.lua`. Not run live.
+- **Evidence:** `counts_as.spec.lua`, `counts_as_deDE.spec.lua`, `roll_mode.spec.lua`; code: `roster.setSpec`, `offers`, `kindOf`, `focusCount`, `rolledFocus` in `RaidLedger.lua`, `AwardsTab.lua`, `TallyTab.lua`, `HistoryTab.lua`, `LootTab.lua`. Live: `RaidLedger-focus-roll-acceptance.json`, run `4644be138ef8` (7/7): FOKUS marked on a rolled focus award, NICHTS and FOKUS clicked, SPIELER showed 1 focus win; run on a local merge with #34, #45, #46 and #49. ENHANCED, the roll menu, the corrections and VERLAUF are checked offline only.
 
 ## Non-Functional Requirements
 
