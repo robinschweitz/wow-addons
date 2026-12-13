@@ -283,10 +283,35 @@ function saved.close()
     saved.trim()
 end
 
-local function findRecord(id, raid)
-    for _, record in ipairs((raid or ensureDatabase()).history) do
-        if record.id == id then return record end
+-- saved.pick: the current raid's award that a command names as "<#>" or
+-- "<#>@<recorder>" (FR-RL-081). Every ledger numbers its own awards, so a
+-- number may be there twice; then it lists them and picks none.
+function saved.pick(id, origin)
+    local found = {}
+    for _, record in ipairs(ensureDatabase().history) do
+        if record.id == tonumber(id)
+            and (not origin or lower(record.origin or playerName()) == lower(origin)) then
+            table.insert(found, record)
+        end
     end
+    if table.getn(found) == 1 then return found[1] end
+    if not found[1] then
+        say(string.format(L["no award #%s."], id .. (origin and "@" .. origin or "")))
+        return nil
+    end
+    say(string.format(L["award #%d exists %d times. Write which one you mean:"], id, table.getn(found)))
+    for _, record in ipairs(found) do
+        say(string.format("%d@%s  %s -> %s", record.id, record.origin or playerName(), record.item or "?",
+            record.recipient or "?"))
+    end
+end
+
+-- saved.number splits "1 Bob" and "1@Anna Bob" into number, recorder, rest.
+function saved.number(text)
+    local id, rest = string.match(text, "^#?(%d+)(.*)$")
+    if not id then return nil end
+    local origin, after = string.match(rest, "^@(%S+)(.*)$")
+    return id, origin, trim(after or rest)
 end
 
 -- tallies counts this raid's awards per player and spec ({ ms = n, os = n }),
@@ -1141,13 +1166,8 @@ end
 -- item for a moment and traded it on to the winner. Without a name the
 -- current player target is used. With `roll` (a re-decided roll), that roll's
 -- player becomes the award's winner.
-local function setRecipient(id, name, roll, raid)
+local function setRecipient(record, name, roll, raid)
     if roster.denied() then return false end
-    local record = findRecord(id, raid)
-    if not record then
-        say(string.format(L["no award #%s."], tostring(id)))
-        return false
-    end
     name = trim(name)
     if name == "" then
         if not UnitExists("target") or not UnitIsPlayer("target") then
@@ -1170,11 +1190,10 @@ local function setRecipient(id, name, roll, raid)
     return true
 end
 
-local function deleteRecord(id, raid)
+local function deleteRecord(record)
     if roster.denied() then return end
-    local record = findRecord(id, raid)
-    if not record or record.state == "deleted" then
-        say(string.format(L["no award #%s."], tostring(id)))
+    if record.state == "deleted" then
+        say(string.format(L["no award #%s."], tostring(record.id)))
         return
     end
     record.state = "deleted"
@@ -2363,7 +2382,7 @@ function roster.applyAward(record, name, how, points)
     elseif second and second.kind == best.kind and second.tally == best.tally and second.value == best.value then
         ui.status(string.format(L["Award #%d: %s and %s tie; decide who gets it."], record.id, best.name, second.name))
     elseif lower(best.name) ~= lower(record.recipient or "") then
-        setRecipient(record.id, best.name, best)
+        setRecipient(record, best.name, best)
         return
     else
         record.winner, record.spec = best.name, best.kind
@@ -2872,7 +2891,7 @@ function roster.changeRecipient(record, name)
         ui.status(L["Enter the new recipient's name."])
         return false
     end
-    return setRecipient(record.id, name, nil, saved.raidOf(record)) and true or false
+    return setRecipient(record, name, nil, saved.raidOf(record)) and true or false
 end
 
 -- roster.kindName: "main spec", "enhanced", "focus roll", "off spec", "no tally".
@@ -3120,7 +3139,7 @@ ns.core = {
     sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, focusCount = roster.focusCount, isToken = isToken,
     rollLabel = rollLabel, itemCount = itemCount, ranksAbove = ranksAbove, winningRoll = winningRoll,
     wishersOf = wishersOf, wishOf = wishOf, knowsWishlists = knowsWishlists, summaryLine = summaryLine,
-    isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, findRecord = findRecord, isActive = isActive,
+    isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, isActive = isActive,
     rollSeconds = rollSeconds, tieSeconds = tieSeconds,
     startRoll = function(free) if free then startFreeRoll() else startSelectedRoll() end end,
     startLaterRoll = function(record) if not roster.denied() then startLaterRoll(record) end end,
@@ -3278,20 +3297,26 @@ SlashCmdList["RAIDLEDGER"] = function(message)
             say(string.format(L["roll timer: %d seconds, tie-break: %d seconds."], rollSeconds(), tieSeconds()))
         end
     elseif command == "set" then
-        local id, name = rest:match("^#?(%d+)%s*(.-)$")
-        if id then setRecipient(tonumber(id), name) else say(L["usage: /ledger set <#> [name]"]) end
+        if roster.denied() then return end
+        local id, origin, name = saved.number(rest)
+        local record = id and saved.pick(id, origin)
+        if record then setRecipient(record, name) elseif not id then say(L["usage: /ledger set <#> [name]"]) end
     elseif command == "del" then
-        local id = rest:match("^#?(%d+)$")
-        if id then deleteRecord(tonumber(id)) else say(L["usage: /ledger del <#>"]) end
+        if roster.denied() then return end
+        local id, origin, more = saved.number(rest)
+        local record = id and more == "" and saved.pick(id, origin)
+        if record then deleteRecord(record) elseif not id or more ~= "" then say(L["usage: /ledger del <#>"]) end
     elseif command == "spec" then
         if roster.denied() then return end
-        local id, spec, points = rest:match("^#?(%d+)%s+(%a+)%s*(%d*)$")
+        local id, origin, kind = saved.number(rest)
+        local spec, points = string.match(kind or "", "^(%a+)%s*(%d*)$")
         spec, points = spec and string.lower(spec), tonumber(points)
-        local record = id and findRecord(tonumber(id))
-        if not record or ((spec ~= "ms" and spec ~= "fr" and spec ~= "os" and spec ~= "none") or points)
+        if not spec or ((spec ~= "ms" and spec ~= "fr" and spec ~= "os" and spec ~= "none") or points)
             and not (spec == "enh" and points and points <= 50) then
             say(L["usage: /ledger spec <#> ms|fr|os|none|enh <0-50>"])
         else
+            local record = saved.pick(id, origin)
+            if not record then return end
             roster.setSpec(record, spec, points)
             say(string.format(L["award #%d counts for %s."], record.id, roster.kindName(record.spec, record.low)))
         end

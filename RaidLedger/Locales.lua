@@ -147,6 +147,7 @@ L["Start a new raid? The current raid is kept under HISTORY."] = "Neuen Raid beg
 
 -- Chat
 L["no award #%s."] = "keine Vergabe #%s."
+L["award #%d exists %d times. Write which one you mean:"] = "Vergabe #%d gibt es %d-mal. Schreib dazu, welche du meinst:"
 L["give a name or target the recipient."] = "Namen angeben oder den Empfänger anvisieren."
 L["%s's ledger holds another raid; it is kept under HISTORY. Yours stays the current raid."] =
     "Das Buch von %s gehört zu einem anderen Raid; er wird unter VERLAUF gespeichert. Dein Raid bleibt der aktuelle."

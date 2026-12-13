@@ -270,7 +270,10 @@ end
 
 local function selectedRecord()
     local record = core.editing()
-    if record and core.findRecord(record.id, core.shownRaid()) == record and not core.isOpenAward(record) then return record end
+    -- The very award that was clicked: its number may be there twice (FR-RL-081).
+    for _, kept in ipairs(record and core.shownRaid().history or {}) do
+        if kept == record and not core.isOpenAward(record) then return record end
+    end
     core.edit(nil)
 end
 
@@ -597,7 +600,7 @@ StaticPopupDialogs["RAIDLEDGER_REMOVE_AWARD"] = {
     text = L["Remove award %s? The export keeps it as removed; CHANGE RECIPIENT restores it."],
     button1 = YES,
     button2 = NO,
-    OnAccept = function(_, record) core.deleteRecord(record.id, core.shownRaid()) end,
+    OnAccept = function(_, record) core.deleteRecord(record) end,
     timeout = 0,
     whileDead = 1,
     hideOnEscape = 1,

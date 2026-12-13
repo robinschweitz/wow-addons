@@ -135,7 +135,7 @@ test("FR-RL-075 AC-02 a mate's award is logged under its sender, once", function
 end)
 
 test("FR-RL-075 removed awards and items added by hand are logged", function()
-    forge.slash("/ledger del 1")
+    forge.slash("/ledger del 1@Tester")   -- another ledger recorded a #1 too (FR-RL-081)
     expect(log()[1].kind).toBe("deleted")
     forge.ns().core.roster.addOpenItem(TOKEN, "Bob")
     expect(log()[1].kind).toBe("added")

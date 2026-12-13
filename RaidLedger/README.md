@@ -451,7 +451,12 @@ restored by setting a recipient again). In SPIELER, - / + correct a player's
 items or tokens per spec on top of the awards (e.g. loot from before the
 ledger ran): corrections count in the ranking, are shared with the group's
 ledgers, reset with a new raid and never go into the website export. The slash
-commands do the same:
+commands do the same.
+
+Every ledger numbers its own awards, so a number can be there twice in one raid,
+for example when the master looter changes or another editor records an award. The
+commands then change nothing and list the awards: write `/ledger set 1@Anna Bob`
+for the one Anna recorded. In VERGABEN a click always means that very award.
 
 | Command | Effect |
 | --- | --- |
@@ -459,6 +464,7 @@ commands do the same:
 | `/ledger set <#>` | Change it to your current player target |
 | `/ledger del <#>` | Remove award `#` (kept in the export as `deleted`) |
 | `/ledger spec <#> ms\|os\|none` | Count award `#` for main spec, off spec or no tally |
+| `<#>@<recorder>` | In these three commands: the award `#` that this player recorded |
 | `/ledger pass <name>` | The player passes on the selected item (or the shown award) |
 | `/ledger count <name> ms\|os\|none\|enh <0-50>` | Change how that player's roll counts |
 | `/ledger free` | Post the selected item again as a free BoE roll |
