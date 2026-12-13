@@ -130,3 +130,44 @@ test("FR-RL-073 the roll start and the open items tell wishlist addons the roll 
     forge.closeLoot()
     forge.slash("/ledger rollmode enhanced")
 end)
+
+-- The lines a player sees, in English; a focus roll read "MS 101-200" before (2026-12-13).
+local function award(index)
+    forge.click("RaidLedgerTabButtonAwards")
+    local record = db().history[index]
+    forge.clickText(string.format("#%d  %s  %s", record.id, record.time, CREST))
+    return record
+end
+
+test("FR-RL-073 a focus roll is shown as focus, never as main spec", function()
+    forge.slash("/ledger newraid confirm")
+    forge.slash("/ledger rollmode focus")
+    rollFor({ { "Alice", 150, 101, 200 }, { "Bob", 90 } })
+    award(1)
+    expect(forge.findText("(focus, ", true)).toBeTruthy()
+    expect(forge.findText("MS 101-200", true)).toBeNil()
+end)
+
+test("FR-RL-073 a focus award counts as NOTHING, and NOTHING brings a focus award back", function()
+    local record = award(1)
+    local marked = { forge.frame("RaidLedgerSpecnone"):GetBackdropColor() }
+    local plain = { forge.frame("RaidLedgerSpecms"):GetBackdropColor() }
+    expect(marked[2] > plain[2]).toBe(true)
+    forge.click("RaidLedgerSpecms")
+    expect(record.spec).toBe("ms")
+    forge.click("RaidLedgerSpecnone")
+    expect(record.spec).toBe("fr")      -- still one of Alice's 2 focus wins
+    forge.slash("/ledger spec " .. record.id .. " ms")
+    forge.slash("/ledger spec " .. record.id .. " none")
+    expect(record.spec).toBe("fr")
+end)
+
+test("FR-RL-073 a focus roll recounted as main spec loses its 100", function()
+    local record = award(1)
+    forge.slash("/ledger count Alice ms")
+    for _, r in ipairs(record.rollLog) do
+        if forge.english(r.name) == "Alice" then expect(r.value).toBe(50) expect(r.low).toBe(1) end
+    end
+    expect(record.recipient).toBe("Bob")     -- 90 beats 50; with 150 Alice kept the item
+    expect(record.spec).toBe("ms")
+end)
