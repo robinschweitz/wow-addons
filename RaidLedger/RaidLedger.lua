@@ -1399,7 +1399,16 @@ local function acceptSession(session, sender, mark, id)
             editing = nil
         end
         if fromMaster then saved.masterSession, saved.masterName = session, lower(sender) end
-        if own then say(string.format(L["now following %s's raid; yours is kept under HISTORY."], sender)) end
+        if own then
+            -- Our open awards stay with the raid we leave, not in the new raid's loot.
+            for i = table.getn(active), 1, -1 do
+                if active[i].record then
+                    if selected == active[i] then selected = nil end
+                    table.remove(active, i)
+                end
+            end
+            say(string.format(L["now following %s's raid; yours is kept under HISTORY."], sender))
+        end
         return db
     end
     raid = keepBeside(raid, session, sender, id)
