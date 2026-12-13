@@ -33,6 +33,7 @@
     {"type": "screenshot", "value": "beute_off_from_vergaben"},
     {"type": "click", "value": "RaidLedgerLootGroupByBoss"},
     {"type": "wait", "value": 1},
+    {"type": "wait_until", "value": ["frame", "RaidLedgerItemRow1", "Fauldarm (", 5]},
     {"type": "screenshot", "value": "beute_on_again"},
     {"type": "click", "value": "RaidLedgerTabawards"},
     {"type": "screenshot", "value": "vergaben_on_again"}
@@ -40,7 +41,6 @@
   "checks": [
     {"type": "frame_visible", "value": "RaidLedgerLootGroupByBoss", "covers": ["FR-RL-043"]},
     {"type": "global_equals", "path": "RaidLedgerDB.groupByBoss", "value": true, "covers": ["FR-RL-043"]},
-    {"type": "frame_text_contains", "frame": "RaidLedgerItemRow1", "value": "Fauldarm (", "covers": ["FR-RL-043"]},
     {"type": "frame_text_contains", "frame": "RaidLedgerHistory1", "value": "Lord Mark'gar", "covers": ["FR-RL-042", "FR-RL-043"]},
     {"type": "chat_contains", "value": "gewonnen von", "covers": ["FR-RL-042"]},
     {"type": "no_lua_errors", "value": true}

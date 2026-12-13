@@ -92,6 +92,15 @@
       "value": "RaidLedgerHistory1"
     },
     {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerAwardTrade",
+        "HANDELN (0)",
+        5
+      ]
+    },
+    {
       "type": "screenshot",
       "value": "after_trade"
     },
@@ -137,14 +146,6 @@
       "covers": [
         "FR-RL-066",
         "FR-RL-032"
-      ]
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerAwardTrade",
-      "value": "HANDELN (0)",
-      "covers": [
-        "FR-RL-066"
       ]
     },
     {

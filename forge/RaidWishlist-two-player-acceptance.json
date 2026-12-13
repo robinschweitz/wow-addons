@@ -102,6 +102,15 @@
       "type": "screenshot",
       "value": "two_received",
       "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistTabraid",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 1
     }
   ],
   "checks": [

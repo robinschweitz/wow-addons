@@ -78,6 +78,23 @@
       "value": 3
     },
     {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistWish1",
+        "item:20513",
+        5
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistTabraid"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
       "type": "screenshot",
       "value": "wl_received"
     },
@@ -126,11 +143,6 @@
       "type": "global_equals",
       "path": "RaidLedgerDB.history.2.confirmed",
       "value": true
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidWishlistWish1",
-      "value": "item:20513"
     },
     {
       "type": "frame_text_contains",

@@ -32,6 +32,24 @@
       "value": 1
     },
     {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerNameMenu1Text",
+        "{bot}",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerNameMenu2Text",
+        "{character}",
+        5
+      ]
+    },
+    {
       "type": "screenshot",
       "value": "name_menu_open"
     },
@@ -52,22 +70,6 @@
     {
       "type": "player_in_world",
       "value": true
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerNameMenu1Text",
-      "value": "{bot}",
-      "covers": [
-        "FR-RL-061"
-      ]
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerNameMenu2Text",
-      "value": "{character}",
-      "covers": [
-        "FR-RL-061"
-      ]
     },
     {
       "type": "frame_text_contains",

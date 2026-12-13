@@ -29,6 +29,24 @@
       "value": 13
     },
     {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerFreeRollText",
+        "Hitem:17922:",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerFreeRollText",
+        "Jetzt als freien BoE-Wurf für jeden Charakter erneut posten?",
+        5
+      ]
+    },
+    {
       "type": "screenshot",
       "value": "boe_popup"
     },
@@ -54,6 +72,24 @@
     {
       "type": "click",
       "value": "RaidLedgerAllMembers"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerAllMembers",
+        "ALLE (2)",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerPickerCell1",
+        "{bot}",
+        5
+      ]
     },
     {
       "type": "screenshot",
@@ -106,16 +142,6 @@
       "value": " - wollte niemand."
     },
     {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerFreeRollText",
-      "value": "Hitem:17922:"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerFreeRollText",
-      "value": "Jetzt als freien BoE-Wurf für jeden Charakter erneut posten?"
-    },
-    {
       "type": "chat_contains",
       "value": " - freier BoE-Wurf für jeden Charakter! /rnd 100, 10 Sekunden."
     },
@@ -142,16 +168,6 @@
       "type": "frame_text_contains",
       "frame": "RaidLedgerExportText",
       "value": ";boe;1-100;{character}"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerAllMembers",
-      "value": "ALLE (2)"
-    },
-    {
-      "type": "frame_text_contains",
-      "frame": "RaidLedgerPickerCell1",
-      "value": "{bot}"
     },
     {
       "type": "no_lua_errors",
