@@ -159,13 +159,25 @@ local function shareEditors()
     ns.queue(table.concat({ "E", tostring(listTime()), table.concat(names, ",") }, ";"))
 end
 
-local function sayHello(ask)
-    if not ns.groupChannel() then return end
-    if ask then ns.queue("HQ;" .. ns.field(ns.playerName())) end
-    -- The ledger's raid and raid ID close the hello (FR-RL-085).
+local saidRaid, raidHelloAt   -- the raid (key and raid ID) our last hello carried, and when to tell the new one (FR-RL-085)
+
+local function raidOfHello()
+    local db = RaidLedgerDB
+    return db and ((db.session or "") .. ";" .. (db.raidID and tostring(db.raidID) or "")) or ";"
+end
+
+-- raidHello sends the hello alone; its raid and raid ID close it (FR-RL-085).
+local function raidHello()
+    saidRaid = raidOfHello()
     local db = ns.ensureDatabase()
     ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0", db.session or "",
         db.raidID and tostring(db.raidID) or "" }, ";"))
+end
+
+local function sayHello(ask)
+    if not ns.groupChannel() then return end
+    if ask then ns.queue("HQ;" .. ns.field(ns.playerName())) end
+    raidHello()
     if ns.hasEditors() and ns.mayEdit() then shareEditors() end
     if ns.rules and ns.rules.share then ns.rules.share() end   -- the item rules (FR-RL-082)
 end
@@ -583,7 +595,9 @@ function ns.onMessage(f, sender)
         -- Its raid (FR-RL-085): a key "<name>-<time>" and digits, or empty; anything else, or an
         -- older ledger without them, is unknown (SC-019).
         local raid, id = f[4], f[5] or ""
-        local valid = raid == "" or (raid and string.len(raid) <= 40 and string.find(raid, "^[%a\128-\255]+%-%d+$"))
+        -- The time has at most 10 digits: date() has nothing to show for a longer one (review of PR #56).
+        local valid = raid == "" or (raid and string.len(raid) <= 40 and string.find(raid, "^[%a\128-\255]+%-%d+$")
+            and string.len(string.match(raid, "%-(%d+)$")) <= 10)
         if raid and valid and (id == "" or (string.len(id) <= 10 and string.find(id, "^%d+$"))) then
             users[key].raid, users[key].raidID = raid, tonumber(id)
         else
@@ -674,6 +688,15 @@ events:SetScript("OnUpdate", function()
     if not settled and settledAt and GetTime() >= settledAt then
         settled = true
         checkRaid()   -- a raid left while logged out is over
+    end
+    -- The ledger's raid changed (an award, a reset, following another raid): say hello again
+    -- after a short random wait, so SETTINGS elsewhere stops marking it (review of PR #56).
+    if not helloAt and not raidHelloAt and saidRaid and saidRaid ~= raidOfHello() and ns.groupChannel() then
+        raidHelloAt = GetTime() + 2 + math.random() * 4
+    end
+    if raidHelloAt and GetTime() >= raidHelloAt then
+        raidHelloAt = nil
+        if ns.groupChannel() and saidRaid ~= raidOfHello() then raidHello() end
     end
     if helloAt and GetTime() >= helloAt then
         helloAt = nil

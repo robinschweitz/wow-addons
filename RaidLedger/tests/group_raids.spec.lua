@@ -85,3 +85,35 @@ test("FR-RL-085 AC-04 the grid fits 25 members", function()
     forge.sketch("group-raids", forge.frame("RaidLedgerFrame"))
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
 end)
+
+-- Review of PR #56 (WEM1, 2026-12-14).
+local function hellosSince(from)
+    local found = {}
+    for i = from + 1, #forge.addonMessages() do
+        local m = forge.addonMessages()[i].message
+        if string.sub(m, 1, 2) == "H;" then table.insert(found, m) end
+    end
+    return found
+end
+
+test("FR-RL-085 a ledger says hello again when its raid changes, so the marks follow at once", function()
+    forge.raid({ "Bob", "Tester", "Cara" })
+    forge.masterLoot({ "Bob", "Tester", "Cara" })             -- Bob is the master looter
+    forge.advance(15, 0.25)                                   -- the hellos of joining are out
+    local from = #forge.addonMessages()
+    local new = "Bob-" .. time()
+    receive("N;" .. new, "Bob")
+    forge.advance(8, 0.25)                                    -- a short random delay, at most 6 s
+    local hellos = hellosSince(from)
+    expect(#hellos).toBe(1)
+    expect(string.sub(hellos[1], -string.len(new) - 2)).toBe(";" .. new .. ";")
+    forge.advance(30, 0.25)
+    expect(#hellosSince(from)).toBe(1)                        -- once per change, not again and again
+end)
+
+test("FR-RL-085 a raid key with a time no clock can show is unknown and hovering it raises no error", function()
+    receive("H;2.13.0;0;Cara-99999999999999999999;", "Cara")
+    forge.frame("RaidLedgerFrame"):Show()
+    forge.click("RaidLedgerSettingsButton")
+    expect(tooltipOf("Cara")).toContain("raid unknown")
+end)
