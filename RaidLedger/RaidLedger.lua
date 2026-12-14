@@ -1764,12 +1764,24 @@ function startNewRaid(quiet, by, session)   -- the local declared above applyNew
     db.trades = nil
     db.log = nil   -- the audit log stays with its raid (FR-RL-075)
     editing = nil
+    if not quiet then
+        -- Rolls of open awards stay with the raid they belong to, not in the new raid's BEUTE
+        -- (as when following another raid; review of PR #55).
+        for i = table.getn(active), 1, -1 do
+            if active[i].record then
+                if selected == active[i] then selected = nil end
+                table.remove(active, i)
+            end
+        end
+    end
     ns.resetTallyAdjustments()
     saved.shown = nil
     db.resetBy = not quiet and (by or field(playerName())) or nil   -- shown in the status bar (FR-RL-084)
     if session then
-        -- Another editor's reset: its new raid is the current one at once (FR-RL-083).
+        -- Another editor's reset: its new raid is the current one at once (FR-RL-083). Every raid
+        -- that started before it is old, also on a ledger that had no raid yet (review of PR #55).
         db.session = session
+        db.oldBefore = sessionStart(session)
         say(string.format(L["%s started a new raid for the whole group at %s; your raid is kept under HISTORY."],
             by, date("%H:%M")))
     elseif not quiet and groupChannel() and ns.mayEdit and ns.mayEdit() then
@@ -1895,6 +1907,16 @@ StaticPopupDialogs["RAIDLEDGER_DELETE_RAID"] = {
     whileDead = 1,
     hideOnEscape = 1,
 }
+
+-- askNewRaid asks before NEW RAID and says when it resets the whole group (FR-RL-083).
+local function askNewRaid()
+    local dialog = StaticPopupDialogs["RAIDLEDGER_NEW_RAID"]
+    dialog.text = (groupChannel() and ns.mayEdit and ns.mayEdit())
+        and L["Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY."]
+        or L["Start a new raid? The current raid is kept under HISTORY."]
+    StaticPopup_Show("RAIDLEDGER_NEW_RAID")
+end
+ns.askNewRaid = askNewRaid
 
 StaticPopupDialogs["RAIDLEDGER_NEW_RAID"] = {
     text = L["Start a new raid? The current raid is kept under HISTORY."],
@@ -3418,7 +3440,7 @@ SlashCmdList["RAIDLEDGER"] = function(message)
         if saved.setKeep(rest) then say(string.format(L["HISTORY keeps the last %d raids."], saved.keep()))
         else say(L["usage: /ledger keep <number> (at least 1)"]) end
     elseif command == "newraid" then
-        if string.lower(rest) == "confirm" then startNewRaid() else StaticPopup_Show("RAIDLEDGER_NEW_RAID") end
+        if string.lower(rest) == "confirm" then startNewRaid() else askNewRaid() end
     elseif command == "" or command == "toggle" then
         ui.toggle()
     elseif ns.commands[command] then

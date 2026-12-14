@@ -143,6 +143,8 @@ L["Choose or enter a recipient name."] = "Empfänger anklicken oder Namen eingeb
 L["Award #%d recorded for %s."] = "Vergabe #%d für %s erfasst."
 L["Enter the website's raid ID to build the export."] = "Raid-ID der Webseite eingeben, dann entsteht der Export."
 L["Export selected: press Ctrl+C and paste it into the raid website's loot import."] = "Export markiert: Strg+C drücken und im Loot-Import der Raid-Webseite einfügen."
+L["Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY."] =
+    "Neuen Raid für die ganze Gruppe beginnen? Jedes Ledger der Gruppe behält den aktuellen Raid unter VERLAUF."
 L["Start a new raid? The current raid is kept under HISTORY."] = "Neuen Raid beginnen? Der aktuelle Raid bleibt unter VERLAUF erhalten."
 
 -- Chat

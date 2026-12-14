@@ -605,7 +605,7 @@ StaticPopupDialogs["RAIDLEDGER_REMOVE_AWARD"] = {
     whileDead = 1,
     hideOnEscape = 1,
 }
-newRaidButton:SetScript("OnClick", function() StaticPopup_Show("RAIDLEDGER_NEW_RAID") end)
+newRaidButton:SetScript("OnClick", function() ns.askNewRaid() end)
 -- setGroupByBoss switches the grouping (saved); the list starts at the top.
 local function setGroupByBoss(on)
     ns.ensureDatabase().groupByBoss = on and true or nil
