@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "icc25_instance"
+  ],
+  "steps": [
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger reset", "client": "member" },
+    { "type": "wait", "value": 5 },
+    { "type": "slash", "value": "/ledger allow {member}" },
+    { "type": "wait", "value": 4 },
+    { "type": "slash", "value": "/ledger rule add 50274 {character}", "client": "member" },
+    { "type": "slash", "value": "/ledger rule on", "client": "member" },
+    { "type": "wait_until", "value": ["chat", "{member} hat die Gegenstandsregeln geteilt: Sammler aus, Splitter {character}", 20] },
+    { "type": "click", "value": "RaidLedgerTabloot" },
+    { "type": "quest_add", "value": "shadowmourne_shards" },
+    { "type": "instance_shard_kill", "value": "festergut" },
+    { "type": "wait", "value": 8 },
+    { "type": "screenshot", "value": "shard_by_shared_rule" }
+  ],
+  "checks": [
+    { "type": "player_in_world", "value": true },
+    { "type": "global_equals", "path": "RaidLedgerDB.rules.items.50274.name", "value": "{character}", "covers": ["FR-RL-082"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.history.1.itemID", "value": 50274, "covers": ["FR-RL-082", "FR-RL-038"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.history.1.recipient", "value": "{character}", "covers": ["FR-RL-082", "FR-RL-038"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.history.1.rule", "value": true, "covers": ["FR-RL-082", "FR-RL-038"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerRulesLine", "value": "Splitter: {character}", "covers": ["FR-RL-070", "FR-RL-082"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.history.1.itemID", "value": 50274, "client": "member", "covers": ["FR-RL-082"] },
+    { "type": "no_lua_errors", "value": true },
+    { "type": "no_lua_errors", "value": true, "client": "member" }
+  ]
+}
