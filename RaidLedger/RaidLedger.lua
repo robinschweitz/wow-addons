@@ -1423,7 +1423,7 @@ local function acceptSession(session, sender, mark, id)
         else
             saved.close()
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
-            db.instance = id
+            db.instance, db.resetBy = id, nil
             db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
             editing = nil
         end
@@ -1766,6 +1766,7 @@ function startNewRaid(quiet, by, session)   -- the local declared above applyNew
     editing = nil
     ns.resetTallyAdjustments()
     saved.shown = nil
+    db.resetBy = not quiet and (by or field(playerName())) or nil   -- shown in the status bar (FR-RL-084)
     if session then
         -- Another editor's reset: its new raid is the current one at once (FR-RL-083).
         db.session = session
@@ -1790,6 +1791,20 @@ end
 -- current raid is kept under HISTORY. Wishlists are told with
 -- "R;session;origin", since they follow only newer raids by themselves; a
 -- ledger that only follows another ledger's raid (`follow`) tells nobody.
+-- saved.raidLine is the current raid in one line for the status bar
+-- (FR-RL-084): whose raid, since when, its raid ID and who reset it; nil
+-- before any raid.
+function saved.raidLine()
+    local db = ensureDatabase()
+    if not db.session and not db.resetBy then return nil end
+    local reset = db.resetBy and string.format(L[", reset by %s"], db.resetBy) or ""
+    if not db.session or table.getn(db.history or {}) == 0 then return L["New raid, no loot yet"] .. reset end
+    local owner = string.match(db.session, "^(.-)%-%d+$") or "?"
+    local start = sessionStart(db.session) or db.startedAt
+    local id = db.raidID and string.format(" (#%s)", tostring(db.raidID)) or ""
+    return string.format(L["Raid of %s since %s"], owner, start and date(L["%m/%d %H:%M"], start) or "?") .. id .. reset
+end
+
 function saved.reopen(raid, follow)
     local db = ensureDatabase()
     for i, other in ipairs(db.raids) do
@@ -3166,6 +3181,7 @@ ns.testHooks = {
 -- ns.core: what the window reads and does. State stays here; the window only
 -- draws it and passes names typed or clicked.
 ns.core = {
+    raidLine = function() return saved.raidLine() end,
     roster = roster, L = L, SPEC_NAMES = SPEC_NAMES, stateLabels = stateLabels, NO_TALLY = NO_TALLY,
     ROLL_LIMITS = ROLL_LIMITS, TIE_LIMITS = TIE_LIMITS, MAX_ACTIVE = MAX_ACTIVE, EXPORT_FORMAT = EXPORT_FORMAT,
     active = function() return active end,

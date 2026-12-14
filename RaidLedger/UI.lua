@@ -286,6 +286,22 @@ status:SetJustifyH("LEFT")
 status:SetWordWrap(false)
 status:SetText(L["Pick a tab above  |  /ledger help"])
 
+-- The status bar names the current raid (FR-RL-084); a message the window
+-- shows there stays 10 seconds first.
+local statusUntil = 0
+local function raidStatus()
+    local line = ns.core and ns.core.raidLine and ns.core.raidLine()
+    status:SetText(line or L["Pick a tab above  |  /ledger help"])
+end
+-- Runs only while a message waits to give way to the raid line again.
+local statusTicker = CreateFrame("Frame", nil, Ledger)
+statusTicker:Hide()
+statusTicker:SetScript("OnUpdate", function(self)
+    if GetTime() < statusUntil then return end
+    self:Hide()
+    raidStatus()
+end)
+
 local tabs, tabOrder, current = {}, {}, nil
 local TAB_X = 18
 
@@ -325,12 +341,17 @@ end
 
 function ui.refresh()
     classes = nil   -- the group may have changed
+    if GetTime() >= statusUntil then raidStatus() end
     ns.core.refreshLinks()
     drawTabs()
     if current and current.refresh and Ledger:IsShown() then current.refresh() end
 end
 
-function ui.status(text) status:SetText(text or "") end
+function ui.status(text)
+    status:SetText(text or "")
+    statusUntil = GetTime() + 10
+    statusTicker:Show()
+end
 function ui.shown() return Ledger:IsShown() end
 function ui.tab() return current and current.id end
 
@@ -459,6 +480,7 @@ events:SetScript("OnEvent", function()
             ForgeTestBridge:RegisterFrame("RaidLedgerTab" .. tab.id, tab.button)
         end
         ForgeTestBridge:RegisterFrame("RaidLedgerResize", grip)
+        ForgeTestBridge:RegisterFrame("RaidLedgerStatus", status)   -- FR-RL-084
     end
 end)
 -- FR-RL-067: the window starts closed at login (user request, 2026-12-04);
