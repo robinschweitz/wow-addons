@@ -685,16 +685,21 @@ L[" (changed)"] = " (geändert)"
 L["disenchanter: %s"] = "Entzauberer: %s"
 L["items of %s: %s"] = "Items von %s: %s"
 L["Changed by %s at %s."] = "Geändert von %s (%s)."
+L["%m/%d %H:%M"] = "%d.%m. %H:%M"
+L["RULES"] = "REGELN"
+L["rules: collector %s, shards %s, blood %s"] = "Regeln: Sammler %s, Splitter %s, Blut %s"
+L[" (hand-outs not announced)"] = " (Vergaben nicht angesagt)"
+L["%s shared the item rules: collector %s, shards %s, blood %s."] = "%s hat die Gegenstandsregeln geteilt: Sammler %s, Splitter %s, Blut %s."
 L["%s gave it to %s at %s."] = "%s hat es an %s gegeben (%s)."
 L["Nothing changed in this raid's ledger yet. Every RaidLedger in the raid shares its changes."] =
     "Noch keine Änderung in diesem Raid. Jeder RaidLedger im Raid teilt seine Änderungen."
 L["No line matches the filter or the search."] = "Keine Zeile passt zum Filter oder zur Suche."
 L["Show only lines that contain this text: a player, a name or an item"] =
     "Nur Zeilen mit diesem Text zeigen: ein Spieler, ein Name oder ein Gegenstand"
-L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors)"] =
-    "Alle Zeilen zeigen oder nur Handel, Vergaben, Korrekturen oder den Rest (Entzauberer, Freigabe)"
-L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter and the editors (the log changes nothing)"] =
-    "Was sich in diesem Raid geändert hat, wer es war und wann: Handel, Vergaben, Korrekturen, Entzauberer und Freigabe (das Protokoll ändert nichts)"
+L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors, item rules)"] =
+    "Alle Zeilen zeigen oder nur Handel, Vergaben, Korrekturen oder den Rest (Entzauberer, Freigabe, Regeln)"
+L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter, the editors and the item rules (the log changes nothing)"] =
+    "Was sich in diesem Raid geändert hat, wer es war und wann: Handel, Vergaben, Korrekturen, Entzauberer, Freigabe und Regeln (das Protokoll ändert nichts)"
 
 -- Boss names (FR-RL-040). ASSUMPTION: the German encounter names below; a
 -- learned client name wins for every boss but the grouped ones.

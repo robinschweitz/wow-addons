@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group",
+    "raid_lead"
+  ],
+  "steps": [
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger reset", "client": "member" },
+    { "type": "wait", "value": 8 },
+    { "type": "master_looter", "value": "member" },
+    { "type": "wait", "value": 3 },
+    { "type": "slash", "value": "/ledger rule add 50274 {character}", "client": "member" },
+    { "type": "slash", "value": "/ledger rule on", "client": "member" },
+    { "type": "click", "value": "RaidLedgerTablog" },
+    { "type": "wait_until", "value": ["frame", "RaidLedgerLogRow1", "{member}: Regeln: Sammler aus, Splitter {character}, Blut {character}", 20] },
+    { "type": "screenshot", "value": "lead_log" },
+    { "type": "slash", "value": "/ledger collect on" },
+    { "type": "click", "value": "RaidLedgerTablog", "client": "member" },
+    { "type": "wait_until", "value": ["frame", "RaidLedgerLogRow1", "{character}: Regeln: Sammler {character}, Splitter {character}", 20], "client": "member" },
+    { "type": "screenshot", "value": "member_log", "client": "member" }
+  ],
+  "checks": [
+    { "type": "global_equals", "path": "RaidLedgerDB.rules.items.50274.name", "value": "{character}", "covers": ["FR-RL-082"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.rules.enabled", "value": true, "covers": ["FR-RL-082"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.rules.collect", "value": true, "client": "member", "covers": ["FR-RL-082"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.rules.collector", "value": "{character}", "client": "member", "covers": ["FR-RL-082"] },
+    { "type": "chat_contains", "value": "{member} hat die Gegenstandsregeln geteilt: Sammler aus, Splitter {character}, Blut {character}.", "covers": ["FR-RL-082"] },
+    { "type": "chat_contains", "value": "{character} hat die Gegenstandsregeln geteilt: Sammler {character}, Splitter {character}, Blut {character}.", "client": "member", "covers": ["FR-RL-082"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerLogRow2", "value": "{member}: Regeln: Sammler aus, Splitter {character}", "covers": ["FR-RL-075", "FR-RL-082"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerLogRow1", "value": "{character}: Regeln: Sammler {character}", "client": "member", "covers": ["FR-RL-075", "FR-RL-082"] },
+    { "type": "no_lua_errors", "value": true },
+    { "type": "no_lua_errors", "value": true, "client": "member" }
+  ]
+}

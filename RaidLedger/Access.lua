@@ -164,6 +164,7 @@ local function sayHello(ask)
     if ask then ns.queue("HQ;" .. ns.field(ns.playerName())) end
     ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0" }, ";"))
     if ns.hasEditors() and ns.mayEdit() then shareEditors() end
+    if ns.rules and ns.rules.share then ns.rules.share() end   -- the item rules (FR-RL-082)
 end
 
 ---------------------------------------------------------------------------
@@ -536,6 +537,10 @@ function ns.onMessage(f, sender)
         return false
     elseif kind == "E" then
         acceptEditors(f, sender)
+        return true
+    elseif kind == "G" then
+        checkRaid()
+        if ns.rules and ns.rules.accept then ns.rules.accept(f, sender) end   -- MSG-RL-15
         return true
     else
         return false
