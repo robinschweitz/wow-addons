@@ -129,3 +129,49 @@ test("FR-RL-083 AC-07 in a party with no listed editor NEW RAID stays local", fu
     forge.advance(10, 0.25)
     expect(#resets(from)).toBe(0)
 end)
+
+-- Review of PR #55 (WEM1, 2026-12-14).
+test("FR-RL-083 a ledger without a raid keeps the new raid when the old one comes back", function()
+    forge.raid({ "Bob", "Tester", "Cara" })
+    forge.masterLoot({ "Bob", "Tester", "Cara" })             -- Bob is the master looter
+    forge.advance(1, 0.25)
+    db().session, db().history, db().closedSession, db().oldBefore = nil, {}, nil, nil   -- a fresh ledger
+    local new = "Bob-" .. time()
+    receive("N;" .. new, "Bob")
+    expect(db().session).toBe(new)
+    awardFrom("Bob-" .. (time() - 3600), "Bob", 7, "Dave")    -- a sync answer from last week's raid
+    expect(db().session).toBe(new)
+end)
+
+test("FR-RL-083 an item still to be rolled stays with the raid N closes, not in BEUTE", function()
+    forge.raid({ "Bob", { name = "Tester", rank = 2 }, "Cara" })   -- Tester leads the raid and may start rolls
+    forge.masterLoot({ "Bob", "Tester", "Cara" })             -- Bob is the master looter
+    forge.advance(1, 0.25)
+    db().session = "Tester-" .. (time() - 1800)
+    ownAward()
+    forge.frame("RaidLedgerFrame"):Show()
+    forge.ns().rollBagItem(CREST)                            -- an item from the bags, its roll in BEUTE
+    forge.advance(1, 0.25)
+    forge.click("RaidLedgerTabButtonLoot")
+    expect(forge.findText("Abyssal Crest", true)).toBeTruthy()
+    receive("N;Bob-" .. (time() + 1), "Bob")
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.advance(1, 0.25)
+    expect(forge.findText("Abyssal Crest", true)).toBeFalsy()
+end)
+
+test("FR-RL-083 the NEW RAID question says when it resets the whole group", function()
+    local function question()
+        forge.slash("/ledger newraid")
+        local popups = forge.popups()
+        expect(popups[#popups].which).toBe("RAIDLEDGER_NEW_RAID")
+        return forge.english(forge.frame("StaticPopupDialogs").RAIDLEDGER_NEW_RAID.text)
+    end
+    forge.raid({ "Tester", "Bob", "Cara" })
+    forge.masterLoot({ "Tester", "Bob", "Cara" })             -- Tester is the master looter
+    forge.advance(1, 0.25)
+    expect(question()).toBe("Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY.")
+    forge.stub("GetNumRaidMembers", function() return 0 end)   -- alone: the old question
+    forge.stub("GetNumPartyMembers", function() return 0 end)
+    expect(question()).toBe("Start a new raid? The current raid is kept under HISTORY.")
+end)
