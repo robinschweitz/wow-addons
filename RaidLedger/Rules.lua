@@ -176,7 +176,9 @@ local function content()
     local data = db()
     local shard = data.items[SHARD] and data.items[SHARD].name
     return table.concat({ (data.enabled and "1" or "0") .. (data.quiet and "1" or "0") .. (data.collect and "1" or "0"),
-        sendable(data.collector), sendable(shard), sendable(data.blood) }, ";")
+        -- An empty collector means "me" on this ledger, so the group gets our name (FR-RL-065).
+        sendable(data.collector or (data.collect and ns.field(ns.playerName())) or nil), sendable(shard),
+        sendable(data.blood) }, ";")
 end
 
 -- logRules: one line in the audit log (FR-RL-075) with the rule set as it is now.

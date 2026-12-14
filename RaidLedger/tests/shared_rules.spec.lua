@@ -172,3 +172,13 @@ test("FR-RL-082 a name typed in the ITEM RULES window is shared once the player 
     expect(#shared).toBe(1)
     expect(string.find(shared[1], ";Heiler;", 1, true)).toBeTruthy()
 end)
+
+test("FR-RL-082 a collector without a name is shared as this ledger's player", function()
+    local from = #forge.addonMessages()
+    forge.slash("/ledger collect off")
+    forge.slash("/ledger collect me")
+    forge.slash("/ledger collect on")
+    forge.advance(10, 0.25)
+    local shared = sent(from)
+    expect(string.find(shared[#shared], "^G;%d+;%d%d1;Tester;", 1)).toBeTruthy()
+end)
