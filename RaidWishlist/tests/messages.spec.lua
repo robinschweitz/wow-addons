@@ -139,3 +139,20 @@ end)
 test("MSG-RW-7 unauthorized wishlist import (another character's) changes nothing", function()
     expect(importChanges("WL2;Alice;1792130000;0\n20513;ms;0;1;")).toBeFalsy()
 end)
+
+test("MSG-RW-8 the group: Lead leads the raid", function()
+    forge.raid({ { name = "Lead", rank = 2 }, "Alice" })     -- Lead leads the raid (FR-RW-013)
+    forge.advance(10, 0.25)
+end)
+
+test("MSG-RW-8 malformed new-raid messages are dropped", function()
+    local now = time()
+    unchanged({ "N", "Lead" }, { "N;", "Lead" }, { "N;Lead", "Lead" }, { "N;Alice-" .. now, "Lead" },
+        { "N;Lead-" .. (now + 3600), "Lead" }, { "N;Lead-abc", "Lead" }, { "N;Lead-" .. now .. ";x", "Lead" },
+        { "N;Lead-1", "Lead" })
+end)
+
+test("MSG-RW-8 unauthorized new-raid messages are dropped", function()
+    local now = time()
+    unchanged({ "N;Stranger-" .. now, "Stranger" }, { "N;Alice-" .. now, "Alice" })
+end)
