@@ -14,7 +14,7 @@ test("the window and the import are German and fit", function()
     forge.slash("/wish")
     expect(forge.findText("RaidWishlist")).toBeTruthy()   -- the name, like RaidLedger
     expect(forge.findText("Noch keine Wunschliste.\nExport auf der Gildenwebseite kopieren, dann IMPORT.")).toBeTruthy()
-    expect(forge.findText("AUTO-WURF: AUS")).toBeTruthy()
+    expect(forge.findText("AUTO-WURF: AUS")).toBeFalsy()      -- auto-roll is switched off (FR-RW-014)
     expect(forge.layoutIssues("RaidWishlistFrame")).toEqual({})
     forge.click("RaidWishlistImportOpen")
     expect(forge.layoutIssues("RaidWishlistImportPanel")).toEqual({})
@@ -37,7 +37,7 @@ test("the roll prompt is German and fits", function()
     expect(forge.findText("Priorität 1, MS 31-130  -  BiS")).toBeTruthy()
     expect(forge.layoutIssues("RaidWishlistPrompt")).toEqual({})
     forge.slash("/wish help")
-    expect(forge.chat()).toContain("RaidWishlist: /wish auto on|off - automatisch auf Wünsche würfeln (z. B. wenn du kurz weg bist)")
+    for _, line in ipairs(forge.chat()) do expect(string.find(line, "/wish auto", 1, true)).toBeNil() end
 end)
 
 test("NFR-RW-001 every German editor and settings button fits its panel", function()
@@ -51,4 +51,14 @@ test("NFR-RW-001 every German editor and settings button fits its panel", functi
     expect("RaidWishlistReminderKeywords").toBeShown()
     expect(forge.layoutIssues("RaidWishlistSettingsPanel")).toEqual({})
     forge.sketch("german-settings-buttons", RaidWishlistSettingsPanel)
+end)
+
+test("FR-RW-014 AC-05 with auto-roll allowed again, its button and help are German", function()
+    forge.ns().autoRollAllowed = true
+    forge.slash("/wish")
+    forge.slash("/wish")
+    expect(forge.findText("AUTO-WURF: AUS")).toBeTruthy()
+    expect(forge.layoutIssues("RaidWishlistFrame")).toEqual({})
+    forge.slash("/wish help")
+    expect(forge.chat()).toContain("RaidWishlist: /wish auto on|off - automatisch auf Wünsche würfeln (z. B. wenn du kurz weg bist)")
 end)

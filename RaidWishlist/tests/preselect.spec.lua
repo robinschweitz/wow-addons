@@ -48,6 +48,7 @@ local function focusAward(id)
 end
 
 test("FR-RW-012 a main-spec choice rolls 1-100 when the roll starts, with auto-roll off", function()
+    forge.ns().autoRollAllowed = true   -- these specs keep auto-roll working for when it comes back (FR-RW-014 AC-05)
     forge.stub("RandomRoll", function(low, high) table.insert(rolls, { low, high }) end)
     forge.raid({ "Lead", "Bob", "Tester" })
     forge.slash("/wish")

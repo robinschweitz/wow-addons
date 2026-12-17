@@ -51,13 +51,15 @@ end
 function preselect.label(itemID)
     local choice = choices()[itemID]
     if not choice then return "" end
-    if choice.kind == "os" then return L["AUTO OS"] end
-    if choice.kind == "fr" then return L["AUTO FOCUS"] end
+    -- Without rolls by themselves the choice only prepares the prompt (FR-RW-014): PICK, not AUTO.
+    local auto = ns.autoRollAllowed
+    if choice.kind == "os" then return auto and L["AUTO OS"] or L["PICK OS"] end
+    if choice.kind == "fr" then return auto and L["AUTO FOCUS"] or L["PICK FOCUS"] end
     if choice.kind == "enh" then
         local low, high = range(choice)
-        return string.format(L["AUTO MS %d-%d"], low, high)
+        return string.format(auto and L["AUTO MS %d-%d"] or L["PICK MS %d-%d"], low, high)
     end
-    return L["AUTO MS"]
+    return auto and L["AUTO MS"] or L["PICK MS"]
 end
 
 -- preselect.entryFor: the roll to make for `itemID` in roll mode `m`, or nil.
