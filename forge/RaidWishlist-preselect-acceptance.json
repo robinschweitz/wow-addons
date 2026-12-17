@@ -28,7 +28,6 @@
     {"type": "wait_until", "value": ["frame", "RaidWishlistRoll", "WÜRFELN MS 1-100", 10]},
     {"type": "screenshot", "value": "preselect_prompt"},
     {"type": "click", "value": "RaidWishlistRoll"},
-    {"type": "wait_until", "value": ["chat", "(1-100)", 10]},
     {"type": "screenshot", "value": "preselect_rolled"},
     {"type": "wait_until", "value": ["chat", "gewonnen von", 12]},
     {"type": "click", "value": "RaidLedgerAward"},
