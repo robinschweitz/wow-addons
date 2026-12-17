@@ -16,6 +16,7 @@ local function right(region) return math.floor(region:GetRight() + 0.5) end
 local function bottom(region) return math.floor(region:GetBottom() + 0.5) end
 
 test("FR-RW-002 the reminder is off until the player switches it on", function()
+    forge.ns().autoRollAllowed = true   -- these specs keep auto-roll working for when it comes back (FR-RW-014 AC-05)
     forge.slash("/wish edit")
     forge.type("RaidWishlistEditorItem", "20513")
     forge.click("RaidWishlistEditorSave")
@@ -128,6 +129,7 @@ test("FR-RW-002 a saved old default 'roll,würfel' becomes no keyword after /rel
     local char = forge.saved("RaidWishlistDB").chars.Tester
     char.reminderKeywords, char.keywordsChecked = "roll,würfel", nil
     forge.reload()
+    forge.ns().autoRollAllowed = true   -- the reload loaded the addon again (FR-RW-014 AC-05)
     forge.slash("/wish")
     forge.click("RaidWishlistSettingsOpen")
     expect(forge.frame("RaidWishlistReminderKeywords"):GetText()).toBe("")

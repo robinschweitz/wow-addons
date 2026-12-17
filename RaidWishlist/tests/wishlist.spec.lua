@@ -48,6 +48,7 @@ local function rowWith(prefix, item, column, value)
 end
 
 test("the window starts hidden and /wish toggles it", function()
+    forge.ns().autoRollAllowed = true   -- these specs keep auto-roll working for when it comes back (FR-RW-014 AC-05)
     expect("RaidWishlistFrame").toBeHidden()
     forge.slash("/wish")
     expect("RaidWishlistFrame").toBeShown()
@@ -229,6 +230,7 @@ end)
 
 test("the wishlist and the auto-roll switch survive /reload", function()
     forge.reload()
+    forge.ns().autoRollAllowed = true   -- the reload loaded the addon again (FR-RW-014 AC-05)
     expect(#forge.saved("RaidWishlistDB").chars.Tester.items).toBe(3)
     expect(forge.saved("RaidWishlistDB").chars.Tester.auto).toBe(true)
     forge.slash("/wish auto off")

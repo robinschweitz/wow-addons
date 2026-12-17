@@ -6,6 +6,10 @@
 -- awards (addon messages, prefix FLLedger).
 local addonName, ns = ...
 local L = ns.L
+-- Rolls without a click (the general auto-roll and a roll chosen in advance in OPEN, FR-RW-012)
+-- are switched off until Rising Gods confirms they are allowed: an addon that rolls by itself
+-- may count as a bot (FR-RW-014, Gondi's note, 2026-12-17). Set this to true to bring them back.
+ns.autoRollAllowed = false
 local Wishlist = CreateFrame("Frame", "RaidWishlistFrame", UIParent)
 local PREFIX = "FLLedger"
 local AUTO_DELAY = 1        -- seconds before an automatic roll
@@ -1162,6 +1166,14 @@ rollButton:SetPoint("RIGHT", skipButton, "LEFT", -8, 0)
 -- Refresh
 ---------------------------------------------------------------------------
 local function updateAutoButton()
+    -- Without auto-roll (FR-RW-014) its button is gone and the color swatch moves up to IMPORT.
+    colorButton:ClearAllPoints()
+    colorButton:SetPoint("RIGHT", ns.autoRollAllowed and autoButton or importOpen, "LEFT", -6, 0)
+    if not ns.autoRollAllowed then
+        autoButton:Hide()
+        return
+    end
+    autoButton:Show()
     local _, char = ensureDatabase()
     autoButton:SetText(char.auto and L["AUTO-ROLL: ON"] or L["AUTO-ROLL: OFF"])
     local color = char.auto and palette.buttonOn or palette.button
@@ -1686,7 +1698,7 @@ local function onRollStart(f)
         Wishlist:Show()
     end
     local _, char = ensureDatabase()
-    if char.auto or entry.chosen then
+    if ns.autoRollAllowed and (char.auto or entry.chosen) then   -- else the prompt (FR-RW-014)
         pendingRoll = { entry = entry, key = key, at = GetTime() + AUTO_DELAY }
         status:SetText(string.format(L["Auto-roll: %s for %s in a moment."], rangeLabel(entry), itemLink(entry.itemID)))
     else
@@ -1851,7 +1863,7 @@ local function onChatReminder(message, sender)
                 lists.show("wish")
                 Wishlist:Show()
             end
-            if char.auto then
+            if ns.autoRollAllowed and char.auto then   -- else the prompt (FR-RW-014)
                 pendingRoll = { entry = entry, key = key, at = GetTime() + AUTO_DELAY }
                 status:SetText(string.format(L["Auto-roll: %s for %s in a moment."], rangeLabel(entry), itemLink(entry.itemID)))
             else
@@ -1906,6 +1918,10 @@ local function importWishlist()
 end
 
 local function setAuto(on)
+    if not ns.autoRollAllowed then
+        say(L["auto-roll is switched off: rolls need a click."])   -- FR-RW-014
+        return
+    end
     local _, char = ensureDatabase()
     char.auto = on and true or false
     updateAutoButton()
@@ -2291,7 +2307,6 @@ local HELP = {
     L["/wish - show or hide your wishlist"],
     L["/wish import - paste the wishlist export from the guild website"],
     L["/wish edit - add a wishlist item without an export"],
-    L["/wish auto on|off - roll automatically on wishlisted items (e.g. while away)"],
     L["/wish sync - ask the raid lead's ledger for this raid's awards"],
     L["/wish minimap on|off - show or hide the minimap button"],
     L["/wish color [reset] - pick the window color, or go back to the default"],
@@ -2350,7 +2365,12 @@ SlashCmdList["RAIDWISHLIST"] = function(message)
         manualSync.at, manualSync.offered = GetTime(), {}
         if requestSync() then say(L["asked the raid lead's ledger for this raid's awards."]) else say(L["not in a group."]) end
     else
-        for _, line in ipairs(HELP) do say(line) end
+        for i, line in ipairs(HELP) do
+            say(line)
+            if i == 3 and ns.autoRollAllowed then   -- only while auto-roll is allowed (FR-RW-014)
+                say(L["/wish auto on|off - roll automatically on wishlisted items (e.g. while away)"])
+            end
+        end
     end
 end
 
