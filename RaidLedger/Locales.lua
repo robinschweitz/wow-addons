@@ -143,6 +143,8 @@ L["Choose or enter a recipient name."] = "Empfänger anklicken oder Namen eingeb
 L["Award #%d recorded for %s."] = "Vergabe #%d für %s erfasst."
 L["Enter the website's raid ID to build the export."] = "Raid-ID der Webseite eingeben, dann entsteht der Export."
 L["Export selected: press Ctrl+C and paste it into the raid website's loot import."] = "Export markiert: Strg+C drücken und im Loot-Import der Raid-Webseite einfügen."
+L["Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY."] =
+    "Neuen Raid für die ganze Gruppe beginnen? Jedes Ledger der Gruppe behält den aktuellen Raid unter VERLAUF."
 L["Start a new raid? The current raid is kept under HISTORY."] = "Neuen Raid beginnen? Der aktuelle Raid bleibt unter VERLAUF erhalten."
 
 -- Chat
@@ -366,6 +368,9 @@ L["1 award"] = "1 Vergabe"
 L["Select a raid on the left"] = "Links einen Raid auswählen"
 L["Show its awards and export, continue it, or delete it."] = "Vergaben und Export zeigen, fortsetzen oder löschen."
 L["recorded by %s  |  %s  |  raid ID %s"] = "erfasst von %s  |  %s  |  Raid-ID %s"
+L["reset by %s"] = "zurückgesetzt von %s"
+L["%s started a new raid for the whole group at %s; your raid is kept under HISTORY."] = "%s hat um %s einen neuen Raid für die ganze Gruppe begonnen; dein Raid bleibt unter VERLAUF."
+L["new raid for the whole group: the award ledger is empty; the last raid is kept under HISTORY."] = "Neuer Raid für die ganze Gruppe: die Vergaben sind leer; der letzte Raid bleibt unter VERLAUF."
 L["TALLY OF THIS RAID (%d)"] = "ZÄHLUNG DIESES RAIDS (%d)"
 L["MS %d  OS %d"] = "MS %d  OS %d"
 L["tok. MS %d  OS %d"] = "Tok. MS %d  OS %d"

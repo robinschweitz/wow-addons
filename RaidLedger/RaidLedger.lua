@@ -271,7 +271,7 @@ function saved.trim()
 end
 
 -- saved.close keeps the current raid as a saved raid, when it holds anything.
-function saved.close()
+function saved.close(by)
     local db = ensureDatabase()
     local hasTally = next(db.tallyAdjust or {}) ~= nil
     if table.getn(db.history) == 0 and not hasTally then return end
@@ -279,7 +279,7 @@ function saved.close()
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
         tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, rollMode = db.rollMode,
-        closedAt = time(), instance = db.instance })
+        closedAt = time(), instance = db.instance, closedBy = by })   -- who reset it (FR-RL-083)
     saved.trim()
 end
 
@@ -1605,6 +1605,22 @@ ns.syncHooks = {
     busy = function() return outbox[1] ~= nil end,
 }
 
+-- applyNewRaid takes another editor's whole-raid reset (N, MSG-RL-16): the new
+-- raid's key must be the sender's own, fresh (5 minutes ahead to an hour behind
+-- this clock) and newer than the current raid; anything else changes nothing.
+local startNewRaid   -- defined with NEW RAID below
+local function applyNewRaid(f, sender)
+    if table.getn(f) ~= 2 or ns.testMode then return end
+    local name, at = string.match(f[2], "^([%a\128-\255]+)%-(%d+)$")
+    at = tonumber(at)
+    if not name or lower(name) ~= lower(sender) or not at or at > time() + 300 or at < time() - 3600 then return end
+    local db = ensureDatabase()
+    local current = sessionStart(db.session) or db.startedAt
+    if f[2] == db.session or (current and at <= current) then return end
+    if not (ns.trusts and ns.trusts(sender)) then return end
+    startNewRaid(false, sender, f[2])
+end
+
 local function onAddonMessage(prefix, message, channel, sender)
     if prefix ~= SYNC_PREFIX or type(message) ~= "string" or not sender or isPlayer(sender) then return end
     if channel ~= "RAID" and channel ~= "PARTY" or not inGroup(sender) then return end
@@ -1626,6 +1642,8 @@ local function onAddonMessage(prefix, message, channel, sender)
         ns.catchUp.missing(f, sender)
     elseif f[1] == "D" then
         roster.applyDisenchanter(f, sender)
+    elseif f[1] == "N" then
+        applyNewRaid(f, sender)
     elseif ns.moduleMessage then
         ns.moduleMessage(f, sender)   -- kinds of the modules, e.g. a mate's trade X (Modules.lua, FR-RL-060)
     end
@@ -1714,13 +1732,15 @@ end
 -- A new raid starts an empty ledger, so its loot is never exported under the
 -- previous raid's ID. The finished raid is kept under HISTORY (FR-RL-023).
 -- Award IDs keep counting up.
-local function startNewRaid(quiet)
+-- startNewRaid(quiet, by, session): `by` and `session` come with another editor's
+-- whole-raid reset (N, FR-RL-083): who reset the raid, and the new raid's key.
+function startNewRaid(quiet, by, session)   -- the local declared above applyNewRaid
     if ns.testMode then
         say(L["not in test mode: end it first (/ledger test off)."])
         return
     end
     local db = ensureDatabase()
-    saved.close()
+    saved.close(not quiet and (by or field(playerName())) or nil)
     db.history = {}
     db.startedAt = nil
     db.raidID = nil
@@ -1744,9 +1764,33 @@ local function startNewRaid(quiet)
     db.trades = nil
     db.log = nil   -- the audit log stays with its raid (FR-RL-075)
     editing = nil
+    if not quiet then
+        -- Rolls of open awards stay with the raid they belong to, not in the new raid's BEUTE
+        -- (as when following another raid; review of PR #55).
+        for i = table.getn(active), 1, -1 do
+            if active[i].record then
+                if selected == active[i] then selected = nil end
+                table.remove(active, i)
+            end
+        end
+    end
     ns.resetTallyAdjustments()
     saved.shown = nil
-    if not quiet then say(L["new raid: the award ledger is empty; the last raid is kept under HISTORY."]) end
+    if session then
+        -- Another editor's reset: its new raid is the current one at once (FR-RL-083). Every raid
+        -- that started before it is old, also on a ledger that had no raid yet (review of PR #55).
+        db.session = session
+        db.oldBefore = sessionStart(session)
+        say(string.format(L["%s started a new raid for the whole group at %s; your raid is kept under HISTORY."],
+            by, date("%H:%M")))
+    elseif not quiet and groupChannel() and ns.mayEdit and ns.mayEdit() then
+        -- An editor's NEW RAID resets the raid for the whole group (FR-RL-083, MSG-RL-16).
+        db.session = field(playerName()) .. "-" .. time()
+        table.insert(outbox, 1, "N;" .. db.session)
+        say(L["new raid for the whole group: the award ledger is empty; the last raid is kept under HISTORY."])
+    elseif not quiet then
+        say(L["new raid: the award ledger is empty; the last raid is kept under HISTORY."])
+    end
     -- A reopened saved raid (quiet) keeps the item rules (FR-RL-069) and the roll mode (FR-RL-073).
     if not quiet and ns.rules and ns.rules.reset then ns.rules.reset() end
     if not quiet then db.rollMode = nil end
@@ -1848,6 +1892,16 @@ StaticPopupDialogs["RAIDLEDGER_DELETE_RAID"] = {
     whileDead = 1,
     hideOnEscape = 1,
 }
+
+-- askNewRaid asks before NEW RAID and says when it resets the whole group (FR-RL-083).
+local function askNewRaid()
+    local dialog = StaticPopupDialogs["RAIDLEDGER_NEW_RAID"]
+    dialog.text = (groupChannel() and ns.mayEdit and ns.mayEdit())
+        and L["Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY."]
+        or L["Start a new raid? The current raid is kept under HISTORY."]
+    StaticPopup_Show("RAIDLEDGER_NEW_RAID")
+end
+ns.askNewRaid = askNewRaid
 
 StaticPopupDialogs["RAIDLEDGER_NEW_RAID"] = {
     text = L["Start a new raid? The current raid is kept under HISTORY."],
@@ -3370,7 +3424,7 @@ SlashCmdList["RAIDLEDGER"] = function(message)
         if saved.setKeep(rest) then say(string.format(L["HISTORY keeps the last %d raids."], saved.keep()))
         else say(L["usage: /ledger keep <number> (at least 1)"]) end
     elseif command == "newraid" then
-        if string.lower(rest) == "confirm" then startNewRaid() else StaticPopup_Show("RAIDLEDGER_NEW_RAID") end
+        if string.lower(rest) == "confirm" then startNewRaid() else askNewRaid() end
     elseif command == "" or command == "toggle" then
         ui.toggle()
     elseif ns.commands[command] then
