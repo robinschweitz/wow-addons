@@ -32,6 +32,7 @@ end
 -- The messages change nothing: saved data, messages sent and errors stay as they were.
 local function unchanged(...)
     local messages = { ... }
+    forge.advance(7, 0.25)   -- a hello about an earlier test's raid change goes out first (FR-RL-085)
     local before, sent, errors = dump(db()), #forge.addonMessages(), #forge.errors()
     for _, each in ipairs(messages) do receive(each[1], each[2], each[3]) end
     forge.advance(3, 0.25)
