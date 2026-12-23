@@ -42,9 +42,7 @@ local patterns = {}
 local syncAt            -- when to ask the group for the shared ledger (after login)
 local wishAskAt         -- when to ask the group's wishlist addons for their lists
 local groupSize = 0
--- Members' wishlists, shared by RaidWishlist ("W" messages). Kept for this
--- session only; the ledger asks again after a login or /reload.
-local wishlists = {}    -- lower(name) -> { name, at, items = { [itemID] = { spec, enhanced, rank } } }
+local wishlists = ns.wishlists   -- members' wishlists (Wishlists.lua)
 
 local function trim(value)
     return (value or ""):match("^%s*(.-)%s*$")
@@ -365,50 +363,6 @@ end
 local function tallyOf(counts, name, kind)
     local entry = counts[lower(name)]
     return entry and entry[kind] or 0
-end
-
--- applyWishlist reads "W;<exported at>;<part>;<parts>;<itemID>:<m|o>:<0|1>:<rank>,...".
--- Part 1 starts a fresh copy of the sender's list.
-local function applyWishlist(f, sender)
-    local at, part, parts = tonumber(f[2]) or 0, tonumber(f[3]), tonumber(f[4])
-    if not part or not parts or part < 1 or part > parts or parts > 20 then return false end
-    local key = lower(sender)
-    local list = wishlists[key]
-    if part == 1 or not list or list.at ~= at then
-        list = { name = sender, at = at, items = {} }
-        wishlists[key] = list
-    end
-    for itemID, spec, enhanced, rank in string.gmatch(f[5] or "", "(%d+):([mo]):([01]):(%d+)") do
-        list.items[tonumber(itemID)] = { spec = spec == "o" and "os" or "ms", enhanced = enhanced == "1", rank = tonumber(rank) }
-    end
-    return true
-end
-
--- wishersOf lists who wished for an item: main spec first, then by rank.
-local function wishersOf(itemID)
-    local list = {}
-    if not itemID then return list end
-    for _, wishlist in pairs(wishlists) do
-        local wish = wishlist.items[itemID]
-        if wish then
-            table.insert(list, { name = wishlist.name, spec = wish.spec, enhanced = wish.enhanced, rank = wish.rank })
-        end
-    end
-    table.sort(list, function(a, b)
-        if a.spec ~= b.spec then return a.spec == "ms" end
-        if a.rank ~= b.rank then return a.rank < b.rank end
-        return a.name < b.name
-    end)
-    return list
-end
-
-local function wishOf(name, itemID)
-    local wishlist = wishlists[lower(name or "")]
-    return wishlist and itemID and wishlist.items[itemID]
-end
-
-local function knowsWishlists()
-    return next(wishlists) ~= nil
 end
 
 local function summaryLine(name)
@@ -1633,7 +1587,7 @@ local function onAddonMessage(prefix, message, channel, sender)
     elseif f[1] == "Q" and lower(f[3] or "") == lower(sender) then
         answerSync(sender)
     elseif f[1] == "W" then
-        if applyWishlist(f, sender) then ui.refresh() end
+        if wishlists.apply(f, sender) then ui.refresh() end
     elseif f[1] == "T" then
         roster.applyAdjust(f, sender)
     elseif f[1] == "V" then
@@ -3203,7 +3157,8 @@ ns.core = {
     end,
     sortedRollLog = sortedRollLog, tallies = tallies, tallyOf = tallyOf, focusCount = roster.focusCount, isToken = isToken,
     rollLabel = rollLabel, itemCount = itemCount, ranksAbove = ranksAbove, winningRoll = winningRoll,
-    wishersOf = wishersOf, wishOf = wishOf, knowsWishlists = knowsWishlists, summaryLine = summaryLine,
+    wishersOf = wishlists.wishersOf, wishOf = wishlists.wishOf, knowsWishlists = wishlists.known,
+    summaryLine = summaryLine,
     isOpenAward = isOpenAward, itemIDFromLink = itemIDFromLink, isActive = isActive,
     rollSeconds = rollSeconds, tieSeconds = tieSeconds,
     startRoll = function(free) if free then startFreeRoll() else startSelectedRoll() end end,
