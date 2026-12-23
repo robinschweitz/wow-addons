@@ -5,6 +5,7 @@
 ## Version: 2.12.0
 ## SavedVariables: RaidLedgerDB
 Locales.lua
+Wishlists.lua
 RaidLedger.lua
 Modules.lua
 UI.lua
