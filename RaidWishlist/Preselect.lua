@@ -26,8 +26,8 @@ local function mode() return wl.ensureDatabase().raid.mode or "e" end
 -- focusWins: items this player won with a focus roll in the followed raid.
 local function focusWins()
     local n = 0
-    for _, award in ipairs(wl.sortedAwards()) do
-        if award.spec == "fr" and award.state ~= "deleted" and wl.isPlayer(wl.awardOwner(award)) then n = n + 1 end
+    for _, award in ipairs(ns.awards.sortedAwards()) do
+        if award.spec == "fr" and award.state ~= "deleted" and wl.isPlayer(ns.awards.awardOwner(award)) then n = n + 1 end
     end
     return n
 end
@@ -51,13 +51,15 @@ end
 function preselect.label(itemID)
     local choice = choices()[itemID]
     if not choice then return "" end
-    if choice.kind == "os" then return L["AUTO OS"] end
-    if choice.kind == "fr" then return L["AUTO FOCUS"] end
+    -- Without rolls by themselves the choice only prepares the prompt (FR-RW-014): PICK, not AUTO.
+    local auto = ns.autoRollAllowed
+    if choice.kind == "os" then return auto and L["AUTO OS"] or L["PICK OS"] end
+    if choice.kind == "fr" then return auto and L["AUTO FOCUS"] or L["PICK FOCUS"] end
     if choice.kind == "enh" then
         local low, high = range(choice)
-        return string.format(L["AUTO MS %d-%d"], low, high)
+        return string.format(auto and L["AUTO MS %d-%d"] or L["PICK MS %d-%d"], low, high)
     end
-    return L["AUTO MS"]
+    return auto and L["AUTO MS"] or L["PICK MS"]
 end
 
 -- preselect.entryFor: the roll to make for `itemID` in roll mode `m`, or nil.
@@ -174,7 +176,7 @@ for name, button in pairs(buttons) do
         if name == "Enhanced" then
             local _, char = wl.ensureDatabase()
             local current = choices()[menu.itemID]
-            local prefill = current and current.kind == "enh" and current.points or wl.enhancedPoints(char)
+            local prefill = current and current.kind == "enh" and current.points or ns.rollRange.enhancedPoints(char)
             points:SetText(prefill and prefill > 0 and tostring(prefill) or "")
             hint:SetText("")
             layout(true)

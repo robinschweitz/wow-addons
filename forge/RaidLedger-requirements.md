@@ -674,6 +674,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 ### NFR-RL-002 - New features in their own files
 - **Status:** Not implemented
 - **Source:** Planning 2026-11-30: `RaidLedger.lua` already works around Lua 5.1's limit of 200 local variables per function (its `roster` table holds "the core's functions that do not fit in the main chunk's 200 locals").
+- **Change (2026-12-23, robinschweitz/wow-addons#60):** every `.lua` file of RaidLedger (not `tests/`) MUST use at most 180 local variables at its top level, and `.github/scripts/check_locals.py` fails CI above that. `RaidLedger.lua` uses 147 (2026-12-23); it moves one part per pull request into its own file (first `Wishlists.lua`, robinschweitz/wow-addons#61).
 - **Statement:** The code of FR-RL-038, FR-RL-039 and FR-RL-065 MUST live in `Rules.lua`, FR-RL-040 in `Bosses.lua` and FR-RL-041 in `TestMode.lua`, loaded after `RaidLedger.lua` and before `Access.lua` in `RaidLedger.toc`. They MUST reach the core only through `ns` (functions the core exports, such as a hand-out by rule or the test-mode guards), and `RaidLedger.lua` MUST NOT gain more than a few such entry points. `forge check` MUST report no new unknown globals.
 - **Evidence:** None yet.
 

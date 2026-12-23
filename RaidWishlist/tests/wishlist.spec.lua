@@ -48,6 +48,7 @@ local function rowWith(prefix, item, column, value)
 end
 
 test("the window starts hidden and /wish toggles it", function()
+    forge.ns().autoRollAllowed = true   -- these specs keep auto-roll working for when it comes back (FR-RW-014 AC-05)
     expect("RaidWishlistFrame").toBeHidden()
     forge.slash("/wish")
     expect("RaidWishlistFrame").toBeShown()
@@ -229,6 +230,7 @@ end)
 
 test("the wishlist and the auto-roll switch survive /reload", function()
     forge.reload()
+    forge.ns().autoRollAllowed = true   -- the reload loaded the addon again (FR-RW-014 AC-05)
     expect(#forge.saved("RaidWishlistDB").chars.Tester.items).toBe(3)
     expect(forge.saved("RaidWishlistDB").chars.Tester.auto).toBe(true)
     forge.slash("/wish auto off")
@@ -259,4 +261,16 @@ test("tokens are tallied in their own list", function()
     expect(forge.findText(forge.L("YOU: ITEMS 0 MS / 0 OS  |  TOKENS 1 MS / 0 OS"))).toBeTruthy()
     expect(forge.findText(forge.L("MS TOKEN"))).toBeTruthy()
     expect(forge.layoutIssues("RaidWishlistFrame")).toEqual({})
+end)
+
+-- The off-spec range comes from the wishlist entry, not from a roll chosen in
+-- OPEN (those carry their own range): no other spec rolls a plain off-spec wish.
+test("an off-spec wish rolls 1-99 from the prompt", function()
+    local offRolls = {}
+    forge.stub("RandomRoll", function(low, high) table.insert(offRolls, { low, high }) end)
+    forge.raid({ "Lead", "Alice" })
+    rollStart("Lead-9-1", 21281)
+    expect(forge.findText(forge.L("ROLL OS 1-99"))).toBeTruthy()
+    forge.click("RaidWishlistRoll")
+    expect(offRolls).toEqual({ { 1, 99 } })
 end)
