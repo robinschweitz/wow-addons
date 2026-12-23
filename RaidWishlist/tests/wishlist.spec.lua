@@ -262,3 +262,15 @@ test("tokens are tallied in their own list", function()
     expect(forge.findText(forge.L("MS TOKEN"))).toBeTruthy()
     expect(forge.layoutIssues("RaidWishlistFrame")).toEqual({})
 end)
+
+-- The off-spec range comes from the wishlist entry, not from a roll chosen in
+-- OPEN (those carry their own range): no other spec rolls a plain off-spec wish.
+test("an off-spec wish rolls 1-99 from the prompt", function()
+    local offRolls = {}
+    forge.stub("RandomRoll", function(low, high) table.insert(offRolls, { low, high }) end)
+    forge.raid({ "Lead", "Alice" })
+    rollStart("Lead-9-1", 21281)
+    expect(forge.findText(forge.L("ROLL OS 1-99"))).toBeTruthy()
+    forge.click("RaidWishlistRoll")
+    expect(offRolls).toEqual({ { 1, 99 } })
+end)
