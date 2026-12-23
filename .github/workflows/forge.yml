@@ -1,5 +1,6 @@
 name: Addon checks
-# Every push and pull request: Addon Forge's static check and offline specs for each addon
+# Every push and pull request: Addon Forge's static check and offline specs for each addon,
+# and the check that no file comes near Lua 5.1's limit of 200 top-level locals (#60)
 # (no game, no realm). Live plans in forge/ run on the owner's PC with `forge test --live`.
 on:
   push:
@@ -21,3 +22,5 @@ jobs:
       # Addon Forge at a fixed commit; changing it is a deliberate commit here.
       - run: python -m pip install "addon-forge @ git+https://github.com/robinschweitz/addon-forge@bb79fc2541c9fbca2a5cb4a4284cb8b7ad6b4620"
       - run: forge test ${{ matrix.addon }}
+      # Every file stays at or below 180 top-level locals (Lua 5.1 allows 200; #60).
+      - run: python .github/scripts/check_locals.py ${{ matrix.addon }}
