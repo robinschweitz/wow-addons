@@ -48,7 +48,7 @@ test("FR-RL-085 a ledger's hello carries its raid and raid ID", function()
         if string.sub(m, 1, 2) == "H;" then hello = m end
     end
     expect(hello).toBeTruthy()
-    expect(string.sub(hello, -string.len(MINE) - 4)).toBe(";" .. MINE .. ";77")
+    expect(string.sub(hello, -string.len(MINE) - 7)).toBe(";" .. MINE .. ";77;1;")
 end)
 
 test("FR-RL-085 AC-01 a member on another raid is marked and its tooltip names that raid", function()
@@ -106,7 +106,7 @@ test("FR-RL-085 a ledger says hello again when its raid changes, so the marks fo
     forge.advance(8, 0.25)                                    -- a short random delay, at most 6 s
     local hellos = hellosSince(from)
     expect(#hellos).toBe(1)
-    expect(string.sub(hellos[1], -string.len(new) - 2)).toBe(";" .. new .. ";")
+    expect(string.sub(hellos[1], -string.len(new) - 5)).toBe(";" .. new .. ";;1;")
     forge.advance(30, 0.25)
     expect(#hellosSince(from)).toBe(1)                        -- once per change, not again and again
 end)

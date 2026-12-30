@@ -163,15 +163,16 @@ local saidRaid, raidHelloAt   -- the raid (key and raid ID) our last hello carri
 
 local function raidOfHello()
     local db = RaidLedgerDB
-    return db and ((db.session or "") .. ";" .. (db.raidID and tostring(db.raidID) or "")) or ";"
+    if not db then return ";" end
+    -- Since FR-RL-088 also whether the raid is the group's ("1") or brought along ("0"), and its lock.
+    return table.concat({ db.session or "", db.raidID and tostring(db.raidID) or "",
+        db.session and (ns.currentRaid.brought() and "0" or "1") or "", db.instance or "" }, ";")
 end
 
 -- raidHello sends the hello alone; its raid and raid ID close it (FR-RL-085).
 local function raidHello()
     saidRaid = raidOfHello()
-    local db = ns.ensureDatabase()
-    ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0", db.session or "",
-        db.raidID and tostring(db.raidID) or "" }, ";"))
+    ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0", saidRaid }, ";"))
 end
 
 local function sayHello(ask)
@@ -579,6 +580,22 @@ function ns.isVersion(value)
     return type(value) == "string" and string.len(value) <= 16 and string.find(value, "^%d+%.%d+%.?%d*$") ~= nil
 end
 
+-- isRaidKey: a raid's key "<name>-<time>", as every ledger makes it.
+function ns.isRaidKey(value)
+    return type(value) == "string" and string.len(value) <= 40
+        and string.find(value, "^[%a\128-\255]+%-%d+$") ~= nil and string.len(string.match(value, "%-(%d+)$")) <= 10
+end
+
+-- For CurrentRaid.lua (FR-RL-088): what the hellos said, forgetting the raids of
+-- an earlier group, and asking the group soon.
+function ns.ledgerUsers() return users end
+function ns.forgetRaids()
+    for _, user in pairs(users) do user.raid, user.raidID = nil, nil end
+end
+function ns.askRaid()
+    helloAt, askAt = math.min(helloAt or math.huge, GetTime() + 1), true
+end
+
 -- onMessage handles hellos and editor lists; true when the message is done.
 function ns.onMessage(f, sender)
     local kind = f[1]
@@ -596,8 +613,13 @@ function ns.onMessage(f, sender)
         -- older ledger without them, is unknown (SC-019).
         local raid, id = f[4], f[5] or ""
         -- The time has at most 10 digits: date() has nothing to show for a longer one (review of PR #56).
-        local valid = raid == "" or (raid and string.len(raid) <= 40 and string.find(raid, "^[%a\128-\255]+%-%d+$")
-            and string.len(string.match(raid, "%-(%d+)$")) <= 10)
+        local valid = raid == "" or ns.isRaidKey(raid)
+        -- FR-RL-088: the group's raid or one brought along, and its lock (absent in older ledgers).
+        local group, instance = f[6] or "", f[7] or ""
+        valid = valid and (group == "" or group == "0" or group == "1")
+            and (instance == "" or ns.syncHooks.isInstance(instance))
+        ns.currentRaid.heard(sender)
+        users[key].group, users[key].instance = group ~= "" and group or nil, instance ~= "" and instance or nil
         if raid and valid and (id == "" or (string.len(id) <= 10 and string.find(id, "^%d+$"))) then
             users[key].raid, users[key].raidID = raid, tonumber(id)
         else

@@ -1,7 +1,8 @@
 -- FR-RL-080 (wow-addons#39, owner decision 2026-12-13: "immer automatisch
 -- wechseln. Plündermeister gewinnt in solchen Pattsituationen"): a ledger with
--- awards of its own goes to the newer raid by itself, and to the master
--- looter's in a tie. Every raid it leaves is kept under HISTORY.
+-- awards of its own goes to the newer raid by itself. Since FR-RL-088
+-- (wow-addons#64, 2026-12-30) the tie is one raid lock: only there the master
+-- looter's raid wins although it started earlier. Every raid it leaves is kept under HISTORY.
 local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
 
 before_load(function()
@@ -19,9 +20,9 @@ local function sentSince(before, start)
     end
     return out
 end
-local function awardFrom(session, id, sender, origin, rev)
+local function awardFrom(session, id, sender, origin, rev, lock)
     receive(table.concat({ "A", session, origin or "Lead", id, rev or 1, time() - 1000 + id, 20513, "", "Bob", "given", 1,
-        "ms", 50, 1, 100, "Bob", 1, "", "21:00" }, ";"), sender)
+        "ms", 50, 1, 100, "Bob", 1, "", "21:00", lock and "" or nil, lock }, ";"), sender)
 end
 local function lootMaster(index) forge.stub("GetLootMethod", function() return "master", nil, index end) end
 local start, mine
@@ -49,15 +50,23 @@ test("FR-RL-080 a newer raid replaces ours at once, says so, and ours is kept", 
     expect(forge.english(forge.chat())).toContain("RaidLedger: now following Alice's raid; yours is kept under HISTORY.")
 end)
 
-test("FR-RL-080 in a tie the master looter's raid wins, also when it started earlier", function()
+test("FR-RL-088 the master looter's older raid does not replace the newer one", function()
     lootMaster(2)
-    awardFrom("Lead-" .. (start - 120), 1)
-    awardFrom("Lead-" .. (start - 120), 2)
+    awardFrom("Lead-" .. (start - 500), 1)
+    expect(db().session).toBe("Alice-" .. (start + 60))
+    expect(#raidOf("Lead-" .. (start - 500)).history).toBe(1)
+end)
+
+test("FR-RL-080 FR-RL-088 in one lock the master looter's raid wins, also when it started earlier", function()
+    awardFrom("Alice-" .. (start + 60), 3, "Alice", "Alice", 1, "7:123")
+    db().instance = "7:123"                                     -- as the first boss kill sets it
+    awardFrom("Lead-" .. (start - 120), 1, "Lead", "Lead", 1, "7:123")
+    awardFrom("Lead-" .. (start - 120), 2, "Lead", "Lead", 1, "7:123")
     expect(db().session).toBe("Lead-" .. (start - 120))
     expect(#db().history).toBe(2)
-    awardFrom("Alice-" .. (start + 60), 2, "Alice", "Alice")     -- and Alice's does not take it back
+    awardFrom("Alice-" .. (start + 60), 2, "Alice", "Alice", 1, "7:123")     -- and Alice's does not take it back
     expect(db().session).toBe("Lead-" .. (start - 120))
-    expect(#raidOf("Alice-" .. (start + 60)).history).toBe(2)     -- nothing is lost
+    expect(#raidOf("Alice-" .. (start + 60)).history).toBe(3)     -- nothing is lost
 end)
 
 test("FR-RL-080 the master looter's NEW RAID is followed and his first raid stays under HISTORY", function()
