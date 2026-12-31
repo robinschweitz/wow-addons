@@ -16,7 +16,13 @@ before_load(function()
 end)
 
 local function db() return forge.saved("RaidLedgerDB") end
-local function shown(at) return date(forge.ns().L["%m/%d %H:%M"], at) end
+-- Loot times are the realm's clock (its wall clock counted as UTC); award times are this PC's.
+local function shown(at) return date("!" .. forge.ns().L["%m/%d %H:%M"], at) end
+local function now() return forge.ns().lootTime.now() end
+local function recordedLine(at)
+    local pc = time()
+    return string.format(forge.L("Recorded: %s"), shown(at + now() - (pc - pc % 60)))
+end
 
 local function tooltipOf(frame)
     forge.hover(frame)
@@ -42,11 +48,14 @@ test("FR-RL-087 BEUTE shows when the selected item was looted, also in the row's
     forge.masterLoot({ "Tester", "Alice", "Bob" })
     forge.slash("/ledger newraid confirm")
     forge.unit("target", { name = "Crimson Templar", guid = "0xF130003B6900182E", dead = true, isPlayer = false })
-    looted = time()
+    -- The realm's clock is not this PC's: another day and hour.
+    forge.stub("CalendarGetDate", function() return 5, 12, 30, 2027 end)
+    forge.gameTime(20, 15)
+    looted = 1830197700                      -- 2027-12-30 20:15 as UTC
     forge.openLoot({ { id = 20513 }, { id = 21281 } })
     forge.advance(120, 1)
     forge.click(rowWith("RaidLedgerItemRow", CREST))
-    local line = string.format(forge.L("Looted: %s"), shown(looted))
+    local line = string.format(forge.L("Looted: %s"), GetLocale() == "deDE" and "30.12. 20:15" or "12/30 20:15")
     expect(forge.text("RaidLedgerItemLooted")).toBe(line)
     expect(tooltipOf(rowWith("RaidLedgerItemRow", CREST))).toContain(line)
 end)
@@ -58,12 +67,13 @@ test("FR-RL-087 an item handed out later keeps its loot time beside the award ti
     forge.advance(1)
     forge.click(rowWith("RaidLedgerItemRow", CREST))
     forge.type("RaidLedgerRecipient", "Bob")
+    local pc = time()
     forge.click("RaidLedgerAward")
     forge.advance(1, 0.25)
     local record = db().history[1]
     expect(record.itemID).toBe(20513)
     expect(record.lootedAt).toBe(looted)
-    expect(record.at >= looted + 700).toBe(true)
+    expect(record.at >= pc and record.at <= pc + 2).toBe(true)               -- the award's own time stays this PC's (order, sync, export)
     forge.click("RaidLedgerTabButtonAwards")
     local row = rowWith("RaidLedgerAwardLine", CREST)
     expect(forge.text(row)).toBe("#1  " .. CREST)   -- the row stays short: no date, no time
@@ -71,7 +81,8 @@ test("FR-RL-087 an item handed out later keeps its loot time beside the award ti
     expect(forge.text("RaidLedgerAwardLooted")).toBe(string.format(forge.L("Looted: %s"), shown(looted)))
     local tip = tooltipOf(row)
     expect(tip).toContain(string.format(forge.L("Looted: %s"), shown(looted)))
-    expect(tip).toContain(string.format(forge.L("Recorded: %s"), shown(record.at)))
+    -- 12 minutes later on the realm's clock too, not the PC's date.
+    expect(tip).toContain(string.format(forge.L("Recorded: %s"), GetLocale() == "deDE" and "30.12. 20:27" or "12/30 20:27"))
 end)
 
 test("FR-RL-087 rolling an open item later, another recipient and a trade leave the loot time", function()
@@ -108,7 +119,7 @@ test("FR-RL-087 an item added by hand was looted when it was added; a bundle's c
     for i = 1, 2 do
         forge.type("RaidLedgerAddItemLink", TOKEN)
         forge.type("RaidLedgerAddItemHolder", "Bob")
-        times[i] = time()
+        times[i] = now()
         forge.click("RaidLedgerAddItemAdd")
         expect(db().history[1].lootedAt).toBe(times[i])
         forge.advance(180, 1)
@@ -152,7 +163,7 @@ end)
 test("FR-RL-087 a received award keeps its first loot time through every later line", function()
     db().session = SESSION
     forge.slash("/ledger allow Alice")
-    local at = time()
+    local at = now()
     receive(award(41, 1, at, 20513, ";;;" .. at - 5000))
     expect(find(41).lootedAt).toBe(at - 5000)
     receive(award(41, 2, at, 20513))                       -- corrected on an older version
@@ -172,10 +183,21 @@ test("FR-RL-087 the selected award shows its date; an older one has no loot time
     expect(forge.text("RaidLedgerAwardLooted")).toBe(string.format(forge.L("Looted: %s"), shown(find(41).lootedAt)))
     local row = rowWith("RaidLedgerAwardLine", "#42 ")
     forge.click(row)
-    expect(forge.text("RaidLedgerAwardLooted")).toBe(string.format(forge.L("Recorded: %s"), shown(at)))
+    expect(forge.text("RaidLedgerAwardLooted")).toBe(recordedLine(at))
     local tip = tooltipOf(row)
-    expect(tip).toContain(string.format(forge.L("Recorded: %s"), shown(at)))
+    expect(tip).toContain(recordedLine(at))
     expect(string.find(tip, string.format(forge.L("Looted: %s"), ""), 1, true)).toBeNil()
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(forge.errors()).toEqual({})
+end)
+
+test("FR-RL-087 the loot time follows the realm's calendar; without a realm date it is this PC's clock", function()
+    forge.stub("CalendarGetDate", function() return 3, 2, 29, 2028 end)
+    forge.gameTime(23, 59)
+    expect(date("!%Y-%m-%d %H:%M", now())).toBe("2028-02-29 23:59")
+    forge.stub("CalendarGetDate", function() return 7, 1, 1, 2028 end)
+    forge.gameTime(0, 0)
+    expect(date("!%Y-%m-%d %H:%M", now())).toBe("2028-01-01 00:00")
+    forge.stub("CalendarGetDate", function() return 0, 0, 0, 0 end)
+    expect(date("!%Y-%m-%d %H:%M", now())).toBe(date("%Y-%m-%d %H:%M"))
 end)

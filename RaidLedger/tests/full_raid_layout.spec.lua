@@ -137,7 +137,7 @@ test("open items parked with raiders stay in the loot list, under the running ro
 end)
 
 test("FR-RL-087 loot and award dates fit a German raid of 25 with long names", function()
-    local function stamp(at) return date("%d.%m. %H:%M", at) end
+    local function stamp(at) return date("!%d.%m. %H:%M", at) end   -- the realm's clock
     forge.clickText(linkOf(45510))                           -- open, held by a raider
     local record
     for _, r in ipairs(forge.saved("RaidLedgerDB").history) do if r.itemID == 45510 then record = r end end
@@ -145,7 +145,7 @@ test("FR-RL-087 loot and award dates fit a German raid of 25 with long names", f
     local lootedAt = record.lootedAt
     record.lootedAt = nil                                    -- from an older version: only its record time
     forge.click("RaidLedgerTabButtonLoot")
-    expect(forge.text("RaidLedgerItemLooted")).toBe("Eingetragen: " .. stamp(record.at))
+    expect(forge.text("RaidLedgerItemLooted")).toBe("Eingetragen: " .. stamp(record.at + forge.ns().lootTime.now() - (time() - time() % 60)))
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     record.lootedAt = lootedAt
     local db = forge.saved("RaidLedgerDB")

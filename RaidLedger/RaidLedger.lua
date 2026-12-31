@@ -667,7 +667,7 @@ local function recordAward(entry, recipient, state, confirmed)
         rollLog = log,
         time = date("%H:%M"),
         at = time(),
-        lootedAt = entry.lootedAt or time(),   -- FR-RL-087: added by hand or from the bags: now
+        lootedAt = entry.lootedAt or ns.lootTime.now(),   -- FR-RL-087: added by hand or from the bags: now
         pending = not takes or nil,
     }
     table.insert(db.history, 1, record)
@@ -1024,7 +1024,7 @@ local function addMasterLootItem(slot, seen)
         end
     end
     entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest, rolls = {},
-        window = windowKey, lootedAt = time() }   -- the first look at it (FR-RL-087)
+        window = windowKey, lootedAt = ns.lootTime.now() }   -- the first look at it (FR-RL-087)
     table.insert(copies, entry)
     table.insert(roster.windowEntries, entry)
     lootSlots[slot] = { entry = entry, link = item, key = key }
@@ -3236,7 +3236,7 @@ ns.testHooks = {
         ui.refresh()
     end,
     addItem = function(link)
-        local entry = { item = link, rolls = {}, test = true, lootedAt = time() }
+        local entry = { item = link, rolls = {}, test = true, lootedAt = ns.lootTime.now() }
         table.insert(active, entry)
         if not selectedEntry() then selected = entry end
         ui.refresh()
