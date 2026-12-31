@@ -944,7 +944,8 @@ lootButton:SetScript("OnClick", function()
     if GetLootMethod() == "master" then
         SetLootMethod("group")
     else
-        SetLootMethod("master", UnitName("player"))
+        local name = ns.raidLooter.target()   -- the raid's master looter (FR-RL-086)
+        if name then SetLootMethod("master", name) end
     end
 end)
 

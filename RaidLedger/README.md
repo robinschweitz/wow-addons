@@ -108,6 +108,13 @@ the loot method on its own.
 off. `/ledger lootbutton show` shows it whatever the method, until the next
 `on`, `off` or `/reload`.
 
+In a raid the click gives master loot to **the raid's master looter**: the
+player an editor chose with **MASTER LOOTER** in the RAID tab (or
+`/ledger looter <name>`), otherwise the last master looter of this raid,
+otherwise the raid leader. If that player is offline or not in the raid,
+nothing is switched and the chat names them. **(automatic)** in the menu, or
+`/ledger looter auto`, removes the choice; NEW RAID does too.
+
 ## Rolls
 
 Opening a loot window lists every item at or above the group's loot threshold.

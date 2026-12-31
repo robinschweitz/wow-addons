@@ -1,0 +1,209 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group",
+    "raid_lead"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger lootbutton show"
+    },
+    {
+      "type": "wait",
+      "value": 8
+    },
+    {
+      "type": "master_looter",
+      "value": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "PLÜNDERMEISTER ({member})",
+        10
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: GRUPPE",
+        10
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "PLÜNDERMEISTER ({member})",
+        10
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "last_master_looter"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger looter {character}"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRaidButton"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerMasterLooter",
+        "PLÜNDERMEISTER: {character}",
+        10
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "raid_tab"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMasterLooter"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "menu"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMasterLooter"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: GRUPPE",
+        10
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: PLÜNDERMEISTER",
+        10
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRaidButton",
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "member_raid_tab",
+      "client": "member"
+    }
+  ],
+  "checks": [
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.lastLooter.name",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-086"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.lastLooter.name",
+      "value": "{character}",
+      "client": "member",
+      "covers": [
+        "FR-RL-086"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.looter.name",
+      "value": "{character}",
+      "client": "member",
+      "covers": [
+        "FR-RL-086"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerMasterLooter",
+      "value": "PLÜNDERMEISTER: {character}",
+      "client": "member",
+      "covers": [
+        "FR-RL-086"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "{character} hat den Plündermeister des Raids festgelegt: {character}.",
+      "client": "member",
+      "covers": [
+        "FR-RL-086"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ]
+}

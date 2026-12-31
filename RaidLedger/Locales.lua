@@ -939,3 +939,20 @@ L["Ask the group for all awards of this raid again (after a logout or a lost con
     "Die Gruppe noch einmal nach allen Vergaben dieses Raids fragen (nach einem Logout oder Verbindungsabbruch)"
 L["sync: no other editor's ledger answered."] = "Abgleich: kein Ledger eines anderen Bearbeiters hat geantwortet."
 L["sync done: %d awards new or changed, %d in this raid."] = "Abgleich fertig: %d Vergaben neu oder geändert, %d in diesem Raid."
+
+-- The master looter of the raid (FR-RL-086)
+L["MASTER LOOTER: %s"] = "PLÜNDERMEISTER: %s"
+L["(automatic)"] = "(automatisch)"
+L["the raid leader"] = "der Raidleiter"
+L["Who gets master loot when the loot method button switches to it. (automatic): the raid's last master looter."] =
+    "Wer Plündermeister wird, wenn der Beute-Knopf darauf umstellt. (automatisch): der letzte Plündermeister des Raids."
+L["Now: %s"] = "Jetzt: %s"
+L["the master looter can only be chosen in a raid."] = "Der Plündermeister kann nur in einem Raid gewählt werden."
+L["master looter of the raid: %s (from the next switch to master loot)."] =
+    "Plündermeister des Raids: %s (ab dem nächsten Umstellen auf Plündermeister)."
+L["%s set the raid's master looter: %s."] = "%s hat den Plündermeister des Raids festgelegt: %s."
+L["loot method not changed: %s is not in the raid or offline. Choose a master looter in the RAID tab or with /ledger looter."] =
+    "Plündern nicht umgestellt: %s ist nicht im Raid oder offline. Wähle im Reiter RAID oder mit /ledger looter einen Plündermeister."
+L["usage: /ledger looter <name>|auto"] = "Verwendung: /ledger looter <Name>|auto"
+L["/ledger looter <name>|auto - who gets master loot in this raid (auto: the last master looter)"] =
+    "/ledger looter <Name>|auto - wer in diesem Raid Plündermeister wird (auto: der letzte Plündermeister)"

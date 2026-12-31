@@ -181,6 +181,7 @@ local function sayHello(ask)
     raidHello()
     if ns.hasEditors() and ns.mayEdit() then shareEditors() end
     if ns.rules and ns.rules.share then ns.rules.share() end   -- the item rules (FR-RL-082)
+    ns.raidLooter.share()   -- the raid's master looter (FR-RL-086)
 end
 
 ---------------------------------------------------------------------------
@@ -640,6 +641,10 @@ function ns.onMessage(f, sender)
     elseif kind == "G" then
         checkRaid()
         if ns.rules and ns.rules.accept then ns.rules.accept(f, sender) end   -- MSG-RL-15
+        return true
+    elseif kind == "ML" then
+        checkRaid()
+        ns.raidLooter.accept(f, sender)   -- MSG-RL-18
         return true
     else
         return false

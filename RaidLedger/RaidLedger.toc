@@ -19,6 +19,7 @@ HistoryTab.lua
 Trades.lua
 AuditLog.lua
 Raid.lua
+MasterLooter.lua
 TestMode.lua
 Rules.lua
 Access.lua

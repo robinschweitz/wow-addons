@@ -279,6 +279,7 @@ function saved.close(by)
     table.insert(db.raids, 1, { session = session, recorder = saved.recorderOf(session) or playerName(),
         history = db.history, startedAt = db.startedAt, raidID = db.raidID, disenchanter = db.disenchanter,
         tallyAdjust = db.tallyAdjust or {}, trades = db.trades, log = db.log, rollMode = db.rollMode,
+        looter = db.looter, lastLooter = db.lastLooter,   -- the raid's master looter (FR-RL-086)
         closedAt = time(), instance = db.instance, closedBy = by })   -- who reset it (FR-RL-083)
     saved.trim()
 end
@@ -1457,6 +1458,7 @@ local function acceptSession(session, sender, mark, id, group)
             db.history, db.session, db.startedAt, db.raidID, db.disenchanter, db.tallyAdjust = {}, session, nil, nil, nil, {}
             db.instance, db.resetBy = id, nil
             db.trades, db.log = nil, nil   -- they stay with the raid saved.close() kept (FR-RL-075)
+            ns.raidLooter.switched()   -- FR-RL-086
             editing = nil
         end
         if db.pressedAlone then db.oldBefore, db.closedSession, db.closedInstance = nil, nil, nil end
@@ -1608,6 +1610,7 @@ end
 -- ledgers that are not in the group, which cannot answer (FR-RL-029).
 local function answerSync(asker)
     shareOpenItems(true)
+    ns.raidLooter.share()   -- FR-RL-086
     for _, fix in pairs(ensureDatabase().tallyAdjust or {}) do queueOnce(roster.encodeAdjust(fix)) end
     for i = table.getn(ensureDatabase().history), 1, -1 do
         local record = ensureDatabase().history[i]
@@ -1825,6 +1828,7 @@ function startNewRaid(quiet, by, session)   -- the local declared above applyNew
     -- A reopened saved raid (quiet) keeps the item rules (FR-RL-069) and the roll mode (FR-RL-073).
     if not quiet and ns.rules and ns.rules.reset and not keep.rules then ns.rules.reset() end
     if not quiet and not keep.mode then db.rollMode = nil end
+    if quiet then ns.raidLooter.switched() else ns.raidLooter.newRaid(session and sessionStart(session)) end   -- FR-RL-086
     ns.currentRaid.put(carried)
     if not quiet then saved.dropRows() end
     if ns.refreshOptions then ns.refreshOptions() end
@@ -1864,6 +1868,7 @@ function saved.reopen(raid, follow, group)
     db.trades, db.log, db.instance = raid.trades, raid.log, raid.instance
     if not follow then queue(table.concat({ "R", raid.session, field(playerName()), group and "1" or nil }, ";")) end
     if group then db.oldBefore = time() end   -- the raid just left does not come back with a hello
+    ns.raidLooter.switched(raid, group)   -- FR-RL-086
     ui.refresh()
 end
 

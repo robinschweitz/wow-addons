@@ -45,9 +45,11 @@ for i = 1, ROWS do
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(false)
     row:SetScript("OnClick", function(self)
-        local box = menu.box
+        local box, pick = menu.box, menu.pick
         menu:Hide()
-        if box and self.name then
+        if pick then
+            pick(self.name)
+        elseif box and self.name then
             box:SetText(self.name)
             box:ClearFocus()
         end
@@ -65,7 +67,7 @@ local function draw()
         local member = names[i + offset]
         row.name = member and member.name
         if member then
-            row.text:SetText(member.name)
+            row.text:SetText(member.name or member.caption)
             local color = member.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[member.class]
             if color then row.text:SetTextColor(color.r, color.g, color.b) else row.text:SetTextColor(0.82, 0.91, 0.96) end
             row:Show()
@@ -86,8 +88,10 @@ end)
 local picker   -- the raid picker (below); only one of the two is open at a time
 
 -- ns.openNameMenu shows the group's members below `box` (a second click on
--- the same box's button closes it again).
-function ns.openNameMenu(box)
+-- the same box's button closes it again). With `caption` and `pick` it opens
+-- above a button instead: `caption` is a first entry without a name, and
+-- pick(name or nil) gets the choice (the raid's master looter, FR-RL-086).
+function ns.openNameMenu(box, caption, pick)
     picker:Hide()
     if menu:IsShown() and menu.box == box then
         menu:Hide()
@@ -96,10 +100,12 @@ function ns.openNameMenu(box)
     names = {}
     for _, member in ipairs(ns.members()) do table.insert(names, member) end
     table.sort(names, function(a, b) return ns.lower(a.name) < ns.lower(b.name) end)
+    if caption then table.insert(names, 1, { caption = caption }) end
     offset = 0
-    menu.box = box
+    menu.box, menu.pick = box, pick
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
+    if pick then menu:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2)
+    else menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2) end
     draw()
     menu:Show()
     bringToFront(menu)
@@ -194,6 +200,10 @@ function ns.openRaidPicker(box)
     picker:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
     picker:Show()
     bringToFront(picker)
+end
+
+function ns.closeNameMenu(box)
+    if menu.box == box then menu:Hide() end
 end
 
 -- ns.attachNameMenu puts the ▼ button into the right edge of a name box, and

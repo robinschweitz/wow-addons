@@ -242,3 +242,21 @@ test("MSG-RL-16 unauthorized new-raid messages are dropped", function()
     local now = time()
     unchanged({ "N;Stranger-" .. now, "Stranger" }, { "N;Bob-" .. now, "Bob" })
 end)
+
+test("MSG-RL-18 malformed master-looter choices are dropped", function()
+    local at = "ML;" .. (time() + 60) .. ";"
+    unchanged({ "ML", "Alice" }, { at .. "Stranger", "Alice" }, { at, "Alice" }, { "ML;" .. (time() + 60), "Alice" },
+        { at .. "Bob;x", "Alice" }, { at .. "|cffff0000Bob|r", "Alice" }, { at .. "Bob,Alice", "Alice" },
+        { "ML;soon;Bob", "Alice" }, { "ML;-5;Bob", "Alice" }, { "ML;1e9;Bob", "Alice" }, { "ML;;Bob", "Alice" },
+        { "ML;" .. (time() + 3600) .. ";Bob", "Alice" }, { "ML;12345678901;Bob", "Alice" })
+end)
+
+test("MSG-RL-18 unauthorized (FR-RL-086 AC-07) master-looter choices are dropped", function()
+    local at = "ML;" .. (time() + 60) .. ";"
+    unchanged({ at .. "Bob", "Bob" }, { at .. "Bob", "Stranger" }, { at .. "Bob", "Alice", "WHISPER" })
+end)
+
+test("MSG-RL-18 the same choice works when it is valid", function()
+    receive("ML;" .. (time() + 60) .. ";Bob", "Alice")
+    expect(db().looter.name).toBe("Bob")
+end)
