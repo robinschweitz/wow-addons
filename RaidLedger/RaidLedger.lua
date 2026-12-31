@@ -543,11 +543,13 @@ end
 -- so ledgers that do not hold that raid ignore it (FR-RL-027); a shared
 -- finished raid (FR-RL-030) has "2", which receivers keep.
 local function encodeRecord(r, session, mark)
-    -- Field 21: the raid instance's ID (FR-RL-077); field 20 stays the mark, empty when unset.
+    -- Field 20: the mark; 21: the raid instance's ID (FR-RL-077); 22: the loot time
+    -- (FR-RL-087). One before a field that is set is sent empty.
     local db = ensureDatabase()
     local raid = session and session ~= db.session and saved.find(session) or db
     local id = raid and raid.instance
-    if id then mark = (mark or "") .. ";" .. id end
+    if id or r.lootedAt then mark = (mark or "") .. ";" .. (id or "") end
+    if r.lootedAt then mark = mark .. ";" .. r.lootedAt end
     return table.concat({ "A", session or currentSession(), field(r.origin or playerName()), r.id, r.rev or 1, r.at or 0,
         r.itemID or "", r.npc or "", field(r.recipient), r.state or "manual", r.confirmed and 1 or 0,
         r.spec or "", r.roll or "", r.low or "", r.high or "", field(r.winner or ""), r.rolls or 0,
@@ -665,6 +667,7 @@ local function recordAward(entry, recipient, state, confirmed)
         rollLog = log,
         time = date("%H:%M"),
         at = time(),
+        lootedAt = entry.lootedAt or time(),   -- FR-RL-087: added by hand or from the bags: now
         pending = not takes or nil,
     }
     table.insert(db.history, 1, record)
@@ -1021,7 +1024,7 @@ local function addMasterLootItem(slot, seen)
         end
     end
     entry = { slot = slot, item = item, npc = windowNpc, boss = roster.windowBoss, chest = roster.windowChest, rolls = {},
-        window = windowKey }
+        window = windowKey, lootedAt = time() }   -- the first look at it (FR-RL-087)
     table.insert(copies, entry)
     table.insert(roster.windowEntries, entry)
     lootSlots[slot] = { entry = entry, link = item, key = key }
@@ -1490,11 +1493,12 @@ local function applyRecord(f, sender)
     -- A malformed line is dropped, never repaired (MSG-RL-1): its time and item must be numbers, its
     -- names names, its clock time HH:MM.
     local itemNumber = tonumber(f[7])
-    if not tonumber(f[6]) or not itemNumber or itemNumber < 1 or itemNumber ~= math.floor(itemNumber) then return end
+    if not ns.lootTime.wire(f[6]) or not itemNumber or itemNumber < 1 or itemNumber ~= math.floor(itemNumber) then return end
     if not receivedName(f[3]) or not receivedName(f[9]) or not receivedName(f[16], true) then return end
     if f[19] ~= "" and not string.find(f[19], "^%d%d?:%d%d$") then return end
     local lock = f[21] ~= "" and f[21] or nil
     if lock and not instance.valid(lock) then return end
+    if (f[22] or "") ~= "" and not ns.lootTime.wire(f[22]) then return end
     local raid = acceptSession(f[2], sender, (f[20] == "1" or f[20] == "2") and f[20] or nil, lock)
     if not raid then return end
     local db = ensureDatabase()
@@ -1527,6 +1531,7 @@ local function applyRecord(f, sender)
     record.winner = f[16] ~= "" and f[16] or nil
     record.rolls, record.token = tonumber(f[17]) or 0, f[18] == "1" or nil
     record.time = f[19] ~= "" and f[19] or date("%H:%M", at)
+    record.lootedAt = record.lootedAt or tonumber(f[22])   -- a later line never changes it (FR-RL-087)
     -- Our own awards coming back (after a crash): never reuse their numbers.
     if lower(f[3]) == lower(playerName()) then db.nextID = math.max(db.nextID, id) end
     raid.startedAt = math.min(raid.startedAt or at, at)
@@ -3231,7 +3236,7 @@ ns.testHooks = {
         ui.refresh()
     end,
     addItem = function(link)
-        local entry = { item = link, rolls = {}, test = true }
+        local entry = { item = link, rolls = {}, test = true, lootedAt = time() }
         table.insert(active, entry)
         if not selectedEntry() then selected = entry end
         ui.refresh()

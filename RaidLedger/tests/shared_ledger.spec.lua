@@ -67,8 +67,8 @@ test("FR-RL-058 an award goes to the group as an A line plus its roll log, four 
     expect(forge.english(sent[1].prefix)).toBe("FLLedger")
     expect(forge.english(sent[1].chatType)).toBe("RAID")
     local session = db().session
-    expect(forge.english(sent[1].message)).toBe(string.format("A;%s;Tester;%d;1;%d;20513;;Bob;manual;1;ms;70;1;100;Bob;2;;%s",
-        session, record.id, record.at, record.time))
+    expect(forge.english(sent[1].message)).toBe(string.format("A;%s;Tester;%d;1;%d;20513;;Bob;manual;1;ms;70;1;100;Bob;2;;%s;;;%d",
+        session, record.id, record.at, record.time, record.lootedAt))
     expect(forge.english(sent[2].message)).toBe(string.format("L;%s;Tester;%d;1;1;Bob,70,1,100,1,,0/Alice,30,1,99,1,,0/Bob,99,1,100,1,r,",
         session, record.id))
     for _, m in ipairs(sent) do table.insert(captured, m.message) end
@@ -105,7 +105,7 @@ test("an empty ledger follows the master looter's raid and shows its awards", fu
     expect(forge.english(record.rollLog[1].kind)).toBe("os")
     expect(record.rollLog[2].note).toBe("1-1000")
     forge.click("RaidLedgerTabButtonAwards")
-    expect(forge.findText("#5  12:01  " .. TOME)).toBeTruthy()
+    expect(forge.findText("#5  " .. TOME)).toBeTruthy()
     expect(forge.english(forge.text(forge.frame("RaidLedgerAwardLine1").columns[2]))).toBe("Bob")
     forge.click("RaidLedgerTabButtonLoot")
 end)

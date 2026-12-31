@@ -1,0 +1,204 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 3"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerItemLooted",
+        "Erbeutet: ",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "beute_looted"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von",
+        10
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 5
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait",
+      "value": 4
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabawards",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerHistory1",
+        "item:20513",
+        10
+      ],
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerHistory1",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerAwardLooted",
+        "Erbeutet: ",
+        5
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerAwardLooted",
+        "Erbeutet: ",
+        5
+      ],
+      "client": "member"
+    },
+    {
+      "type": "screenshot",
+      "value": "vergaben_lead"
+    },
+    {
+      "type": "screenshot",
+      "value": "vergaben_member",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAwardPark"
+    },
+    {
+      "type": "wait",
+      "value": 4
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow2",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerItemRow2"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "open_member",
+      "client": "member"
+    }
+  ],
+  "checks": [
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemLooted",
+      "value": "Erbeutet: ",
+      "covers": [
+        "FR-RL-087"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerItemLooted",
+      "value": "Erbeutet: ",
+      "client": "member",
+      "covers": [
+        "FR-RL-087"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.history.1.state",
+      "value": "parked",
+      "client": "member",
+      "covers": [
+        "FR-RL-087"
+      ]
+    },
+    {
+      "type": "global_count",
+      "path": "RaidLedgerDB.history",
+      "value": 1,
+      "client": "member"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ]
+}

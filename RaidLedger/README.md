@@ -211,8 +211,14 @@ win, **DISENCHANT** when nobody wanted the item.
   you hand it over, and trades are not tracked (2.7.0).
 - Each award stores the item ID, the creature ID of the corpse (the dead target,
   the dead corpse under the mouse, or the last creature death for chests), the
-  winner's roll and the time. Reopening the same corpse never lists its items
+  winner's roll, when the item was looted and when the award was recorded.
+  Reopening the same corpse never lists its items
   twice, also after hand-outs or another kill in between.
+- LOOT and AWARDS show when the selected item was looted (`Looted: 12/30 20:15`),
+  and so do the rows' tooltips; in AWARDS the tooltip adds when the award was
+  recorded. The rows show no time. Handing the item out later, a correction, a trade or a sync
+  never changes the loot time. Awards of older versions have only the time they
+  were recorded, and say so.
 
 Every award is announced too: "[item] goes to Bob - main spec." when the
 handout is confirmed or recorded by hand, with "(corrected)" when a

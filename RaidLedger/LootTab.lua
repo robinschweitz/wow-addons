@@ -62,6 +62,10 @@ end)
 local detail = ns.pane(panel, 0, 0, nil, nil, "RaidLedgerDetailPane")
 ns.sideBySide(itemPane, detail, LEFT_WIDTH)
 detail.heading:SetText(L["SELECTED ITEM"])
+-- When it was looted (FR-RL-087), at the right of the pane's heading.
+local lootedLine = ns.label(detail, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92}, "RaidLedgerItemLooted")
+lootedLine:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -10)
+lootedLine:SetJustifyH("RIGHT")
 
 -- The item's name; hovering it shows the item.
 local titleButton = CreateFrame("Button", nil, detail)
@@ -561,9 +565,16 @@ local function drawHandOut(enabled, primary)
     ns.setPrimary(deButton, enabled and primary == "de")
 end
 
+-- timed: the ledger items behind a line that carry its loot time (FR-RL-087).
+local function timed(entry, record, records)
+    if entry and entry.disenchanter then return {} end
+    return entry and (entry.records or { entry.record or entry }) or records or { record }
+end
+
 local function drawDetail()
     local entry = core.selectedEntry()
     if entry then openRecord, openBundle = nil, nil end
+    lootedLine:SetText(ns.lootTime.line(timed(entry, openRecord, openBundle)) or "")
     local mayEdit = (not ns.mayEdit or ns.mayEdit()) and true or false
     local rolling = entry and entry.endsAt and not entry.winner
     drawRaidBar(mayEdit)
@@ -734,6 +745,8 @@ itemRows.each(function(row)
             GameTooltip:AddLine(string.format(L["%d tokens"], table.getn(line.records)), 0.85, 0.62, 1.00, true)
         end
         if ns.addSourceLine then ns.addSourceLine(line.entry or line.record or line.records[1]) end   -- FR-RL-040
+        local looted = ns.lootTime.line(timed(line.entry, line.record, line.records))   -- FR-RL-087
+        if looted then GameTooltip:AddLine(looted, 0.8, 0.8, 0.8) end
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -1171,6 +1184,7 @@ events:SetScript("OnEvent", function()
         for row = 1, 5 do ForgeTestBridge:RegisterFrame("RaidLedgerMasterLootMember1_" .. row, masterMembers.cells[1][row]) end
         ForgeTestBridge:RegisterFrame("RaidLedgerItem", itemTitle)
         ForgeTestBridge:RegisterFrame("RaidLedgerRollDetail", stateLine)
+        ForgeTestBridge:RegisterFrame("RaidLedgerItemLooted", lootedLine)   -- FR-RL-087
         ForgeTestBridge:RegisterFrame("RaidLedgerRollHeading", itemPane.heading)
         ForgeTestBridge:RegisterFrame("RaidLedgerAward", giveButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItemOpen", addOpen)

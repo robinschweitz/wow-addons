@@ -74,7 +74,7 @@ test("a shared award of an item this client has not seen gets its link once the 
     if not RaidLedgerFrame:IsShown() then forge.slash("/ledger") end
     expect(record.item).toBe(BELT)
     forge.click("RaidLedgerTabButtonAwards")
-    expect(forge.findText("#6  12:05  " .. BELT)).toBeTruthy()
+    expect(forge.findText("#6  " .. BELT)).toBeTruthy()
     forge.click("RaidLedgerTabButtonLoot")
 end)
 
