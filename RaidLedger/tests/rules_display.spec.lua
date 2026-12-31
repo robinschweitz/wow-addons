@@ -80,3 +80,11 @@ test("FR-RL-070 the line and the loot list fit a full raid with long German-leng
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(#forge.errors()).toBe(0)
 end)
+
+-- Live run 8a230e8c581f: both windows sat in one strata, so ITEM RULES opened
+-- behind the main window.
+test("FR-RL-070 ITEM RULES opens in front of the main window", function()
+    local order = { MEDIUM = 1, HIGH = 2, DIALOG = 3, FULLSCREEN = 4, FULLSCREEN_DIALOG = 5 }
+    local main, window = forge.frame("RaidLedgerFrame"), forge.frame("RaidLedgerRulesWindow")
+    expect(order[window:GetFrameStrata()] > order[main:GetFrameStrata()]).toBe(true)
+end)

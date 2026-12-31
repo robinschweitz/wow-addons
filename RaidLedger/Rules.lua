@@ -432,7 +432,7 @@ local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
 window:SetWidth(232)
 window:SetHeight(324)
 window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-window:SetFrameStrata("DIALOG")
+window:SetFrameStrata("FULLSCREEN_DIALOG")   -- above the main window, which opens it
 window:SetToplevel(true)
 window:SetClampedToScreen(true)
 window:EnableMouse(true)
