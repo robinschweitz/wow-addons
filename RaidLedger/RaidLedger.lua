@@ -1813,7 +1813,7 @@ function startNewRaid(quiet, by, session)   -- the local declared above applyNew
         db.session = session
         db.oldBefore = sessionStart(session)
         say(string.format(L["%s started a new raid for the whole group at %s; your raid is kept under HISTORY."],
-            by, date("%H:%M")))
+            by, date("!%H:%M", ns.lootTime.now())))
     elseif not quiet and groupChannel() and ns.mayEdit and ns.mayEdit() then
         -- An editor's NEW RAID resets the raid for the whole group (FR-RL-083, MSG-RL-16).
         db.session = field(playerName()) .. "-" .. time()
@@ -1846,7 +1846,7 @@ function saved.raidLine()
     local owner = string.match(db.session, "^(.-)%-%d+$") or "?"
     local start = sessionStart(db.session) or db.startedAt
     local id = db.raidID and string.format(" (#%s)", tostring(db.raidID)) or ""
-    return string.format(L["Raid of %s since %s"], owner, start and date(L["%m/%d %H:%M"], start) or "?") .. id .. reset
+    return string.format(L["Raid of %s since %s"], owner, ns.lootTime.show(start)) .. id .. reset
 end
 
 -- An editor's `group` reopening is the group's: the others follow it (FR-RL-088).
@@ -1885,7 +1885,7 @@ end
 -- `short` leaves out the recorder.
 function saved.label(raid, short)
     local at = raid.startedAt or tonumber(string.match(raid.session or "", "%-(%d+)$"))
-    local when = at and date("%d.%m. %H:%M", at) or ""
+    local when = at and ns.lootTime.show(at, "%d.%m. %H:%M") or ""
     if short then return when end
     return (when ~= "" and when .. "  " or "") .. (raid.recorder or saved.recorderOf(raid.session) or "?")
 end

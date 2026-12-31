@@ -112,11 +112,11 @@ test("FR-RL-075 AC-02 an award is logged with its time and the player who made i
     expect(line).toContain("-> Alice")
     expect(line).toContain("AWARD")
     -- The date with the time (wow-addons#36, WEM1 2026-12-12): a raid can run over several evenings.
-    expect(forge.text("RaidLedgerLogRow1Time")).toBe(date(GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M", entry.at))
+    expect(forge.text("RaidLedgerLogRow1Time")).toBe(forge.ns().lootTime.show(entry.at, GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M"))
     forge.hover(forge.frame("RaidLedgerLogRow1"))
     local tip = ""
     for _, l in ipairs(forge.tooltip()) do tip = tip .. " " .. (type(l) == "table" and (l.text or l[1] or "") or tostring(l)) end
-    expect(tip).toContain(date(GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M", entry.at))
+    expect(tip).toContain(forge.ns().lootTime.show(entry.at, GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M"))
     forge.hover(forge.frame("RaidLedgerLogRow1"), true)
 end)
 

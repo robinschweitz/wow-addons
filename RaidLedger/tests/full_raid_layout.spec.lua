@@ -145,7 +145,7 @@ test("FR-RL-087 loot and award dates fit a German raid of 25 with long names", f
     local lootedAt = record.lootedAt
     record.lootedAt = nil                                    -- from an older version: only its record time
     forge.click("RaidLedgerTabButtonLoot")
-    expect(forge.text("RaidLedgerItemLooted")).toBe("Eingetragen: " .. stamp(record.at + forge.ns().lootTime.now() - (time() - time() % 60)))
+    expect(forge.text("RaidLedgerItemLooted")).toBe("Eingetragen: " .. forge.ns().lootTime.show(record.at))
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     record.lootedAt = lootedAt
     local db = forge.saved("RaidLedgerDB")

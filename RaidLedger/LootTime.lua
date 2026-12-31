@@ -4,6 +4,8 @@
 -- `lootedAt` is the realm's clock, not the PC's: its date and time counted as if
 -- they were UTC, so every ledger shows the same time in any time zone. Never
 -- compare it with time() or `at`, which are the PC's.
+-- Every other time is saved as the PC's time() and only shown on the realm's
+-- clock (FR-RL-090, lootTime.show).
 local _, ns = ...
 local L = ns.L
 local lootTime = {}
@@ -14,7 +16,7 @@ local function valid(at)
     return type(at) == "number" and at > 0 and at < 1e10 and at or nil
 end
 
-local function show(at) return date("!" .. L["%m/%d %H:%M"], at) or "?" end
+local function text(at, format) return date("!" .. (format or L["%m/%d %H:%M"]), at) or "?" end
 
 -- A date and time as seconds since 1970, without any time zone.
 local function seconds(year, month, day, hour, minute)
@@ -42,12 +44,32 @@ function lootTime.wire(text)
     return string.find(text or "", "^%d+$") ~= nil and string.len(text) <= 10
 end
 
--- lootTime.recorded: "Recorded: 12/30 21:40", or nil. `at` is a PC's time(): shown
--- on the realm's clock by how far that is from this PC's now.
+-- How far the realm's clock is from this PC's time(), in seconds. The client's
+-- realm clock has only minutes and turns at another second than the PC's, so
+-- up to two minutes off a time zone (quarter hours) count as the time zone,
+-- and the value stays until it is clearly wrong: shown times never jump.
+local offset
+local function realmOffset()
+    local pc = time()
+    local now = lootTime.now() - (pc - pc % 60)
+    if not offset or math.abs(now - offset) > 180 then
+        local zone = math.floor(now / 900 + 0.5) * 900
+        offset = math.abs(now - zone) <= 120 and zone or now
+    end
+    return offset
+end
+
+-- lootTime.show: a saved time() (a raid's start, a log entry, an award) as the
+-- realm's date and time; `format` as for date(), "?" without a valid time.
+function lootTime.show(at, format)
+    return valid(at) and text(at + realmOffset(), format) or "?"
+end
+
+-- lootTime.recorded: "Recorded: 12/30 21:40", or nil. Never before the loot time:
+-- the two clocks can differ by a minute or two.
 function lootTime.recorded(record)
     if not valid(record.at) then return nil end
-    local pc = time()
-    return string.format(L["Recorded: %s"], show(record.at + lootTime.now() - (pc - pc % 60)))
+    return string.format(L["Recorded: %s"], text(math.max(record.at + realmOffset(), valid(record.lootedAt) or 0)))
 end
 
 -- lootTime.line: "Looted: 12/30 20:15" for a loot entry, an award or several
@@ -59,7 +81,7 @@ function lootTime.line(items)
         if at then first, last = math.min(first or at, at), math.max(last or at, at) end
     end
     if not first then return items[1] and lootTime.recorded(items[1]) end
-    local text = show(first)
-    if show(last) ~= text then text = text .. " - " .. show(last) end
-    return string.format(L["Looted: %s"], text)
+    local shown = text(first)
+    if text(last) ~= shown then shown = shown .. " - " .. text(last) end
+    return string.format(L["Looted: %s"], shown)
 end

@@ -20,8 +20,7 @@ local function db() return forge.saved("RaidLedgerDB") end
 local function shown(at) return date("!" .. forge.ns().L["%m/%d %H:%M"], at) end
 local function now() return forge.ns().lootTime.now() end
 local function recordedLine(at)
-    local pc = time()
-    return string.format(forge.L("Recorded: %s"), shown(at + now() - (pc - pc % 60)))
+    return string.format(forge.L("Recorded: %s"), forge.ns().lootTime.show(at))
 end
 
 local function tooltipOf(frame)

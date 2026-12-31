@@ -60,7 +60,7 @@ test("FR-RL-088 the first award asks once, with the raid's date, and is not sent
     local popup = forge.popups()[#forge.popups()]
     expect(popup.which).toBe("RAIDLEDGER_OLD_RAID")
     local german = GetLocale() == "deDE"
-    expect(popup.text1).toBe(date(german and "%d.%m." or "%m/%d", time() - WEEK))
+    expect(popup.text1).toBe(forge.ns().lootTime.show(time() - WEEK, german and "%d.%m." or "%m/%d"))
     expect(#sentSince(0, "A;")).toBe(0)
 end)
 

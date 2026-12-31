@@ -224,7 +224,7 @@ local rows = ns.rowList(function(i)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:ClearLines()
         end
-        local when = date(L["%m/%d %H:%M"], e.at)   -- with the date: a raid can run over several evenings
+        local when = ns.lootTime.show(e.at)   -- with the date: a raid can run over several evenings
         if e.kind == "trade" then
             GameTooltip:AddLine(string.format(L["%s gave it to %s at %s."], e.by, e.who, when), 0.8, 0.8, 0.8, true)
         else
@@ -279,7 +279,7 @@ local function draw()
         row.entry = e
         if e then
             row:SetText(e.text)
-            row.columns[1]:SetText(date(L["%m/%d %H:%M"], e.at))
+            row.columns[1]:SetText(ns.lootTime.show(e.at))
             row.columns[2]:SetText(KINDS[e.kind].label)
             ns.highlight(row, nil)
             row:Show()

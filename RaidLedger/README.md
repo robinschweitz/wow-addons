@@ -218,8 +218,8 @@ win, **DISENCHANT** when nobody wanted the item.
   and so do the rows' tooltips; in AWARDS the tooltip adds when the award was
   recorded. The rows show no time. Handing the item out later, a correction, a trade or a sync
   never changes the loot time. Awards of older versions have only the time they
-  were recorded, and say so. These times are the realm's, not your PC's, so
-  everyone in the raid sees the same one.
+  were recorded, and say so. All times RaidLedger
+  shows are the realm's, not your PC's.
 
 Every award is announced too: "[item] goes to Bob - main spec." when the
 handout is confirmed or recorded by hand, with "(corrected)" when a
