@@ -70,12 +70,8 @@
       "value": "/ledger looter {character}"
     },
     {
-      "type": "slash",
-      "value": "/ledger settings"
-    },
-    {
       "type": "click",
-      "value": "RaidLedgerRulesButton"
+      "value": "RaidLedgerRulesOpen"
     },
     {
       "type": "wait_until",

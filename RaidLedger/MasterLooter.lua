@@ -82,9 +82,8 @@ local button = ns.flatButton(window, "", 208, "RaidLedgerMasterLooter")
 button:SetHeight(20)
 button:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
 
-local function refresh()
-    button:SetText(string.format(L["MASTER LOOTER: %s"], default() or L["(automatic)"]))
-end
+function looter.text() return string.format(L["MASTER LOOTER: %s"], default() or L["(automatic)"]) end
+local function refresh() button:SetText(looter.text()) end
 
 -- set: this ledger's player chooses `name`, or nil for (automatic).
 local function set(name)

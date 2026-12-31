@@ -942,6 +942,7 @@ L["sync done: %d awards new or changed, %d in this raid."] = "Abgleich fertig: %
 
 -- The master looter of the raid (FR-RL-086)
 L["MASTER LOOTER: %s"] = "PLÜNDERMEISTER: %s"
+L["Click: ITEM RULES, who hands out and who gets the loot"] = "Klick: BEUTEREGELN, wer die Beute verteilt und wer sie bekommt"
 L["(automatic)"] = "(automatisch)"
 L["the raid leader"] = "der Raidleiter"
 L["Who gets master loot when the loot method button switches to it. (automatic): the raid's last master looter."] =
