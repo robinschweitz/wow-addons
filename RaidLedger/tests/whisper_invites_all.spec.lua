@@ -81,7 +81,7 @@ end)
 test("FR-RL-037 with ALL a bench player still needs BENCH: YES", function()
     invited = {}
     forge.clickText(forge.L("BENCH: YES"))
-    forge.advance(70)                             -- Standby's earlier invite ran out
+    forge.advance(70, 0.25)                             -- Standby's earlier invite ran out
     whisper("inv", "Standby")
     expect(invited).toEqual({})
 end)
@@ -94,7 +94,7 @@ test("FR-RL-037 a full raid invites nobody; ALL answers once a minute per sender
     expect(invited).toEqual({})
     expect(forge.english(whispers)).toEqual({ "The raid is full." })
     expect(memberNamed("Neuling")).toBeNil()
-    forge.advance(61)
+    forge.advance(61, 0.25)
     whisper("inv", "Neuling")
     expect(forge.english(whispers)).toEqual({ "The raid is full.", "The raid is full." })
 end)

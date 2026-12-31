@@ -16,7 +16,7 @@ local L = ns.L
 local ROWS, ROW_HEIGHT, WIDTH = 12, 16, 160
 
 -- Above the ledger and all its windows (raid feedback 2026-12-04: the list
--- was hidden behind ITEM RULES, also with FULLSCREEN_DIALOG). bringToFront
+-- was hidden behind the item rules, also with FULLSCREEN_DIALOG). bringToFront
 -- sets it again on every open, since the client may move a frame's level.
 local menu = CreateFrame("Frame", "RaidLedgerNameMenu", UIParent)
 local function bringToFront(frame)

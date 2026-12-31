@@ -57,7 +57,6 @@ test("FR-RL-091 AC-01 every switch is a check box that follows its state", funct
         expect(text(name)).toContain(on and ": OFF" or ": ON")
         forge.click(name)
     end
-    forge.click("RaidLedgerRulesClose")
     forge.click("RaidLedgerTabButtonLoot")
     expect(box("RaidLedgerLootGroupByBoss")).toBe(true)
     expect(ticked("RaidLedgerLootGroupByBoss")).toBe(false)
@@ -76,7 +75,7 @@ test("FR-RL-091 AC-01 every switch is a check box that follows its state", funct
 end)
 
 test("FR-RL-091 AC-02 a choice opens a list in words, the current one marked", function()
-    forge.slash("/ledger settings")
+    forge.slash("/ledger rules")
     expect(arrow("RaidLedgerRollMode")).toBe(true)
     forge.click("RaidLedgerRollMode")
     expect(entries()).toEqual({ "NORMAL: 100 and 99", "ENHANCED: also 1+X to 100+X", "FOCUS: also 101-200, 2 wins per raid" })
@@ -110,7 +109,7 @@ test("FR-RL-091 AC-02 a choice opens a list in words, the current one marked", f
 end)
 
 test("FR-RL-091 AC-03 the list closes with its tab", function()
-    forge.click("RaidLedgerSettingsButton")
+    forge.click("RaidLedgerRulesButton")
     forge.click("RaidLedgerRollMode")
     expect("RaidLedgerNameMenu").toBeShown()
     forge.click("RaidLedgerTabButtonLoot")
@@ -131,7 +130,7 @@ test("FR-RL-091 AC-04 who may not edit cannot open the roll mode's list", functi
     db().editors = { "Alice" }
     forge.leader(false)
     forge.raid({ { name = "Alice", rank = 2 }, { name = "Tester" } })
-    forge.click("RaidLedgerSettingsButton")
+    forge.click("RaidLedgerRulesButton")
     forge.click("RaidLedgerRollMode")
     expect("RaidLedgerNameMenu").toBeHidden()
     expect(text("RaidLedgerRollMode")).toBe("ROLLS: FOCUS")

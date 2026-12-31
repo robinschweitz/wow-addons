@@ -4,9 +4,9 @@ before_load(function()
     forge.setSaved("RaidLedgerDB", { editors = { "Tester" }, editorsRaid = true })
 end)
 
-test("FR-RL-091 AC-05 the settings speak of editors", function()
+test("FR-RL-091 AC-05 the rules speak of editors", function()
     forge.raid({ { name = "Alice", rank = 2 }, { name = "Tester" } })
-    forge.slash("/ledger settings")
+    forge.slash("/ledger rules")
     expect(forge.findText("EDITOREN: DÜRFEN WÜRFELN LASSEN, VERGEBEN, KORRIGIEREN")).toBeTruthy()
     expect(forge.findText("Du bist Editor.")).toBeTruthy()
     forge.slash("/ledger editors")
@@ -17,7 +17,7 @@ end)
 -- The client's capitals are wider than the emulator's estimate: the live test cut
 -- off "WÜRFELART: ENHANCED", which filled its button exactly.
 test("FR-RL-091 AC-06 a drop-down's German text keeps a tenth of its room free", function()
-    forge.slash("/ledger settings")
+    forge.slash("/ledger rules")
     for _, mode in ipairs({ "normal", "focus", "enhanced" }) do
         forge.slash("/ledger rollmode " .. mode)
         local text = RaidLedgerRollMode:GetFontString()

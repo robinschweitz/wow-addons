@@ -467,8 +467,8 @@ L["editors: %s"] = "Editoren: %s"
 L["%s shared the editors: %s"] = "%s hat die Editoren geteilt: %s"
 L["target a player to add them."] = "einen Spieler ins Ziel nehmen, um ihn hinzuzufügen."
 L["not in a group."] = "nicht in einer Gruppe."
-L["Editors and who in the group runs RaidLedger or RaidWishlist"] =
-    "Editoren und wer in der Gruppe RaidLedger oder RaidWishlist nutzt"
+L["Who in the group runs RaidLedger or RaidWishlist, and this window's options"] =
+    "Wer in der Gruppe RaidLedger oder RaidWishlist nutzt, und die Optionen dieses Fensters"
 L["Add the name in the box as an editor (the first one also adds you)"] =
     "Den Namen im Feld als Editor hinzufügen (beim ersten wirst du auch Editor)"
 L["Add your target as an editor"] = "Dein Ziel als Editor hinzufügen"
@@ -477,7 +477,8 @@ L["Click: no longer an editor"] = "Klick: kein Editor mehr"
 L["Name of a new editor; Enter adds it"] = "Name eines neuen Editors; Enter fügt ihn hinzu"
 L["/ledger allow|deny <name> - add or remove an editor;  /ledger editors - list them"] =
     "/ledger allow|deny <Name> - Editoren hinzufügen oder entfernen;  /ledger editors - Editoren zeigen"
-L["/ledger settings - editors and who runs the addons"] = "/ledger settings - Editoren und wer die Addons nutzt"
+L["/ledger settings - who runs the addons, and the window's options"] = "/ledger settings - wer die Addons nutzt, und die Fensteroptionen"
+L["/ledger rules - who may edit, who gets the loot and which rolls count"] = "/ledger rules - wer ändern darf, wer die Beute bekommt und welche Würfe zählen"
 
 -- Tabs (UI rework 2026-10-19)
 L["Pick a tab above  |  /ledger help"] = "Oben einen Reiter wählen  |  /ledger help"
@@ -699,6 +700,14 @@ L["Raid of %s since %s"] = "Raid von %s seit %s"
 L[", reset by %s"] = ", zurückgesetzt von %s"
 L["New raid, no loot yet"] = "Neuer Raid, noch keine Beute"
 L["RULES"] = "REGELN"
+-- The REGELN tab (FR-RL-093)
+L["Who may edit, who gets the loot and which rolls count"] = "Wer ändern darf, wer die Beute bekommt und welche Würfe zählen"
+L["Master looter"] = "Plündermeister"
+L["Gets the loot when the loot method switches to master loot."] = "Bekommt die Beute, wenn auf Plündermeister umgestellt wird."
+L["Roll mode"] = "Würfelart"
+L["Which rolls count, until the next NEW RAID."] = "Welche Würfe zählen, bis zum nächsten NEUER RAID."
+L["Roll time"] = "Wurfzeit"
+L["How long a roll and a tie-break run, in seconds."] = "Wie lange Wurf und Stechen dauern, in Sekunden."
 L["rules: collector %s, shards %s, blood %s"] = "Regeln: Sammler %s, Splitter %s, Blut %s"
 L[" (hand-outs not announced)"] = " (Vergaben nicht angesagt)"
 L["%s shared the item rules: collector %s, shards %s, blood %s."] = "%s hat die Gegenstandsregeln geteilt: Sammler %s, Splitter %s, Blut %s."
@@ -763,7 +772,6 @@ L["not in test mode: end it first (/ledger test off)."] = "nicht im Testmodus: e
 L["No export in test mode."] = "Kein Export im Testmodus."
 
 -- Item rules and counted items (FR-RL-038, FR-RL-039)
-L["ITEM RULES"] = "BEUTEREGELN"
 L["Items that go to a fixed player by master loot, e.g. Shadowfrost Shards"] =
     "Items, die per Plündermeister fest an einen Spieler gehen, z. B. Schattenfrostsplitter"
 L["RULE -> %s"] = "REGEL -> %s"
@@ -810,10 +818,10 @@ L["Collector"] = "Sammler"
 L["SHARDS: ON"] = "SPLITTER: AN"
 L["SHARDS: OFF"] = "SPLITTER: AUS"
 L["Shards"] = "Splitter"
-L["Empty: you. Every item in BEUTE without the shard rule goes to this player as an open item, rolled later."] =
-    "Leer: du. Alle Items außer Splitter gehen als offene Items an diesen Spieler, gewürfelt wird später."
-L["Shadowfrost Shards go to this player and count for nobody."] =
-    "Schattenfrostsplitter gehen an diesen Spieler und zählen für niemanden."
+L["Empty: you. Gets every item but the shards as an open item, rolled later."] =
+    "Leer: du. Bekommt alle Items außer Splitter, gewürfelt wird später."
+L["Gets the Shadowfrost Shards; they count for nobody."] =
+    "Bekommt die Splitter; sie zählen für niemanden."
 L["Hand every item in BEUTE to one player as an open item, while you are the master looter"] =
     "Jedes Item in BEUTE als offenes Item an einen Spieler geben, solange du Plündermeister bist"
 L["Who collects (empty: you)"] = "Wer sammelt (leer: du)"
@@ -821,8 +829,6 @@ L["Announce shard hand-outs in raid chat, or tell only you"] = "Splitter-Vergabe
 L["The shard rule acts only while this is on, you are the master looter and an editor"] =
     "Splitter- und Blut-Regel wirken nur, wenn dies an ist und du Plündermeister und Editor bist"
 L["Who gets the Shadowfrost Shards"] = "Wer die Schattenfrostsplitter bekommt"
-L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"] =
-    "Sammler und Splitter-Regel: Beute, die per Plündermeister sofort verteilt wird"
 L["Collector: %s cannot receive %s (not a master-loot candidate); it stays in BEUTE."] =
     "Sammler: %s kann %s nicht erhalten (kein Plündermeister-Kandidat); es bleibt in BEUTE."
 L["collector is on: loot goes to %s."] = "Sammeln ist an: Beute geht an %s."
@@ -942,7 +948,7 @@ L["sync done: %d awards new or changed, %d in this raid."] = "Abgleich fertig: %
 
 -- The master looter of the raid (FR-RL-086)
 L["MASTER LOOTER: %s"] = "PLÜNDERMEISTER: %s"
-L["Click: ITEM RULES, who hands out and who gets the loot"] = "Klick: BEUTEREGELN, wer die Beute verteilt und wer sie bekommt"
+L["Click: RULES, who hands out and who gets the loot"] = "Klick: REGELN, wer die Beute verteilt und wer sie bekommt"
 L["(automatic)"] = "(automatisch)"
 L["the raid leader"] = "der Raidleiter"
 L["Who gets master loot when the loot method button switches to it. (automatic): the raid's last master looter."] =
@@ -952,8 +958,8 @@ L["the master looter can only be chosen in a raid."] = "Der Plündermeister kann
 L["master looter of the raid: %s (from the next switch to master loot)."] =
     "Plündermeister des Raids: %s (ab dem nächsten Umstellen auf Plündermeister)."
 L["%s set the raid's master looter: %s."] = "%s hat den Plündermeister des Raids festgelegt: %s."
-L["loot method not changed: %s is not in the raid or offline. Choose a master looter in ITEM RULES or with /ledger looter."] =
-    "Plündern nicht umgestellt: %s ist nicht im Raid oder offline. Wähle in den BEUTEREGELN oder mit /ledger looter einen Plündermeister."
+L["loot method not changed: %s is not in the raid or offline. Choose a master looter in RULES or with /ledger looter."] =
+    "Plündern nicht umgestellt: %s ist nicht im Raid oder offline. Wähle unter REGELN oder mit /ledger looter einen Plündermeister."
 L["usage: /ledger looter <name>|auto"] = "Verwendung: /ledger looter <Name>|auto"
 L["/ledger looter <name>|auto - who gets master loot in this raid (auto: the last master looter)"] =
     "/ledger looter <Name>|auto - wer in diesem Raid Plündermeister wird (auto: der letzte Plündermeister)"

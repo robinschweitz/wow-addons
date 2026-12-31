@@ -13,7 +13,7 @@ local ITEMS = { [50415] = "Bryntroll, der Knochenarbiter", [50416] = "Schultersc
 local function linkOf(id) return "|cffa335ee|Hitem:" .. id .. ":0:0:0:0:0:0:0:80|h[" .. ITEMS[id] .. "]|h|r" end
 local LOOKS = { "blue", "elvui", "classic" }
 local TABS = { "RaidLedgerTabButtonLoot", "RaidLedgerTabButtonAwards", "RaidLedgerTabButtonTally", "RaidLedgerTabButtonHistory",
-    "RaidLedgerTabButtonLog", "RaidLedgerRaidButton", "RaidLedgerSettingsButton" }
+    "RaidLedgerTabButtonLog", "RaidLedgerRaidButton", "RaidLedgerRulesButton", "RaidLedgerSettingsButton" }
 
 before_load(function()
     forge.unit("player", { name = "Test" })
@@ -76,7 +76,7 @@ end)
 test("FR-RL-092 AC-02 DESIGN is the last line of the settings and lists the three looks", function()
     forge.click("RaidLedgerSettingsButton")
     expect(text("RaidLedgerDesign")).toBe("LOOK: BLUE")
-    for _, name in ipairs({ "RaidLedgerRollMode", "RaidLedgerMinimapToggle", "RaidLedgerLootButtonOption", "RaidLedgerSync", "RaidLedgerRulesButton" }) do
+    for _, name in ipairs({ "RaidLedgerMinimapToggle", "RaidLedgerLootButtonOption", "RaidLedgerScaleUp", "RaidLedgerSync" }) do
         expect(forge.frame(name):GetBottom() > RaidLedgerDesign:GetTop()).toBe(true)
     end
     forge.click("RaidLedgerDesign")
@@ -123,10 +123,6 @@ test("FR-RL-092 AC-03 a full raid fits every tab in every look, and nothing move
             expect(now).toEqual(before[tab])
             forge.sketch("look-" .. id .. "-" .. string.gsub(tab, "RaidLedger", "") .. "-" .. language, RaidLedgerFrame)
         end
-        forge.click("RaidLedgerRulesButton")
-        expect({ id, forge.layoutIssues(RaidLedgerRulesWindow) }).toEqual({ id, {} })
-        forge.sketch("look-" .. id .. "-rules-" .. language, RaidLedgerRulesWindow)
-        forge.click("RaidLedgerRulesClose")
         forge.click("RaidLedgerDesign")
         expect({ id, forge.layoutIssues(RaidLedgerNameMenu) }).toEqual({ id, {} })
         forge.click("RaidLedgerDesign")
@@ -166,12 +162,13 @@ test("FR-RL-092 AC-07 a small window hides what is behind it, and rows stay read
         return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
     end
     pick(3)
-    forge.click("RaidLedgerRulesButton")
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.click("RaidLedgerAddItemOpen")
     -- Blizzard's dialog background is see-through; the chat frame's is solid.
-    expect(RaidLedgerRulesWindow:GetBackdrop().bgFile).toBe("Interface\\ChatFrame\\ChatFrameBackground")
-    local _, _, _, opacity = RaidLedgerRulesWindow:GetBackdropColor()
+    expect(RaidLedgerAddItem:GetBackdrop().bgFile).toBe("Interface\\ChatFrame\\ChatFrameBackground")
+    local _, _, _, opacity = RaidLedgerAddItem:GetBackdropColor()
     expect(opacity).toBe(1)
-    forge.click("RaidLedgerRulesClose")
+    forge.click("RaidLedgerAddItemOpen")
     forge.click("RaidLedgerTabButtonAwards")
     forge.click("RaidLedgerAwardLine1")
     local row = forge.frame("RaidLedgerAwardLine1")

@@ -1,7 +1,7 @@
 -- RaidLedger window (UI feedback 2026-10-19: "cleaner, easier, everything in
 -- the UI"): one window with tabs - BEUTE (loot and rolls), VERGABEN (awards and
--- the export), SPIELER (tally and corrections), RAID (Raid.lua) and
--- EINSTELLUNGEN (Access.lua). Each tab owns its whole height, so long lists
+-- the export), SPIELER (tally and corrections), RAID (Raid.lua), REGELN
+-- (Rules.lua) and EINSTELLUNGEN (Access.lua). Each tab owns its whole height, so long lists
 -- stay readable. This file holds the window, the tabs and the shared widgets;
 -- the tabs live in their own files. The core (RaidLedger.lua) keeps all state
 -- and rules and calls ns.ui to redraw.
@@ -308,7 +308,7 @@ function ns.addTab(id, caption, panel, refresh, name)
     button:SetScript("OnClick", function() ui.show(id) end)
     -- Each button is as wide as its longest caption.
     button:SetText(type(caption) == "function" and caption() or caption)
-    button:SetWidth(math.max(80, (button:GetTextWidth() or 60) + 28))
+    button:SetWidth(math.max(68, (button:GetTextWidth() or 60) + 18))
     TAB_X = TAB_X + button:GetWidth() + 4
     return tab
 end

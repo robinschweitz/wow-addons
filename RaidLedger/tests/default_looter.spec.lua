@@ -103,7 +103,7 @@ test("FR-RL-086 AC-06 the menu in ITEM RULES sets the default and (automatic)", 
     expect(db().looter.name).toBeNil()
     -- the menu is only borrowed: a name box still gets its name below the box
     forge.click("RaidLedgerMasterLooter")
-    forge.click("RaidLedgerRulesClose")
+    forge.click("RaidLedgerTabButtonLoot")
     expect(forge.shown("RaidLedgerNameMenu")).toBe(false)
 end)
 

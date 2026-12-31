@@ -160,8 +160,8 @@ test("a new raid forgets the corrections", function()
     expect(next(db().tallyAdjust)).toBeNil()
 end)
 
-test("EINSTELLUNGEN: roll lengths, minimap button, window and sync without chat commands", function()
-    forge.click("RaidLedgerSettingsButton")
+test("REGELN and EINSTELLUNGEN: roll lengths, minimap button, window and sync without chat commands", function()
+    forge.click("RaidLedgerRulesButton")
     expect(forge.text("RaidLedgerRollSeconds")).toBe("30")
     forge.type("RaidLedgerRollSeconds", "45")
     forge.type("RaidLedgerTieSeconds", "20")
@@ -172,6 +172,7 @@ test("EINSTELLUNGEN: roll lengths, minimap button, window and sync without chat 
     forge.click("RaidLedgerApplyTimers")
     expect(db().rollSeconds).toBe(45)                            -- outside 3-300: refused
     expect(forge.text("RaidLedgerRollSeconds")).toBe("45")
+    forge.click("RaidLedgerSettingsButton")
     forge.click("RaidLedgerMinimapToggle")
     expect(db().minimapHidden).toBe(true)
     expect("RaidLedgerMinimapButton").toBeHidden()

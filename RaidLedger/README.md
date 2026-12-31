@@ -30,7 +30,8 @@ none is needed.
 | **VERLAUF** (history, 2.10.0) | The finished raids, newest first, with date, recorder, raid ID and award count; the selected raid's tally, and **SHOW AWARDS**, **SHARE**, **CONTINUE**, **DELETE**; **KEEP** sets how many raids stay |
 | **PROTOKOLL** (log) | What changed in this raid's ledger, newest first: trades, awards, tally corrections, the disenchanter and the editors, each with time and who did it; filter and search; it changes nothing |
 | **RAID** | Invites, raid groups, attendance, calendar event |
-| **EINSTELLUNGEN** (settings) | Editors, who runs which addon, roll lengths, minimap button, window scale and reset, sync, the look |
+| **REGELN** (rules) | Who may edit, who gets the loot (master looter, collector, shards, blood), which rolls count and how long they run; **TELL THE RAID** says it in chat |
+| **EINSTELLUNGEN** (settings) | Who runs which addon, minimap button, window scale and reset, sync, the look |
 
 **Size and scale** (2.6.0, for high- and low-resolution clients): drag the
 grip in the lower right corner to make the window larger, up to the screen's
@@ -109,7 +110,7 @@ off. `/ledger lootbutton show` shows it whatever the method, until the next
 `on`, `off` or `/reload`.
 
 In a raid the click gives master loot to **the raid's master looter**: the
-player an editor chose with **MASTER LOOTER** in ITEM RULES (a click on the
+player an editor chose with **MASTER LOOTER** in REGELN (a click on the
 line above the loot list opens it; or
 `/ledger looter <name>`), otherwise the last master looter of this raid,
 otherwise the raid leader. If that player is offline or not in the raid,
@@ -275,9 +276,9 @@ shows the current choice. Every other button does something at once.
 once and only for you: **BLAU** (the default), **ELVUI** (flat and grey, like
 the ElvUI interface addon) or **KLASSISCH** (like Blizzard's own windows).
 
-## Editors and addon users (EINSTELLUNGEN)
+## Editors (REGELN) and addon users (EINSTELLUNGEN)
 
-The settings tab holds the editor list: the names that may start rolls,
+The rules tab holds the editor list: the names that may start rolls,
 award, park and correct. Type a name and ADD (or + TARGET); adding the first
 one adds you too. Click a name to remove it. The list is saved for the
 account and shared with the group, so everybody else's ledger only watches:
@@ -287,7 +288,7 @@ always editors: every ledger adds them by itself, and they cannot be removed
 while they lead or have the loot. In chat:
 `/ledger allow <name>`, `/ledger deny <name>`, `/ledger editors`.
 
-Below the list, every raid member shows which addon they run: green with the
+In EINSTELLUNGEN, every raid member shows which addon they run: green with the
 RaidLedger version, blue for RaidWishlist only, grey for no addon, gold for
 editors. CHECK asks the group again.
 

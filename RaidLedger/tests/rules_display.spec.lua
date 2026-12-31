@@ -35,10 +35,10 @@ test("FR-RL-070 BEUTE's first line shows the collector, shard and blood players"
     expect(#forge.errors()).toBe(0)
 end)
 
-test("FR-RL-070 a click on the line opens ITEM RULES, another one closes it", function()
+test("FR-RL-070 a click on the line opens RULES, BEUTE brings the loot back", function()
     forge.click("RaidLedgerRulesOpen")
     expect("RaidLedgerRulesWindow").toBeShown()
-    forge.click("RaidLedgerRulesOpen")
+    forge.click("RaidLedgerTabButtonLoot")
     expect(forge.shown("RaidLedgerRulesWindow")).toBe(false)
     forge.hover("RaidLedgerRulesOpen")
     local tip = forge.english(table.concat(forge.tooltip(), "\n"))
@@ -79,12 +79,4 @@ test("FR-RL-070 the line and the loot list fit a full raid with long German-leng
     forge.click("RaidLedgerTabButtonLoot")
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(#forge.errors()).toBe(0)
-end)
-
--- Live run 8a230e8c581f: both windows sat in one strata, so ITEM RULES opened
--- behind the main window.
-test("FR-RL-070 ITEM RULES opens in front of the main window", function()
-    local order = { MEDIUM = 1, HIGH = 2, DIALOG = 3, FULLSCREEN = 4, FULLSCREEN_DIALOG = 5 }
-    local main, window = forge.frame("RaidLedgerFrame"), forge.frame("RaidLedgerRulesWindow")
-    expect(order[window:GetFrameStrata()] > order[main:GetFrameStrata()]).toBe(true)
 end)

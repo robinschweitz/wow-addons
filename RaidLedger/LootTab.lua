@@ -46,12 +46,12 @@ emptyText:SetText(L["Open the master loot window\nPlayers can then use /rnd"])
 emptyText:SetJustifyH("CENTER")
 
 -- The first line: who gets loot by rule (FR-RL-070); the loot rows start below it.
--- It is a button that opens ITEM RULES, where they are set.
+-- It is a button that opens REGELN, where they are set.
 local rulesOpen = ns.flatButton(itemPane, "", 100, "RaidLedgerRulesOpen")
 rulesOpen:SetHeight(16)
 rulesOpen:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 8, -28)
 rulesOpen:SetPoint("RIGHT", bossSwitch, "LEFT", -6, 0)   -- BOSS sits at its right end (FR-RL-043)
-rulesOpen:SetScript("OnClick", function() ns.rules.toggleWindow() end)
+rulesOpen:SetScript("OnClick", function() ns.ui.show("rules") end)
 local rulesLine = ns.label(rulesOpen, "GameFontNormalSmall", 10, "value", "RaidLedgerRulesLine")
 rulesLine:SetPoint("LEFT", rulesOpen, "LEFT", 4, 0)
 rulesLine:SetPoint("RIGHT", rulesOpen, "RIGHT", -4, 0)
@@ -59,7 +59,7 @@ rulesLine:SetJustifyH("LEFT")
 rulesLine:SetWordWrap(false)
 -- The tooltip has room for full names, one per line, and for the master looter.
 ns.tip(rulesOpen, function()
-    return L["Click: ITEM RULES, who hands out and who gets the loot"] .. "\n" .. ns.raidLooter.text() .. "\n"
+    return L["Click: RULES, who hands out and who gets the loot"] .. "\n" .. ns.raidLooter.text() .. "\n"
         .. string.gsub(rulesLine:GetText() or "", "   ", "\n")
 end)
 local LIST_TOP = 28 + ns.ROW_HEIGHT

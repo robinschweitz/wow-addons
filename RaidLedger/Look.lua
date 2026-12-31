@@ -402,6 +402,16 @@ function ns.asMenu(button)
     paintArrow(style)
 end
 
+-- ns.divider: a thin line across a panel, `y` below its top edge.
+function ns.divider(panel, y)
+    local line = panel:CreateTexture(nil, "BORDER")
+    line:SetTexture(WHITE)
+    line:SetVertexColor(1, 1, 1, 0.10)
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, y)
+    line:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+end
+
 local function paintEdit(box, style)
     local flat = look.art.flatEdit
     if flat and not style.fill then
