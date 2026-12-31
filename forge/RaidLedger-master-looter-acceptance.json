@@ -70,8 +70,12 @@
       "value": "/ledger looter {character}"
     },
     {
+      "type": "slash",
+      "value": "/ledger settings"
+    },
+    {
       "type": "click",
-      "value": "RaidLedgerRaidButton"
+      "value": "RaidLedgerRulesButton"
     },
     {
       "type": "wait_until",
@@ -84,7 +88,7 @@
     },
     {
       "type": "screenshot",
-      "value": "raid_tab"
+      "value": "rules"
     },
     {
       "type": "click",
@@ -138,8 +142,13 @@
       "client": "member"
     },
     {
+      "type": "slash",
+      "value": "/ledger settings",
+      "client": "member"
+    },
+    {
       "type": "click",
-      "value": "RaidLedgerRaidButton",
+      "value": "RaidLedgerRulesButton",
       "client": "member"
     },
     {
@@ -148,7 +157,7 @@
     },
     {
       "type": "screenshot",
-      "value": "member_raid_tab",
+      "value": "member_rules",
       "client": "member"
     }
   ],

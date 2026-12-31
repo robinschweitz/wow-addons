@@ -951,8 +951,8 @@ L["the master looter can only be chosen in a raid."] = "Der Plündermeister kann
 L["master looter of the raid: %s (from the next switch to master loot)."] =
     "Plündermeister des Raids: %s (ab dem nächsten Umstellen auf Plündermeister)."
 L["%s set the raid's master looter: %s."] = "%s hat den Plündermeister des Raids festgelegt: %s."
-L["loot method not changed: %s is not in the raid or offline. Choose a master looter in the RAID tab or with /ledger looter."] =
-    "Plündern nicht umgestellt: %s ist nicht im Raid oder offline. Wähle im Reiter RAID oder mit /ledger looter einen Plündermeister."
+L["loot method not changed: %s is not in the raid or offline. Choose a master looter in ITEM RULES or with /ledger looter."] =
+    "Plündern nicht umgestellt: %s ist nicht im Raid oder offline. Wähle in den BEUTEREGELN oder mit /ledger looter einen Plündermeister."
 L["usage: /ledger looter <name>|auto"] = "Verwendung: /ledger looter <Name>|auto"
 L["/ledger looter <name>|auto - who gets master loot in this raid (auto: the last master looter)"] =
     "/ledger looter <Name>|auto - wer in diesem Raid Plündermeister wird (auto: der letzte Plündermeister)"

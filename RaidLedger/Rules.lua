@@ -430,7 +430,7 @@ end
 -- with Escape (raid feedback 2026-12-04: it was large and beside the ledger).
 local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
 window:SetWidth(232)
-window:SetHeight(298)
+window:SetHeight(324)
 window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
 window:SetFrameStrata("DIALOG")
 window:SetToplevel(true)
@@ -476,30 +476,31 @@ local function hint(name, y, text)
     return label
 end
 
+-- The top line, at -36, is the raid's master looter (MasterLooter.lua, FR-RL-086).
 -- The collector (FR-RL-065).
 local collectButton = ns.flatButton(window, L["COLLECT: OFF"], 101, "RaidLedgerCollectToggle")
 collectButton:SetHeight(20)
-collectButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
+collectButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -62)
 local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
 announceButton:SetHeight(20)
 announceButton:SetPoint("LEFT", collectButton, "RIGHT", 6, 0)
-local collectBox = box("RaidLedgerCollectName", L["Collector"], -62)
+local collectBox = box("RaidLedgerCollectName", L["Collector"], -88)
 ns.attachNameMenu(collectBox, "RaidLedgerCollectNameMenu", "RaidLedgerCollectNameRaid")
-hint("RaidLedgerCollectHint", -88,
+hint("RaidLedgerCollectHint", -114,
     L["Empty: you. Every item in BEUTE without the shard rule goes to this player as an open item, rolled later."])
 
 -- The shard rule (FR-RL-038).
 local onButton = ns.flatButton(window, L["SHARDS: OFF"], 101, "RaidLedgerRulesToggle")
 onButton:SetHeight(20)
-onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -126)
-local nameBox = box("RaidLedgerRuleName", L["Shards"], -152)
+onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -152)
+local nameBox = box("RaidLedgerRuleName", L["Shards"], -178)
 ns.attachNameMenu(nameBox, "RaidLedgerRuleNameMenu", "RaidLedgerRuleNameRaid")   -- FR-RL-061/062
-hint("RaidLedgerRuleHint", -178, L["Shadowfrost Shards go to this player and count for nobody."])
+hint("RaidLedgerRuleHint", -204, L["Shadowfrost Shards go to this player and count for nobody."])
 
 -- The blood rule (FR-RL-068): Festergut's and Rotface's Acidic Blood.
-local bloodBox = box("RaidLedgerRuleBlood", L["Blood"], -204)
+local bloodBox = box("RaidLedgerRuleBlood", L["Blood"], -230)
 ns.attachNameMenu(bloodBox, "RaidLedgerRuleBloodMenu", "RaidLedgerRuleBloodRaid")
-hint("RaidLedgerRuleBloodHint", -230,
+hint("RaidLedgerRuleBloodHint", -256,
     L["Empty: like Shards. Festergut's and Rotface's Acidic Blood (Shadowmourne quest)."])
 
 function rules.refresh()

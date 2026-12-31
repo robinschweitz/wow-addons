@@ -65,7 +65,7 @@ function looter.target()
     local found, online = member(name)
     if found and online then return found end
     ns.say(string.format(
-        L["loot method not changed: %s is not in the raid or offline. Choose a master looter in the RAID tab or with /ledger looter."], name))
+        L["loot method not changed: %s is not in the raid or offline. Choose a master looter in ITEM RULES or with /ledger looter."], name))
 end
 
 -- looter.share sends the choice to the raid, from an editor's ledger only.
@@ -75,12 +75,12 @@ function looter.share()
 end
 
 ---------------------------------------------------------------------------
--- The line in the RAID tab
+-- The line at the top of ITEM RULES
 ---------------------------------------------------------------------------
-local panel = RaidLedgerRaidPanel
-local button = ns.flatButton(panel, "", 200, "RaidLedgerMasterLooter")
-button:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 324, 12)
-button:SetPoint("RIGHT", panel, "RIGHT", -158, 0)   -- SORT GROUPS is beside it
+local window = RaidLedgerRulesWindow
+local button = ns.flatButton(window, "", 208, "RaidLedgerMasterLooter")
+button:SetHeight(20)
+button:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
 
 local function refresh()
     button:SetText(string.format(L["MASTER LOOTER: %s"], default() or L["(automatic)"]))
@@ -176,7 +176,7 @@ events:SetScript("OnEvent", function(_, event)
     record()
     refresh()
 end)
-panel:HookScript("OnShow", refresh)
+window:HookScript("OnShow", refresh)
 
 RaidLedger:RegisterModule("MasterLooter", {
     commands = {

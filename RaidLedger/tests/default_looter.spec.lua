@@ -82,9 +82,10 @@ test("FR-RL-086 AC-04 a missing default: no switch, and no fall back to the last
     raid()
 end)
 
-test("FR-RL-086 AC-06 the menu in the RAID tab sets the default and (automatic)", function()
+test("FR-RL-086 AC-06 the menu in ITEM RULES sets the default and (automatic)", function()
     forge.frame("RaidLedgerFrame"):Show()
-    forge.click("RaidLedgerRaidButton")
+    forge.slash("/ledger settings")
+    forge.click("RaidLedgerRulesButton")
     forge.click("RaidLedgerMasterLooter")
     expect(forge.english(forge.text("RaidLedgerNameMenu1Text"))).toBe("(automatic)")
     expect(forge.text("RaidLedgerNameMenu2Text")).toBe("Bob")
@@ -102,7 +103,7 @@ test("FR-RL-086 AC-06 the menu in the RAID tab sets the default and (automatic)"
     expect(db().looter.name).toBeNil()
     -- the menu is only borrowed: a name box still gets its name below the box
     forge.click("RaidLedgerMasterLooter")
-    forge.click("RaidLedgerSettingsButton")
+    forge.click("RaidLedgerRulesClose")
     expect(forge.shown("RaidLedgerNameMenu")).toBe(false)
 end)
 

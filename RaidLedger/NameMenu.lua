@@ -88,8 +88,8 @@ end)
 local picker   -- the raid picker (below); only one of the two is open at a time
 
 -- ns.openNameMenu shows the group's members below `box` (a second click on
--- the same box's button closes it again). With `caption` and `pick` it opens
--- above a button instead: `caption` is a first entry without a name, and
+-- the same box's button closes it again). `caption` and `pick` serve a
+-- button instead of a box: `caption` is a first entry without a name, and
 -- pick(name or nil) gets the choice (the raid's master looter, FR-RL-086).
 function ns.openNameMenu(box, caption, pick)
     picker:Hide()
@@ -104,8 +104,7 @@ function ns.openNameMenu(box, caption, pick)
     offset = 0
     menu.box, menu.pick = box, pick
     menu:ClearAllPoints()
-    if pick then menu:SetPoint("BOTTOMLEFT", box, "TOPLEFT", 0, 2)
-    else menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2) end
+    menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
     draw()
     menu:Show()
     bringToFront(menu)
