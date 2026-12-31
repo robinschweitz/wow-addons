@@ -32,6 +32,7 @@ addOpen:SetPoint("RIGHT", clearLoot, "LEFT", -4, 0)
 local bossSwitch = ns.flatButton(itemPane, L["BOSS"], 48, "RaidLedgerLootGroupByBoss")
 bossSwitch:SetHeight(16)
 bossSwitch:SetPoint("TOPRIGHT", itemPane, "TOPRIGHT", -8, -28)   -- the second line, right of the rules line
+ns.asSwitch(bossSwitch, 14)
 bossSwitch:SetScript("OnClick", function()
     if not ns.setGroupByBoss then return end
     itemOffset = 0
@@ -434,7 +435,7 @@ local function drawItems()
     local lines, openCount = lootLines()
     local selected = core.selectedEntry()
     itemOffset = math.max(0, math.min(itemOffset, table.getn(lines) - table.getn(itemRows)))
-    ns.setPrimary(bossSwitch, ns.groupedByBoss and ns.groupedByBoss() or false)
+    ns.setSwitch(bossSwitch, ns.groupedByBoss and ns.groupedByBoss(), true)
     itemPane.heading:SetText(openCount > 0 and string.format(L["LOOT (%d)  |  %d OPEN"], table.getn(core.active()), openCount)
         or string.format(L["LOOT (%d)"], table.getn(core.active())))
     for i, row in ipairs(itemRows) do

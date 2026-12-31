@@ -30,7 +30,7 @@ none is needed.
 | **VERLAUF** (history, 2.10.0) | The finished raids, newest first, with date, recorder, raid ID and award count; the selected raid's tally, and **SHOW AWARDS**, **SHARE**, **CONTINUE**, **DELETE**; **KEEP** sets how many raids stay |
 | **PROTOKOLL** (log) | What changed in this raid's ledger, newest first: trades, awards, tally corrections, the disenchanter and the editors, each with time and who did it; filter and search; it changes nothing |
 | **RAID** | Invites, raid groups, attendance, calendar event |
-| **EINSTELLUNGEN** (settings) | Editors, who runs which addon, roll lengths, minimap button, window scale and reset, sync |
+| **EINSTELLUNGEN** (settings) | Editors, who runs which addon, roll lengths, minimap button, window scale and reset, sync, the look |
 
 **Size and scale** (2.6.0, for high- and low-resolution clients): drag the
 grip in the lower right corner to make the window larger, up to the screen's
@@ -266,6 +266,15 @@ Hover a player (a roll, the ALL list, the tally) for their items this raid, and
 an award or a loot row for the item tooltip (plus the award and the
 recipient's tally).
 
+## Controls and looks
+
+A check box is on or off. A button with an arrow opens a list; the check mark
+shows the current choice. Every other button does something at once.
+
+**DESIGN**, the last option in EINSTELLUNGEN, changes how RaidLedger looks, at
+once and only for you: **BLAU** (the default), **ELVUI** (flat and grey, like
+the ElvUI interface addon) or **KLASSISCH** (like Blizzard's own windows).
+
 ## Editors and addon users (EINSTELLUNGEN)
 
 The settings tab holds the editor list: the names that may start rolls,
@@ -348,7 +357,7 @@ and a kind on the right.
 - **VERGABE**: a new award, a changed one (`(geändert)`), a removed one, and an
   item added by hand.
 - **KORREKTUR**: a tally correction in SPIELER, with the difference.
-- **ENTZAUBERER** and **FREIGABE**: the raid's disenchanter and the editor list.
+- **ENTZAUBERER** and **EDITOREN**: the raid's disenchanter and the editor list.
 
 Changes of other ledgers appear under the player who sent them. **ZEIGEN**
 switches between all lines and one kind; **SUCHEN** keeps the lines that
@@ -488,6 +497,7 @@ for the one Anna recorded. In VERGABEN a click always means that very award.
 | `/ledger roll <link or ID>` | Roll an item from your bags (same as Alt+click on it) |
 | `/ledger calendar` | Calendar raid event from the invite list, everyone invited |
 | `/ledger minimap on` / `off` | Show / hide the minimap button |
+| `/ledger look blue` / `elvui` / `classic` | How RaidLedger looks |
 | `/ledger tally` | Items per player this raid |
 | `/ledger sync` | Ask the group's ledgers for this raid's awards |
 | `/ledger keep <number>` | How many finished raids VERLAUF keeps |

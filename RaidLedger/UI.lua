@@ -252,7 +252,10 @@ ns.content = content
 local grip = CreateFrame("Button", "RaidLedgerResize", Ledger)
 grip:SetWidth(16)
 grip:SetHeight(16)
-grip:SetPoint("BOTTOMRIGHT", Ledger, "BOTTOMRIGHT", -4, 4)
+ns.looks.follow(function(art)
+    local inset = art.plate and 11 or 4   -- inside Blizzard's wide border
+    grip:SetPoint("BOTTOMRIGHT", Ledger, "BOTTOMRIGHT", -inset, inset)
+end)
 grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
 grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")

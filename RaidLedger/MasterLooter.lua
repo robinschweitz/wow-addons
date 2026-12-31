@@ -81,6 +81,7 @@ local window = RaidLedgerRulesWindow
 local button = ns.flatButton(window, "", 208, "RaidLedgerMasterLooter")
 button:SetHeight(20)
 button:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
+ns.asMenu(button)   -- FR-RL-091
 
 function looter.text() return string.format(L["MASTER LOOTER: %s"], default() or L["(automatic)"]) end
 local function refresh() button:SetText(looter.text()) end

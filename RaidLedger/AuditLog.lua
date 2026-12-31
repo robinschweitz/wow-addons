@@ -294,9 +294,10 @@ local function refresh()
     draw()
 end
 
-filterButton:SetScript("OnClick", function()
-    filter = (filter % table.getn(FILTERS)) + 1
-    offset = 0
+local choices = {}   -- FR-RL-091: a drop-down
+for i, entry in ipairs(FILTERS) do choices[i] = { value = i, caption = entry.caption } end
+ns.choiceButton(filterButton, choices, function() return filter end, function(value)
+    filter, offset = value, 0
     draw()
 end)
 search:SetScript("OnTextChanged", function()

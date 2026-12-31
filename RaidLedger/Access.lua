@@ -298,8 +298,12 @@ local tieBox = secondsBox("RaidLedgerTieSeconds", L["Tie-break (s)"], -82)
 local timerButton = ns.flatButton(panel, L["APPLY"], 136, "RaidLedgerApplyTimers")
 timerButton:SetHeight(20)
 timerButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -108)
--- The roll mode (FR-RL-073): one button goes round normal -> enhanced -> focus.
-local ROLL_MODE_ORDER = { normal = "enhanced", enhanced = "focus", focus = "normal" }
+-- The roll mode (FR-RL-073), a drop-down (FR-RL-091).
+local ROLL_MODES = {
+    { value = "normal", caption = L["NORMAL: 100 and 99"] },
+    { value = "enhanced", caption = L["ENHANCED: also 1+X to 100+X"] },
+    { value = "focus", caption = L["FOCUS: also 101-200, 2 wins per raid"] },
+}
 local ROLL_MODE_TEXT = { normal = L["ROLLS: NORMAL"], enhanced = L["ROLLS: ENHANCED"], focus = L["ROLLS: FOCUS"] }
 local rollModeButton = ns.flatButton(panel, ROLL_MODE_TEXT.enhanced, 136, "RaidLedgerRollMode")
 rollModeButton:SetHeight(20)
@@ -311,6 +315,7 @@ miscHeading:SetText(L["WINDOW"])
 local minimapButton = ns.flatButton(panel, L["MINIMAP: ON"], 136, "RaidLedgerMinimapToggle")
 minimapButton:SetHeight(20)
 minimapButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -184)
+ns.asSwitch(minimapButton)
 -- Scale: smaller for low resolutions, larger for high ones.
 local scaleText = ns.label(panel, "GameFontNormalSmall", 10, "value")
 scaleText:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -213)
@@ -334,6 +339,7 @@ syncButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -256)
 local lootButtonOption = ns.flatButton(panel, L["LOOT BUTTON: ON"], 136, "RaidLedgerLootButtonOption")
 lootButtonOption:SetHeight(20)
 lootButtonOption:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -280)
+ns.asSwitch(lootButtonOption)
 -- Item rules (FR-RL-038, Rules.lua) have their own small window.
 local rulesButton = ns.flatButton(panel, L["ITEM RULES"], 136, "RaidLedgerRulesButton")
 rulesButton:SetHeight(20)
@@ -341,12 +347,30 @@ rulesButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -304)
 rulesButton:SetScript("OnClick", function() if ns.rules then ns.rules.toggleWindow() end end)
 ns.tip(rulesButton, L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"])
 
+-- The look (FR-RL-092), last because it is rarely changed.
+local designButton = ns.flatButton(panel, "", 136, "RaidLedgerDesign")
+designButton:SetHeight(20)
+designButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -328)
+ns.choiceButton(designButton, ns.looks.choices(), ns.looks.current, function(id)
+    ns.looks.set(id)
+    ns.refreshOptions()
+end)
+ns.tip(designButton, L["How RaidLedger looks, only for you: BLUE, flat like ELVUI, or CLASSIC like Blizzard's own windows"])
+ns.commands.look = function(rest)
+    if not ns.looks.set(string.lower(ns.trim(rest or ""))) then ns.say(L["usage: /ledger look blue|elvui|classic"]) end
+    ns.refreshOptions()
+end
+table.insert(ns.help, L["/ledger look blue|elvui|classic - how RaidLedger looks"])
+
 function ns.refreshOptions()
+    designButton:SetText(string.format(L["LOOK: %s"], ns.looks.caption(ns.looks.current())))
     if not rollBox:HasFocus() then rollBox:SetText(tostring(ns.core.rollSeconds())) end
     if not tieBox:HasFocus() then tieBox:SetText(tostring(ns.core.tieSeconds())) end
     rollModeButton:SetText(ROLL_MODE_TEXT[ns.core.roster.rollMode()])
     minimapButton:SetText(ns.ensureDatabase().minimapHidden and L["MINIMAP: OFF"] or L["MINIMAP: ON"])
+    ns.setSwitch(minimapButton, not ns.ensureDatabase().minimapHidden)
     lootButtonOption:SetText(ns.ensureDatabase().lootButtonHidden and L["LOOT BUTTON: OFF"] or L["LOOT BUTTON: ON"])
+    ns.setSwitch(lootButtonOption, not ns.ensureDatabase().lootButtonHidden)
     scaleValue:SetText(string.format("%d%%", math.floor(ns.ui.scale() * 100 + 0.5)))
 end
 
@@ -373,7 +397,8 @@ local function setRollMode(mode)
     end
     ns.refreshOptions()
 end
-rollModeButton:SetScript("OnClick", function() setRollMode(ROLL_MODE_ORDER[ns.core.roster.rollMode()]) end)
+ns.choiceButton(rollModeButton, ROLL_MODES, function() return ns.core.roster.rollMode() end, setRollMode,
+    function() return not ns.core.roster.denied() end)
 ns.commands.rollmode = function(rest) setRollMode(string.lower(ns.trim(rest or ""))) end
 table.insert(ns.help, L["/ledger rollmode normal|enhanced|focus - which rolls count (enhanced: 1+X to 100+X, focus: 101-200)"])
 minimapButton:SetScript("OnClick", function()
@@ -699,6 +724,9 @@ events:SetScript("OnEvent", function(_, event)
             ForgeTestBridge:RegisterFrame("RaidLedgerSettings", panel)
             ForgeTestBridge:RegisterFrame("RaidLedgerSettingsButton", settingsButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerRulesButton", rulesButton)
+            ForgeTestBridge:RegisterFrame("RaidLedgerDesign", designButton)          -- FR-RL-092
+            ForgeTestBridge:RegisterFrame("RaidLedgerRollMode", rollModeButton)      -- FR-RL-091
+            ForgeTestBridge:RegisterFrame("RaidLedgerMinimapToggle", minimapButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerCheckButton", checkButton)      -- FR-RL-085
             ForgeTestBridge:RegisterFrame("RaidLedgerGroupHeading", usersHeading)
         end

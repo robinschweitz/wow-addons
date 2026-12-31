@@ -47,6 +47,7 @@ currentButton:Hide()
 -- Grouping by boss (FR-RL-042): off by default, so the list reads as before.
 local bossButton = ns.flatButton(list, L["BOSS"], 42, "RaidLedgerGroupByBoss")
 bossButton:SetHeight(18)
+ns.asSwitch(bossButton, 14)
 -- SYNC (FR-RL-089): asks the group for every award of this raid again.
 local syncButton = ns.flatButton(list, L["SYNC"], 42, "RaidLedgerSyncAwards")
 syncButton:SetHeight(18)
@@ -324,7 +325,7 @@ local function drawList()
     else currentButton:Hide() newRaidButton:Show() syncButton:Show() end
     bossButton:ClearAllPoints()
     bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -4, 0)
-    ns.setPrimary(bossButton, groupedByBoss())
+    ns.setSwitch(bossButton, groupedByBoss(), true)
     local selected = selectedRecord()
     local delivered = ns.deliveries and ns.deliveries(core.shownRaid()) or {}
     for i, row in ipairs(awardRows) do

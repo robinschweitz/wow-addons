@@ -239,9 +239,10 @@ local inviteButton = ns.flatButton(panel, L["INVITE ALL"], 104)
 inviteButton:SetPoint("LEFT", readButton, "RIGHT", 6, 0)
 local retryButton = ns.flatButton(panel, L["RETRY MISSING"], 120)
 retryButton:SetPoint("LEFT", inviteButton, "RIGHT", 6, 0)
-local benchButton = ns.flatButton(panel, L["BENCH: NO"], 140)
+local benchButton = ns.flatButton(panel, L["BENCH: NO"], 140, "RaidLedgerBench")
 benchButton:SetHeight(20)
 benchButton:SetPoint("TOPLEFT", readButton, "BOTTOMLEFT", 0, -6)
+ns.asSwitch(benchButton)
 -- A real frame name: key bindings (CLICK RaidLedgerCalendar:LeftButton) find
 -- the button by it, and CalendarAddEvent needs such a hardware click.
 local calendarButton = ns.flatButton(panel, L["CALENDAR EVENT"], 154, "RaidLedgerCalendar")
@@ -346,6 +347,7 @@ local function updatePanel()
         end
     end
     benchButton:SetText(data.includeBench and L["BENCH: YES"] or L["BENCH: NO"])
+    ns.setSwitch(benchButton, setup().includeBench)
     whisperButton:SetText(not data.whisperInvites and L["WHISPER INVITES: OFF"]
         or data.whisperOpen and L["WHISPER INVITES: ALL"] or L["WHISPER INVITES: LIST"])
     if not whisperBox:HasFocus() then whisperBox:SetText(data.whisperWord or WHISPER_WORD) end
@@ -784,11 +786,14 @@ benchButton:SetScript("OnClick", function()
     end
     updatePanel()
 end)
--- One click each: OFF -> LIST -> ALL -> OFF.
-whisperButton:SetScript("OnClick", function()
+ns.choiceButton(whisperButton, {
+    { value = "off", caption = L["OFF: invite nobody"] },
+    { value = "list", caption = L["LIST: players on the invite list"] },
+    { value = "open", caption = L["ALL: everyone who whispers the word"] },
+}, function()
     local data = setup()
-    setWhisperMode(not data.whisperInvites and "list" or not data.whisperOpen and "open" or "off")
-end)
+    return data.whisperInvites and (data.whisperOpen and "open" or "list") or "off"
+end, setWhisperMode)
 whisperBox:SetScript("OnTextChanged", function(self)
     local word = ns.trim(self:GetText() or "")
     setup().whisperWord = word ~= "" and word or nil

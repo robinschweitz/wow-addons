@@ -481,9 +481,7 @@ end
 local collectButton = ns.flatButton(window, L["COLLECT: OFF"], 101, "RaidLedgerCollectToggle")
 collectButton:SetHeight(20)
 collectButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -62)
-local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
-announceButton:SetHeight(20)
-announceButton:SetPoint("LEFT", collectButton, "RIGHT", 6, 0)
+ns.asSwitch(collectButton)
 local collectBox = box("RaidLedgerCollectName", L["Collector"], -88)
 ns.attachNameMenu(collectBox, "RaidLedgerCollectNameMenu", "RaidLedgerCollectNameRaid")
 hint("RaidLedgerCollectHint", -114,
@@ -493,6 +491,12 @@ hint("RaidLedgerCollectHint", -114,
 local onButton = ns.flatButton(window, L["SHARDS: OFF"], 101, "RaidLedgerRulesToggle")
 onButton:SetHeight(20)
 onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -152)
+ns.asSwitch(onButton)
+-- Whether the raid hears of the shard hand-outs, so it sits beside their switch.
+local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
+announceButton:SetHeight(20)
+announceButton:SetPoint("LEFT", onButton, "RIGHT", 6, 0)
+ns.asSwitch(announceButton)
 local nameBox = box("RaidLedgerRuleName", L["Shards"], -178)
 ns.attachNameMenu(nameBox, "RaidLedgerRuleNameMenu", "RaidLedgerRuleNameRaid")   -- FR-RL-061/062
 hint("RaidLedgerRuleHint", -204, L["Shadowfrost Shards go to this player and count for nobody."])
@@ -507,6 +511,9 @@ function rules.refresh()
     collectButton:SetText(rules.collecting() and L["COLLECT: ON"] or L["COLLECT: OFF"])
     onButton:SetText(rules.enabled() and L["SHARDS: ON"] or L["SHARDS: OFF"])
     announceButton:SetText(rules.announces() and L["ANNOUNCE: ON"] or L["ANNOUNCE: OFF"])
+    ns.setSwitch(collectButton, rules.collecting())
+    ns.setSwitch(onButton, rules.enabled())
+    ns.setSwitch(announceButton, rules.announces())
     for edit, value in pairs({ [collectBox] = rules.collectorName() or "", [nameBox] = rules.shardName() or "",
         [bloodBox] = rules.bloodSetName() or "" }) do
         if not edit:HasFocus() and edit:GetText() ~= value then edit:SetText(value) end

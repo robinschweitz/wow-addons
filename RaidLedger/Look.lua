@@ -361,9 +361,9 @@ function ns.asSwitch(button, size)
     local style = frames[button]
     style.boxSize = size or 20
     style.box, style.check = button:CreateTexture(nil, "ARTWORK"), button:CreateTexture(nil, "OVERLAY")
-    style.box:SetPoint("CENTER", button, "LEFT", style.boxSize / 2 + 1, 0)
+    style.box:SetPoint("CENTER", button, "LEFT", style.boxSize / 2, 0)
     style.check:SetPoint("CENTER", style.box, "CENTER", 0, 0)
-    leftText(button, style.boxSize + 2, -1)
+    leftText(button, style.boxSize, -3)
     paintBox(button, style)
 end
 function ns.setSwitch(button, on, lit)
@@ -386,10 +386,10 @@ function ns.asMenu(button)
     local style = frames[button]
     style.arrow = button:CreateTexture(nil, "ARTWORK")
     style.arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
-    style.arrow:SetWidth(18)
-    style.arrow:SetHeight(18)
+    style.arrow:SetWidth(16)
+    style.arrow:SetHeight(16)
     style.arrow:SetPoint("RIGHT", button, "RIGHT", -1, 0)
-    leftText(button, 7, -19)
+    leftText(button, 5, -17)
     paintArrow(style)
 end
 
@@ -406,10 +406,7 @@ local function paintEdit(box, style)
         style.fill:SetPoint("TOPLEFT", style.edge, "TOPLEFT", 1, -1)
         style.fill:SetPoint("BOTTOMRIGHT", style.edge, "BOTTOMRIGHT", -1, 1)
     end
-    for _, part in ipairs({ "Left", "Middle", "Right" }) do
-        local texture = _G[box:GetName() .. part]   -- InputBoxTemplate's own art
-        if texture then if flat then texture:Hide() else texture:Show() end end
-    end
+    for _, texture in ipairs(style.own) do if flat then texture:Hide() else texture:Show() end end
     if style.fill then
         if flat then style.edge:Show() style.fill:Show() else style.edge:Hide() style.fill:Hide() end
     end
@@ -418,7 +415,11 @@ end
 -- ns.inputBox: a one-line text field.
 function ns.inputBox(name, parent)
     local box = CreateFrame("EditBox", name, parent, "InputBoxTemplate")
-    edits[box] = {}
+    local own = {}   -- InputBoxTemplate's three textures
+    for _, region in ipairs({ box:GetRegions() }) do
+        if region:GetObjectType() == "Texture" then table.insert(own, region) end
+    end
+    edits[box] = { own = own }
     paintEdit(box, edits[box])
     return box
 end

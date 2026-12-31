@@ -1,0 +1,193 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger test"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger settings"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRollMode"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerNameMenu3Text",
+        "FOKUS: auch 101-200",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "menu_blue"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerNameMenu3"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerMinimapToggle"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerDesign"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerNameMenu2"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerDesign",
+        "ELVUI",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "settings_elvui"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "screenshot",
+      "value": "rules_elvui"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger settings"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "screenshot",
+      "value": "loot_elvui"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerSettingsButton"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerDesign"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerNameMenu3"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerDesign",
+        "KLASSISCH",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "settings_classic"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "screenshot",
+      "value": "rules_classic"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRulesButton"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabloot"
+    },
+    {
+      "type": "screenshot",
+      "value": "loot_classic"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRaidButton"
+    },
+    {
+      "type": "screenshot",
+      "value": "raid_classic"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerSettingsButton"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerDesign",
+      "value": "DESIGN: KLASSISCH",
+      "covers": [
+        "FR-RL-092"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.look",
+      "value": "classic",
+      "covers": [
+        "FR-RL-092"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRollMode",
+      "value": "FOKUS",
+      "covers": [
+        "FR-RL-091"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerMinimapToggle",
+      "value": "MINIMAP: AUS",
+      "covers": [
+        "FR-RL-091"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.minimapHidden",
+      "value": true,
+      "covers": [
+        "FR-RL-091"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

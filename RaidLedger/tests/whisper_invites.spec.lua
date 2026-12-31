@@ -31,6 +31,7 @@ end)
 
 test("FR-RL-020 a listed player gets one invite for an exact inv", function()
     forge.click("RaidLedgerWhisperInvites")
+    forge.click("RaidLedgerNameMenu2")
     expect(forge.english(forge.text("RaidLedgerWhisperInvites"))).toBe("WHISPER INVITES: LIST")   -- FR-RL-037: ON is LIST now
     expect(forge.saved("RaidLedgerDB").setup.whisperInvites).toBe(true)
     whisper("  INV ", "Tank")
@@ -74,7 +75,7 @@ test("FR-RL-020 the word can be chosen, and an empty box means inv again", funct
     invited = {}
     forge.leader(true)
     forge.raid({})
-    forge.advance(70)    -- the earlier invites ran out
+    forge.advance(70, 0.25)    -- the earlier invites ran out
     forge.type("RaidLedgerWhisperWord", "Komm")
     expect(forge.english(forge.saved("RaidLedgerDB").setup.whisperWord)).toBe("Komm")
     whisper("inv", "Healer")
@@ -106,15 +107,17 @@ end
 test("FR-RL-037 the switch cycles OFF, LIST, ALL and is saved", function()
     expect(forge.english(forge.text("RaidLedgerWhisperInvites"))).toBe("WHISPER INVITES: LIST")
     forge.click("RaidLedgerWhisperInvites")
+    forge.click("RaidLedgerNameMenu3")
     expect(forge.english(forge.text("RaidLedgerWhisperInvites"))).toBe("WHISPER INVITES: ALL")
     expect(setup().whisperInvites).toBe(true)
     expect(setup().whisperOpen).toBe(true)
     forge.click("RaidLedgerWhisperInvites")
+    forge.click("RaidLedgerNameMenu1")
     expect(forge.english(forge.text("RaidLedgerWhisperInvites"))).toBe("WHISPER INVITES: OFF")
     expect(setup().whisperInvites).toBeNil()
     expect(setup().whisperOpen).toBeNil()
     forge.click("RaidLedgerWhisperInvites")
-    forge.click("RaidLedgerWhisperInvites")
+    forge.click("RaidLedgerNameMenu3")
     expect(forge.english(forge.text("RaidLedgerWhisperInvites"))).toBe("WHISPER INVITES: ALL")
 end)
 

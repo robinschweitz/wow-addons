@@ -410,9 +410,9 @@ L["Sort the raid groups: tanks, healers, then the rest"] = "Raidgruppen sortiere
 
 -- Editors and addon users (SETTINGS)
 L["SETTINGS"] = "EINSTELLUNGEN"
-L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"] = "FREIGEGEBEN: DÜRFEN WÜRFELN LASSEN, VERGEBEN, KORRIGIEREN"
+L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"] = "EDITOREN: DÜRFEN WÜRFELN LASSEN, VERGEBEN, KORRIGIEREN"
 L["The raid leader is always an editor. Click a name to remove it. Shared with the group."] =
-    "Die Raidleitung ist immer freigegeben. Klick auf einen Namen entfernt ihn. Wird mit der Gruppe geteilt."
+    "Die Raidleitung ist immer Editor. Klick auf einen Namen entfernt ihn. Wird mit der Gruppe geteilt."
 L["ADD"] = "HINZUFÜGEN"
 L["+ TARGET"] = "+ ZIEL"
 L["CHECK"] = "PRÜFEN"
@@ -446,38 +446,38 @@ L["/ledger whisper off|list|open, /ledger whisper word <word> - whisper invites"
 L["The word players whisper you for an invite (empty: inv)"] =
     "Das Wort, das Spieler dir für eine Einladung flüstern (leer: inv)"
 L["Green: RaidLedger  |  blue: RaidWishlist only  |  grey: no addon  |  gold: editor  |  !: another raid (hover)"] =
-    "Grün: RaidLedger  |  blau: nur RaidWishlist  |  grau: kein Addon  |  gold: freigegeben  |  !: anderer Raid (zeigen)"
+    "Grün: RaidLedger  |  blau: nur RaidWishlist  |  grau: kein Addon  |  gold: Editor  |  !: anderer Raid (zeigen)"
 L["raid unknown (an older RaidLedger)"] = "Raid unbekannt (ein älteres RaidLedger)"
 L["no raid yet"] = "noch kein Raid"
 L["not on the master looter's raid"] = "nicht auf dem Raid des Plündermeisters"
 L["! %d not on the master looter's raid"] = "! %d nicht auf dem Raid des Plündermeisters"
 L["Not in a group: your ledger is yours."] = "Nicht in einer Gruppe: dein Ledger gehört dir."
 L["Master looter: you edit for now."] = "Plündermeister: du darfst vorerst ändern."
-L["You are an editor."] = "Du bist freigegeben."
-L["You only watch: not an editor."] = "Du schaust nur zu: nicht freigegeben."
+L["You are an editor."] = "Du bist Editor."
+L["You only watch: not an editor."] = "Du schaust nur zu: kein Editor."
 L["ADDON IN THE GROUP (%d/%d)"] = "ADDON IN DER GRUPPE (%d/%d)"
 L["nobody"] = "niemand"
 L["new raid group: the editor list starts again with the raid leader and the master looter."] =
-    "neue Raidgruppe: die Freigaben beginnen wieder nur mit Raidleitung und Plündermeister."
-L["%s leads the raid and stays an editor."] = "%s leitet den Raid und bleibt freigegeben."
-L["%s is the master looter and stays an editor."] = "%s ist Plündermeister und bleibt freigegeben."
-L["Only the editors may change the ledger: %s."] = "Nur Freigegebene dürfen ändern: %s."
+    "neue Raidgruppe: die Editoren beginnen wieder nur mit Raidleitung und Plündermeister."
+L["%s leads the raid and stays an editor."] = "%s leitet den Raid und bleibt Editor."
+L["%s is the master looter and stays an editor."] = "%s ist Plündermeister und bleibt Editor."
+L["Only the editors may change the ledger: %s."] = "Nur Editoren dürfen ändern: %s."
 L["usage: /ledger allow|deny <name>"] = "Aufruf: /ledger allow|deny <Name>"
-L["editors: %s"] = "freigegeben: %s"
-L["%s shared the editors: %s"] = "%s hat die Freigaben geteilt: %s"
+L["editors: %s"] = "Editoren: %s"
+L["%s shared the editors: %s"] = "%s hat die Editoren geteilt: %s"
 L["target a player to add them."] = "einen Spieler ins Ziel nehmen, um ihn hinzuzufügen."
 L["not in a group."] = "nicht in einer Gruppe."
 L["Editors and who in the group runs RaidLedger or RaidWishlist"] =
-    "Freigaben und wer in der Gruppe RaidLedger oder RaidWishlist nutzt"
+    "Editoren und wer in der Gruppe RaidLedger oder RaidWishlist nutzt"
 L["Add the name in the box as an editor (the first one also adds you)"] =
-    "Den Namen im Feld freigeben (beim ersten wirst du mit freigegeben)"
-L["Add your target as an editor"] = "Dein Ziel freigeben"
+    "Den Namen im Feld als Editor hinzufügen (beim ersten wirst du auch Editor)"
+L["Add your target as an editor"] = "Dein Ziel als Editor hinzufügen"
 L["Ask the group again which addons they run"] = "Die Gruppe nochmal fragen, wer welches Addon nutzt"
-L["Click: no longer an editor"] = "Klick: Freigabe entfernen"
-L["Name of a new editor; Enter adds it"] = "Name einer neuen Freigabe; Enter fügt ihn hinzu"
+L["Click: no longer an editor"] = "Klick: kein Editor mehr"
+L["Name of a new editor; Enter adds it"] = "Name eines neuen Editors; Enter fügt ihn hinzu"
 L["/ledger allow|deny <name> - add or remove an editor;  /ledger editors - list them"] =
-    "/ledger allow|deny <Name> - Freigabe geben oder entfernen;  /ledger editors - Freigaben zeigen"
-L["/ledger settings - editors and who runs the addons"] = "/ledger settings - Freigaben und wer die Addons nutzt"
+    "/ledger allow|deny <Name> - Editoren hinzufügen oder entfernen;  /ledger editors - Editoren zeigen"
+L["/ledger settings - editors and who runs the addons"] = "/ledger settings - Editoren und wer die Addons nutzt"
 
 -- Tabs (UI rework 2026-10-19)
 L["Pick a tab above  |  /ledger help"] = "Oben einen Reiter wählen  |  /ledger help"
@@ -674,7 +674,7 @@ L["TRADE"] = "HANDEL"
 L["AWARD"] = "VERGABE"
 L["CORRECTION"] = "KORREKTUR"
 L["DISENCHANTER"] = "ENTZAUBERER"
-L["EDITORS"] = "FREIGABE"
+L["EDITORS"] = "EDITOREN"
 L["SHOW: ALL"] = "ZEIGEN: ALLE"
 L["SHOW: TRADES"] = "ZEIGEN: HANDEL"
 L["SHOW: AWARDS"] = "ZEIGEN: VERGABEN"
@@ -709,9 +709,9 @@ L["No line matches the filter or the search."] = "Keine Zeile passt zum Filter o
 L["Show only lines that contain this text: a player, a name or an item"] =
     "Nur Zeilen mit diesem Text zeigen: ein Spieler, ein Name oder ein Gegenstand"
 L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors, item rules)"] =
-    "Alle Zeilen zeigen oder nur Handel, Vergaben, Korrekturen oder den Rest (Entzauberer, Freigabe, Regeln)"
+    "Alle Zeilen zeigen oder nur Handel, Vergaben, Korrekturen oder den Rest (Entzauberer, Editoren, Regeln)"
 L["What changed in this raid's ledger, who did it and when: trades, awards, tally corrections, the disenchanter, the editors and the item rules (the log changes nothing)"] =
-    "Was sich in diesem Raid geändert hat, wer es war und wann: Handel, Vergaben, Korrekturen, Entzauberer, Freigabe und Regeln (das Protokoll ändert nichts)"
+    "Was sich in diesem Raid geändert hat, wer es war und wann: Handel, Vergaben, Korrekturen, Entzauberer, Editoren und Regeln (das Protokoll ändert nichts)"
 
 -- Boss names (FR-RL-040). ASSUMPTION: the German encounter names below; a
 -- learned client name wins for every boss but the grouped ones.
@@ -957,3 +957,18 @@ L["loot method not changed: %s is not in the raid or offline. Choose a master lo
 L["usage: /ledger looter <name>|auto"] = "Verwendung: /ledger looter <Name>|auto"
 L["/ledger looter <name>|auto - who gets master loot in this raid (auto: the last master looter)"] =
     "/ledger looter <Name>|auto - wer in diesem Raid Plündermeister wird (auto: der letzte Plündermeister)"
+-- Drop-downs with choices in words (FR-RL-091)
+L["NORMAL: 100 and 99"] = "NORMAL: 100 und 99"
+L["ENHANCED: also 1+X to 100+X"] = "ENHANCED: auch 1+X bis 100+X"
+L["FOCUS: also 101-200, 2 wins per raid"] = "FOKUS: auch 101-200, 2 Gewinne pro Raid"
+L["OFF: invite nobody"] = "AUS: niemanden einladen"
+L["LIST: players on the invite list"] = "LISTE: Spieler von der Einladungsliste"
+L["ALL: everyone who whispers the word"] = "ALLE: jeder, der das Wort flüstert"
+-- The looks (FR-RL-092)
+L["LOOK: %s"] = "DESIGN: %s"
+L["BLUE"] = "BLAU"
+L["CLASSIC"] = "KLASSISCH"
+L["How RaidLedger looks, only for you: BLUE, flat like ELVUI, or CLASSIC like Blizzard's own windows"] =
+    "Wie RaidLedger aussieht, nur bei dir: BLAU, flach wie ELVUI oder KLASSISCH wie Blizzards eigene Fenster"
+L["usage: /ledger look blue|elvui|classic"] = "Verwendung: /ledger look blue|elvui|classic"
+L["/ledger look blue|elvui|classic - how RaidLedger looks"] = "/ledger look blue|elvui|classic - wie RaidLedger aussieht"
