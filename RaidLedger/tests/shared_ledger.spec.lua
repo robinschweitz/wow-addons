@@ -86,7 +86,7 @@ test("FR-RL-058 a correction is shared with a higher revision", function()
 end)
 
 test("another raid's ledger is not merged into one with its own awards", function()
-    receive("A;Cara-98;Cara;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01", "Cara")
+    receive("A;Cara-" .. (time() - 7 * 86400) .. ";Cara;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01", "Cara")
     expect(#db().history).toBe(1)
     expect(forge.english(forge.chat())).toContain("RaidLedger: Cara's ledger holds another raid; it is kept under HISTORY. Yours stays the current raid.")
 end)
@@ -214,9 +214,9 @@ local function lastPopup()
     return popups[#popups]
 end
 
-local MONDAY = "A;Alice-77;Alice;7;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01"
-
 test("FR-RL-022 a sync explains another raid every time and offers to switch", function()
+    local ALICES = "Alice-" .. (time() - 7 * 86400)  -- last week's raid
+    local MONDAY = "A;" .. ALICES .. ";Alice;7;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01"
     forge.slash("/ledger newraid confirm")
     award(20513, { { "Bob", 40 } })
     forge.advance(3, 0.25)
@@ -247,7 +247,7 @@ test("FR-RL-022 a sync explains another raid every time and offers to switch", f
     local before = #forge.addonMessages()
     local ours = db().session
     StaticPopupDialogs["RAIDLEDGER_FOLLOW_RAID"].OnAccept(nil, lastPopup().data)
-    expect(forge.english(db().session)).toBe("Alice-77")
+    expect(forge.english(db().session)).toBe(ALICES)
     expect(db().raids[1].session).toBe(ours)          -- ours is kept under HISTORY
     expect(#db().raids[1].history).toBe(1)
     forge.advance(0.5, 0.25)

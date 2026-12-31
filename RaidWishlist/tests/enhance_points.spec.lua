@@ -7,7 +7,7 @@ end)
 local function db() return forge.saved("RaidWishlistDB") end
 local rolls = {}
 
-test("FR-RW-004 current Enhance points are saved per character and set the enhanced roll range", function()
+test("FR-RW-004 NFR-RW-002 current Enhance points are saved per character and set the enhanced roll range", function()
     forge.slash("/wish")
     forge.click("RaidWishlistSettingsOpen")
     expect("RaidWishlistSettingsPanel").toBeShown()
@@ -22,7 +22,7 @@ test("FR-RW-004 current Enhance points are saved per character and set the enhan
     forge.click("RaidWishlistEditorSave")
     forge.raid({ "Lead", "Alice" })
     forge.stub("RandomRoll", function(low, high) table.insert(rolls, { low, high }) end)
-    forge.fire("CHAT_MSG_ADDON", "FLLedger", "S;Lead-1;Lead;Lead-1-1;20513;30;1;", "RAID", "Lead")
+    forge.fire("CHAT_MSG_ADDON", "FLLedger", "S;Lead-" .. (time() - 600) .. ";Lead;Lead-1-1;20513;30;1;", "RAID", "Lead")
     forge.click("RaidWishlistRoll")
     expect(rolls).toEqual({ { 38, 137 } })
 

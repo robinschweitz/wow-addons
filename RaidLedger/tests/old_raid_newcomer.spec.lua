@@ -59,7 +59,7 @@ test("FR-RL-088 AC-10 AC-11 a raider's hello, a malformed key and one from the f
     local mine = db().session
     hello("Cara-" .. (time() - 1), "1", "Cara")              -- Cara is no editor
     hello("Bob-" .. (time() + 400), "1", "Bob")
-    hello("Bob-1|cffff0000", "1", "Bob")
+    hello("Bob-" .. (time() - 1) .. "|cffff0000", "1", "Bob")
     hello("Bob-" .. (time() - 1), "x", "Bob")
     receive("H;2.13.0;1;Bob-" .. (time() - 1) .. ";;1;nonsense", "Bob")
     forge.advance(1, 0.25)

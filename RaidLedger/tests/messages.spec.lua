@@ -195,7 +195,7 @@ end)
 
 test("MSG-RL-14 malformed requests for awards get no answer", function()
     unchanged({ "M", "Alice" }, { "M;" .. SESSION .. ";Alice;Tester;", "Alice" },
-        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-1;Alice;Tester;1", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-" .. (time() - 600) .. ";Alice;Tester;1", "Alice" },
         { "M;" .. SESSION .. ";Alice;Tester;1;2", "Alice" })
 end)
 
@@ -234,7 +234,7 @@ test("MSG-RL-16 malformed new-raid messages are dropped", function()
     local now = time()
     unchanged({ "N", "Alice" }, { "N;", "Alice" }, { "N;Alice", "Alice" }, { "N;Bob-" .. now, "Alice" },
         { "N;Alice-" .. (now + 3600), "Alice" }, { "N;Alice-abc", "Alice" }, { "N;Alice-" .. now .. ";x", "Alice" },
-        { "N;Alice-1", "Alice" }, { "N;Alice-1e9", "Alice" }, { "N;|cffff0000Alice|r-" .. now, "Alice" },
+        { "N;Alice-" .. (now - 7200), "Alice" }, { "N;Alice-1e9", "Alice" }, { "N;|cffff0000Alice|r-" .. now, "Alice" },
         { "N;Alice-" .. now .. "-1", "Alice" })
 end)
 
