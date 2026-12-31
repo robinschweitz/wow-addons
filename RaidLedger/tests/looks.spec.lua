@@ -220,3 +220,23 @@ test("FR-RL-092 AC-06 the test mode's line fits beside the title in every look",
     end
     forge.slash("/ledger test off")
 end)
+
+-- Found live on 2026-12-31 (run 7c335883b6b0): Blizzard's tab picture is empty
+-- for 8 px at each side, so a long caption ran over the drawn edge.
+test("FR-RL-092 AC-08 a CLASSIC tab's drawn edge stays clear of its caption", function()
+    pick(3)
+    for _, name in ipairs(TABS) do
+        local button, left, right = forge.frame(name), nil, nil
+        for _, region in ipairs({ button:GetRegions() }) do
+            if region:GetObjectType() == "Texture" and region:IsShown()
+                and string.find(region:GetTexture() or "", "UI-OptionsFrame-", 1, true) then
+                left = math.min(left or region:GetLeft(), region:GetLeft())
+                right = math.max(right or region:GetRight(), region:GetRight())
+            end
+        end
+        local half = (button:GetTextWidth()) / 2
+        local middle = (button:GetLeft() + button:GetRight()) / 2
+        expect({ name, middle - half - (left + 8) >= 4, (right - 8) - (middle + half) >= 4 }).toEqual({ name, true, true })
+    end
+    pick(1)
+end)

@@ -88,3 +88,36 @@ test("FR-RL-093 AC-06 a full raid with long names and a full editor list fits, a
     expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
     expect(#forge.errors()).toBe(0)
 end)
+
+-- Found live on 2026-12-31 (run 7c335883b6b0): HINZUFÜGEN touched its button's edges.
+test("FR-RL-093 AC-06 every button on the tab has room around its caption", function()
+    forge.click("RaidLedgerRulesButton")
+    local seen = 0
+    local function walk(frame)
+        for _, child in ipairs({ frame:GetChildren() }) do
+            if child:IsVisible() and child:GetObjectType() == "Button" and (child:GetText() or "") ~= "" then
+                seen = seen + 1
+                local text = child:GetText()
+                expect({ text, child:GetWidth() - child:GetTextWidth() >= 8 }).toEqual({ text, true })
+            end
+            walk(child)
+        end
+    end
+    walk(forge.frame("RaidLedgerRulesWindow"))
+    expect(seen >= 4).toBe(true)
+end)
+
+-- Found live on 2026-12-31 (run 564a719ad9fa): the line beside + ZIEL was cut.
+test("FR-RL-093 AC-06 the line beside the editor buttons is wide enough for its text", function()
+    forge.raid({})
+    forge.leader(false)
+    forge.advance(1)
+    forge.click("RaidLedgerRulesButton")
+    local found
+    for _, region in ipairs({ forge.frame("RaidLedgerRulesWindow"):GetRegions() }) do
+        if region:GetObjectType() == "FontString"
+            and forge.english(region:GetText() or "") == "Not in a group: your ledger is yours." then found = region end
+    end
+    expect(found ~= nil).toBe(true)
+    expect(found:GetWidth() >= found:GetStringWidth()).toBe(true)
+end)

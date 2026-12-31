@@ -196,7 +196,9 @@ local function redButton(frame, style, on)
     art.glow.show(on and (style.tone == "primary" or style.tone == "chosen" or style.tone == "alarm"))
 end
 
--- Blizzard's tab (OptionsFrameTabButtonTemplate).
+-- Blizzard's tab (OptionsFrameTabButtonTemplate). Its picture is empty for 8 px at
+-- each side, so it reaches past the button to keep its drawn edge off the caption.
+local TAB_OUT = 6
 local function classicTab(frame, style, on)
     local art = style.tabArt
     if not art then
@@ -214,10 +216,10 @@ local function classicTab(frame, style, on)
     local active = style.tone == "active"
     local top = active and -1 or 0
     art[1]:ClearAllPoints()
-    art[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, top)
+    art[1]:SetPoint("TOPLEFT", frame, "TOPLEFT", -TAB_OUT, top)
     art[1]:SetHeight(24)
     art[3]:ClearAllPoints()
-    art[3]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, top)
+    art[3]:SetPoint("TOPRIGHT", frame, "TOPRIGHT", TAB_OUT, top)
     art[3]:SetHeight(24)
     art.draw("Interface\\OptionsFrame\\UI-OptionsFrame-" .. (active and "ActiveTab" or "InActiveTab"), 1, 1)
 end
