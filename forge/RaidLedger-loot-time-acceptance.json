@@ -19,7 +19,7 @@
     },
     {
       "type": "slash",
-      "value": "/ledger timer 3"
+      "value": "/ledger timer 10"
     },
     {
       "type": "slash",
@@ -33,6 +33,14 @@
         "Erbeutet: ",
         5
       ]
+    },
+    {
+      "type": "hardware_click",
+      "value": "RaidLedgerItemRow1"
+    },
+    {
+      "type": "wait",
+      "value": 1
     },
     {
       "type": "screenshot",
@@ -50,7 +58,7 @@
       "value": [
         "chat",
         "gewonnen von",
-        10
+        20
       ]
     },
     {
@@ -90,8 +98,8 @@
       "client": "member"
     },
     {
-      "type": "click",
-      "value": "RaidLedgerHistory1"
+      "type": "hardware_click",
+      "value": "RaidLedgerAwardLine1"
     },
     {
       "type": "click",
