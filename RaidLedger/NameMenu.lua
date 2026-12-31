@@ -25,7 +25,7 @@ end
 bringToFront(menu)
 menu:SetWidth(WIDTH)
 menu:SetClampedToScreen(true)
-ns.makeBackdrop(menu, 0.025, 0.052, 0.078, 0.99)
+ns.style(menu, "popup")
 menu:EnableMouse(true)
 menu:EnableMouseWheel(true)
 menu:Hide()
@@ -57,7 +57,7 @@ for i = 1, ROWS do
     rows[i] = row
 end
 
-local empty = ns.label(menu, "GameFontNormalSmall", 10, {0.55, 0.55, 0.55}, "RaidLedgerNameMenuEmpty")
+local empty = ns.label(menu, "GameFontNormalSmall", 10, "faint", "RaidLedgerNameMenuEmpty")
 empty:SetPoint("TOPLEFT", menu, "TOPLEFT", 8, -6)
 empty:SetText(L["Nobody in the group."])
 
@@ -69,7 +69,7 @@ local function draw()
         if member then
             row.text:SetText(member.name or member.caption)
             local color = member.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[member.class]
-            if color then row.text:SetTextColor(color.r, color.g, color.b) else row.text:SetTextColor(0.82, 0.91, 0.96) end
+            if color then row.text:SetTextColor(color.r, color.g, color.b) else ns.color(row.text, "text") end
             row:Show()
         else
             row:Hide()
@@ -117,16 +117,16 @@ local GROUPS, PER_GROUP, COLUMN, CELL = 8, 5, 96, 16
 picker = CreateFrame("Frame", "RaidLedgerRaidPicker", UIParent)
 bringToFront(picker)
 picker:SetClampedToScreen(true)
-ns.makeBackdrop(picker, 0.025, 0.052, 0.078, 0.99)
+ns.style(picker, "popup")
 picker:EnableMouse(true)
 picker:Hide()
-local caption = ns.label(picker, "GameFontNormalSmall", 10, {0.94, 0.97, 1.00}, "RaidLedgerRaidPickerCaption")
+local caption = ns.label(picker, "GameFontNormalSmall", 10, "strong", "RaidLedgerRaidPickerCaption")
 caption:SetPoint("TOPLEFT", picker, "TOPLEFT", 8, -6)
 caption:SetText(L["Pick a player:"])
 local columns = {}
 for g = 1, GROUPS do
     local column = { cells = {} }
-    column.heading = ns.label(picker, "GameFontNormalSmall", 9, {1.00, 0.80, 0.32}, "RaidLedgerRaidPickerGroup" .. g)
+    column.heading = ns.label(picker, "GameFontNormalSmall", 9, "heading", "RaidLedgerRaidPickerGroup" .. g)
     column.heading:SetText(string.format(L["GROUP %d"], g))
     for r = 1, PER_GROUP do
         local cell = CreateFrame("Button", "RaidLedgerRaidPicker" .. g .. "_" .. r, picker)
@@ -184,7 +184,7 @@ function ns.openRaidPicker(box)
                 cell:SetPoint("TOPLEFT", picker, "TOPLEFT", x, -36 - (r - 1) * CELL)
                 cell.text:SetText(member.name)
                 local color = member.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[member.class]
-                if color then cell.text:SetTextColor(color.r, color.g, color.b) else cell.text:SetTextColor(0.82, 0.91, 0.96) end
+                if color then cell.text:SetTextColor(color.r, color.g, color.b) else ns.color(cell.text, "text") end
                 cell:Show()
             else
                 cell:Hide()

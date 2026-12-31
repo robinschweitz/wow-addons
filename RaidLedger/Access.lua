@@ -188,19 +188,19 @@ end
 -- Settings panel
 ---------------------------------------------------------------------------
 local panel = CreateFrame("Frame", "RaidLedgerSettings")
-ns.makeBackdrop(panel, 0.035, 0.070, 0.105, 0.97)
+ns.style(panel, "pane")
 local settingsButton   -- the tab's button, once refresh exists
 
-local heading = ns.label(panel, "GameFontNormal", 11, {1.00, 0.80, 0.32})
+local heading = ns.label(panel, "GameFontNormal", 11, "heading")
 heading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -11)
 heading:SetText(L["SETTINGS"])
 
 
-local editorHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
+local editorHeading = ns.label(panel, "GameFontNormal", 10, "section")
 editorHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -38)
 editorHeading:SetText(L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"])
 
-local editorHint = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local editorHint = ns.label(panel, "GameFontNormalSmall", 9, "hint")
 editorHint:SetPoint("TOPLEFT", editorHeading, "BOTTOMLEFT", 0, -4)
 editorHint:SetText(L["The raid leader is always an editor. Click a name to remove it. Shared with the group."])
 
@@ -210,20 +210,20 @@ for i = 1, EDITOR_SLOTS do
     button:SetWidth(128)
     button:SetHeight(18)
     button:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + ((i - 1) % 4) * 136, -72 - math.floor((i - 1) / 4) * 22)
-    ns.makeBackdrop(button, 0.06, 0.16, 0.22, 0.98)
-    local text = ns.label(button, "GameFontNormalSmall", 10, {1.00, 0.86, 0.45})
+    ns.style(button, "chip")
+    local text = ns.label(button, "GameFontNormalSmall", 10, "accent")
     text:SetPoint("LEFT", button, "LEFT", 6, 0)
     text:SetPoint("RIGHT", button, "RIGHT", -18, 0)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
     button:SetFontString(text)
-    button.remove = ns.label(button, "GameFontNormalSmall", 10, {0.95, 0.45, 0.45})
+    button.remove = ns.label(button, "GameFontNormalSmall", 10, "bad")
     button.remove:SetPoint("RIGHT", button, "RIGHT", -6, 0)
     button.remove:SetText("x")
     editorButtons[i] = button
 end
 
-local nameBox = CreateFrame("EditBox", "RaidLedgerEditorName", panel, "InputBoxTemplate")
+local nameBox = ns.inputBox("RaidLedgerEditorName", panel)
 nameBox:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -122)
 nameBox:SetWidth(140)
 nameBox:SetHeight(24)
@@ -235,14 +235,14 @@ addButton:SetPoint("LEFT", nameBox, "RIGHT", 8, 0)
 local targetButton = ns.flatButton(panel, L["+ TARGET"], 80)
 targetButton:SetPoint("LEFT", addButton, "RIGHT", 6, 0)
 
-local mineText = ns.label(panel, "GameFontNormalSmall", 10, {0.45, 0.85, 0.55})
+local mineText = ns.label(panel, "GameFontNormalSmall", 10, "good")
 mineText:SetPoint("LEFT", targetButton, "RIGHT", 12, 0)
 mineText:SetWidth(216)
 mineText:SetJustifyH("LEFT")
 mineText:SetHeight(14)
 mineText:SetWordWrap(false)
 
-local usersHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
+local usersHeading = ns.label(panel, "GameFontNormal", 10, "section")
 usersHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -166)
 
 local checkButton = ns.flatButton(panel, L["CHECK"], 70)
@@ -259,7 +259,7 @@ for column = 1, COLUMNS do
         cell:SetWidth(104)
         cell:SetHeight(14)
         cell:EnableMouse(true)
-        cell.label = ns.label(cell, "GameFontNormalSmall", 9, {0.55, 0.55, 0.55})
+        cell.label = ns.label(cell, "GameFontNormalSmall", 9, "faint")
         cell.label:SetAllPoints(cell)
         cell.label:SetJustifyH("LEFT")
         cell.label:SetWordWrap(false)
@@ -267,7 +267,7 @@ for column = 1, COLUMNS do
     end
 end
 
-local legend = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local legend = ns.label(panel, "GameFontNormalSmall", 9, "hint")
 legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 12)
 legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 12)
 legend:SetJustifyH("LEFT")
@@ -276,15 +276,15 @@ legend:SetText(L["Green: RaidLedger  |  blue: RaidWishlist only  |  grey: no add
 -- Options (everything that was a chat command only): roll lengths, the
 -- minimap button, the window position, a sync of the awards.
 local OPTIONS_X = -154   -- from the right edge, so the column follows a wider window
-local optionsHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
+local optionsHeading = ns.label(panel, "GameFontNormal", 10, "section")
 optionsHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -38)
 optionsHeading:SetText(L["ROLLS"])
 
 local function secondsBox(name, caption, y)
-    local text = ns.label(panel, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
+    local text = ns.label(panel, "GameFontNormalSmall", 10, "value")
     text:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, y - 5)
     text:SetText(caption)
-    local box = CreateFrame("EditBox", name, panel, "InputBoxTemplate")
+    local box = ns.inputBox(name, panel)
     box:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -16, y)
     box:SetWidth(40)
     box:SetHeight(22)
@@ -305,20 +305,20 @@ local rollModeButton = ns.flatButton(panel, ROLL_MODE_TEXT.enhanced, 136, "RaidL
 rollModeButton:SetHeight(20)
 rollModeButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -134)
 
-local miscHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
+local miscHeading = ns.label(panel, "GameFontNormal", 10, "section")
 miscHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -166)
 miscHeading:SetText(L["WINDOW"])
 local minimapButton = ns.flatButton(panel, L["MINIMAP: ON"], 136, "RaidLedgerMinimapToggle")
 minimapButton:SetHeight(20)
 minimapButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -184)
 -- Scale: smaller for low resolutions, larger for high ones.
-local scaleText = ns.label(panel, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
+local scaleText = ns.label(panel, "GameFontNormalSmall", 10, "value")
 scaleText:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -213)
 scaleText:SetText(L["Scale"])
 local scaleUp = ns.flatButton(panel, "+", 20, "RaidLedgerScaleUp")
 scaleUp:SetHeight(20)
 scaleUp:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -16, -208)
-local scaleValue = ns.label(panel, "GameFontNormalSmall", 10, {1.00, 0.86, 0.45}, "RaidLedgerScaleValue")
+local scaleValue = ns.label(panel, "GameFontNormalSmall", 10, "accent", "RaidLedgerScaleValue")
 scaleValue:SetPoint("RIGHT", scaleUp, "LEFT", -2, 0)
 scaleValue:SetWidth(32)
 scaleValue:SetJustifyH("CENTER")
@@ -460,16 +460,16 @@ local function refresh()
     end
     if not inGroup() then
         mineText:SetText(L["Not in a group: your ledger is yours."])
-        mineText:SetTextColor(0.58, 0.79, 0.88)
+        ns.color(mineText, "neutral")
     elseif listed(ns.playerName()) or isRaidLeader(ns.playerName()) then
         mineText:SetText(L["You are an editor."])
-        mineText:SetTextColor(0.45, 0.85, 0.55)
+        ns.color(mineText, "good")
     elseif ns.mayEdit() then
         mineText:SetText(L["Master looter: you edit for now."])
-        mineText:SetTextColor(0.45, 0.85, 0.55)
+        ns.color(mineText, "good")
     else
         mineText:SetText(L["You only watch: not an editor."])
-        mineText:SetTextColor(1.00, 0.60, 0.25)
+        ns.color(mineText, "warning")
     end
     -- The group, one column per raid group (a party is group 1).
     local members = ns.members()
@@ -490,14 +490,14 @@ local function refresh()
             if user and user.ledger then
                 -- "! " marks a ledger on another raid than the master looter's (FR-RL-085).
                 cell.label:SetText((otherRaid(user) and "! " or "") .. member.name .. "  " .. user.ledger)
-                if isEditor(member.name) then cell.label:SetTextColor(1.00, 0.86, 0.45)
-                else cell.label:SetTextColor(0.45, 0.85, 0.55) end
+                if isEditor(member.name) then ns.color(cell.label, "accent")
+                else ns.color(cell.label, "good") end
             elseif user and user.wishlist then
                 cell.label:SetText(member.name .. "  WL " .. user.wishlist)
-                cell.label:SetTextColor(0.45, 0.70, 1.00)
+                ns.color(cell.label, "wishlist")
             else
                 cell.label:SetText(member.name .. "  -")
-                cell.label:SetTextColor(0.50, 0.50, 0.50)
+                ns.color(cell.label, "grey")
             end
             cell:Show()
         end

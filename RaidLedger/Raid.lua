@@ -24,9 +24,9 @@ local STATUS_LABELS = {
     noanswer = L["no answer"], bench = L["bench"],
 }
 local STATUS_COLORS = {
-    open = {0.85, 0.85, 0.85}, invited = {1.00, 0.85, 0.30}, joined = {0.45, 0.85, 0.55},
-    declined = {1.00, 0.40, 0.40}, notfound = {1.00, 0.40, 0.40}, othergroup = {1.00, 0.60, 0.25},
-    offline = {0.55, 0.55, 0.55}, noanswer = {1.00, 0.60, 0.25}, bench = {0.55, 0.55, 0.55},
+    open = "plain", invited = "waiting", joined = "good",
+    declined = "refused", notfound = "refused", othergroup = "warning",
+    offline = "faint", noanswer = "warning", bench = "faint",
 }
 local ROLE_LABELS = { TANK = "Tank", HEAL = "Heal", DD = "DD" }
 local ROLE_ORDER = { TANK = 1, HEAL = 2, DD = 3 }
@@ -179,16 +179,16 @@ end
 ---------------------------------------------------------------------------
 -- The RAID tab (the window's tab bar shows it; the tab redraws the panel).
 local panel = CreateFrame("Frame", "RaidLedgerRaidPanel")
-ns.makeBackdrop(panel, 0.035, 0.070, 0.105, 0.97)
+ns.style(panel, "pane")
 local raidTab = ns.addTab("raid", L["RAID"], panel, function() if ns.updateRaidPanel then ns.updateRaidPanel() end end,
     "RaidLedgerRaidButton")
 local raidButton = raidTab.button
 
-local heading = ns.label(panel, "GameFontNormal", 11, {1.00, 0.80, 0.32})
+local heading = ns.label(panel, "GameFontNormal", 11, "heading")
 heading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -11)
 heading:SetText(L["RAID SETUP"])
 
-local hint = ns.label(panel, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local hint = ns.label(panel, "GameFontNormalSmall", 9, "column")
 hint:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -34)
 hint:SetWidth(300)
 hint:SetJustifyH("LEFT")
@@ -201,7 +201,7 @@ local function textArea(name, top, height)
     back:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, top)
     back:SetWidth(300)
     if height then back:SetHeight(height) else back:SetPoint("BOTTOM", panel, "BOTTOM", 0, 12) end
-    ns.makeBackdrop(back, 0.01, 0.02, 0.03, 0.98)
+    ns.style(back, "field")
     local scroll = CreateFrame("ScrollFrame", nil, back)
     scroll:SetPoint("TOPLEFT", back, "TOPLEFT", 6, -6)
     scroll:SetPoint("BOTTOMRIGHT", back, "BOTTOMRIGHT", -6, 6)
@@ -250,14 +250,14 @@ calendarButton:SetPoint("LEFT", benchButton, "RIGHT", 6, 0)
 local whisperButton = ns.flatButton(panel, L["WHISPER INVITES: OFF"], 170, "RaidLedgerWhisperInvites")
 whisperButton:SetHeight(20)
 whisperButton:SetPoint("TOPLEFT", benchButton, "BOTTOMLEFT", 0, -4)
-local whisperBox = CreateFrame("EditBox", "RaidLedgerWhisperWord", panel, "InputBoxTemplate")
+local whisperBox = ns.inputBox("RaidLedgerWhisperWord", panel)
 whisperBox:SetPoint("LEFT", whisperButton, "RIGHT", 12, 0)
 whisperBox:SetWidth(118)
 whisperBox:SetHeight(20)
 whisperBox:SetAutoFocus(false)
 whisperBox:SetMaxLetters(20)
 
-local attendanceHeading = ns.label(panel, "GameFontNormal", 10, {1.00, 0.80, 0.32})
+local attendanceHeading = ns.label(panel, "GameFontNormal", 10, "heading")
 attendanceHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -236)
 attendanceHeading:SetText(L["ATTENDANCE FOR THE WEBSITE"])
 local attendanceButton = ns.flatButton(panel, L["EXPORT"], 70)
@@ -278,10 +278,10 @@ local LIST_TOP, LIST_BOTTOM = -34, 42
 local listBack = CreateFrame("Frame", "RaidLedgerRaidMembers", panel)
 listBack:SetPoint("TOPLEFT", panel, "TOPLEFT", 324, LIST_TOP)
 listBack:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, LIST_BOTTOM)
-ns.makeBackdrop(listBack, 0.02, 0.045, 0.07, 0.98)
+ns.style(listBack, "list")
 listBack:EnableMouseWheel(true)
 
-local listHeading = ns.label(listBack, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local listHeading = ns.label(listBack, "GameFontNormalSmall", 9, "column")
 listHeading:SetPoint("TOPLEFT", listBack, "TOPLEFT", 8, -8)
 listHeading:SetPoint("TOPRIGHT", listBack, "TOPRIGHT", -8, -8)
 listHeading:SetJustifyH("LEFT")
@@ -292,7 +292,7 @@ local memberRows = ns.rowList(function(i)
     row:SetPoint("TOPLEFT", listBack, "TOPLEFT", 8, -22 - (i - 1) * MEMBER_HEIGHT)
     row:SetPoint("TOPRIGHT", listBack, "TOPRIGHT", -8, -22 - (i - 1) * MEMBER_HEIGHT)
     row:SetHeight(14)
-    row.text = ns.label(row, "GameFontNormalSmall", 10, {0.82, 0.91, 0.96})
+    row.text = ns.label(row, "GameFontNormalSmall", 10, "text")
     row.text:SetPoint("LEFT", row, "LEFT", 0, 0)
     row.text:SetPoint("RIGHT", row, "RIGHT", -184, 0)
     row.text:SetJustifyH("LEFT")
@@ -300,7 +300,7 @@ local memberRows = ns.rowList(function(i)
     row.state = ns.label(row, "GameFontNormalSmall", 9)
     row.state:SetPoint("RIGHT", row, "RIGHT", 0, 0)
     row.state:SetJustifyH("RIGHT")
-    row.class = ns.label(row, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+    row.class = ns.label(row, "GameFontNormalSmall", 9, "column")
     row.class:SetPoint("RIGHT", row, "RIGHT", -96, 0)
     row.class:SetWidth(84)
     row.class:SetJustifyH("LEFT")
@@ -335,11 +335,11 @@ local function updatePanel()
         if member then
             row.text:SetText(string.format("%s  %s", member.name, ROLE_LABELS[member.role] or member.role or ""))
             -- Players who only whispered (FR-RL-037) are not from the website's list.
-            if member.extra then row.text:SetTextColor(0.55, 0.55, 0.55) else row.text:SetTextColor(0.82, 0.91, 0.96) end
+            if member.extra then ns.color(row.text, "faint") else ns.color(row.text, "text") end
             row.class:SetText(member.class or "")
             row.state:SetText(STATUS_LABELS[member.status] or member.status)
             local color = STATUS_COLORS[member.status] or STATUS_COLORS.open
-            row.state:SetTextColor(color[1], color[2], color[3])
+            ns.color(row.state, color)
             row:Show()
         else
             row:Hide()
@@ -927,13 +927,12 @@ local function updateLootButton()
     end
     if wrong then
         lootButton:SetText(LOOT_CHANGES[method] or LOOT_CHANGES.other)
-        lootButton:SetBackdropColor(0.55, 0.10, 0.08, 0.98)
+        ns.tone(lootButton, "alarm")
     else
         local master = method == "master" and currentMasterLooterName()
         lootButton:SetText((master and not ns.isPlayer(master)) and string.format(L["LOOT: MASTER (%s)"], master)
             or LOOT_TEXTS[method] or L["LOOT: OTHER"])
-        local c = lootButton.baseColor
-        lootButton:SetBackdropColor(c[1], c[2], c[3], 0.98)
+        ns.tone(lootButton, nil)
     end
     lootButton:Show()
 end

@@ -8,6 +8,7 @@ Locales.lua
 LootTime.lua
 RaidLedger.lua
 Modules.lua
+Look.lua
 UI.lua
 LootTable.lua
 Bosses.lua

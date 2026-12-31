@@ -19,36 +19,18 @@ ns.ROW_HEIGHT = 18
 ---------------------------------------------------------------------------
 -- Shared widgets
 ---------------------------------------------------------------------------
-local function makeBackdrop(frame, red, green, blue, alpha)
-    frame:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true,
-        tileSize = 16,
-        edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    frame:SetBackdropColor(red, green, blue, alpha)
-    frame:SetBackdropBorderColor(0.20, 0.63, 0.82, 0.92)
-end
-
-local function label(parent, template, size, color, name)
-    local text = parent:CreateFontString(name, "OVERLAY", template)
-    if size then text:SetFont(STANDARD_TEXT_FONT, size) end
-    if color then text:SetTextColor(color[1], color[2], color[3]) end
-    return text
-end
+-- The colours, borders and fonts are in Look.lua: a widget only says its role.
+local label, style = ns.label, ns.style
 
 local function flatButton(parent, caption, width, name)
     local button = CreateFrame("Button", name, parent)
     button:SetWidth(width)
     button:SetHeight(24)
-    makeBackdrop(button, 0.08, 0.25, 0.34, 0.98)
-    button.baseColor = { 0.08, 0.25, 0.34 }
-    local text = label(button, "GameFontNormal", 10, {0.70, 0.93, 1.00})
+    local text = label(button, "GameFontNormal", 10, "button")
     text:SetPoint("CENTER", button, "CENTER", 0, 0)
     button:SetFontString(text)
     button:SetText(caption)
+    style(button, "button")
     return button
 end
 
@@ -59,15 +41,8 @@ local function setEnabled(button, enabled)
     button:SetAlpha(enabled and 1 or 0.4)
 end
 
--- setPrimary marks the button for the next step (green), or restores the
--- button's own color (`baseColor`, set where a button gets another color).
-local function setPrimary(button, primary)
-    local c = primary and { 0.10, 0.42, 0.20 } or button.baseColor or { 0.08, 0.25, 0.34 }
-    button:SetBackdropColor(c[1], c[2], c[3], 0.98)
-    if primary then button:SetBackdropBorderColor(1.00, 0.82, 0.00, 0.95)
-    else button:SetBackdropBorderColor(0.20, 0.63, 0.82, 0.92) end
-    button:GetFontString():SetTextColor(primary and 1.00 or 0.70, primary and 1.00 or 0.93, primary and 1.00 or 1.00)
-end
+-- setPrimary marks the button for the next step, or restores its own look.
+local function setPrimary(button, primary) ns.tone(button, primary and "primary" or nil) end
 
 -- tip gives a frame a tooltip: a text, or a function of the frame returning one.
 local function tip(frame, text)
@@ -90,8 +65,8 @@ local function pane(parent, x, y, width, height, name)
     frame:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     if width then frame:SetWidth(width) else frame:SetPoint("RIGHT", parent, "RIGHT", 0, 0) end
     if height then frame:SetHeight(height) else frame:SetPoint("BOTTOM", parent, "BOTTOM", 0, 0) end
-    makeBackdrop(frame, 0.035, 0.070, 0.105, 0.97)
-    frame.heading = label(frame, "GameFontNormal", 11, {1.00, 0.80, 0.32})
+    style(frame, "pane")
+    frame.heading = label(frame, "GameFontNormal", 11, "heading")
     frame.heading:SetPoint("TOPLEFT", frame, "TOPLEFT", 12, -10)
     return frame
 end
@@ -102,12 +77,11 @@ local function listRow(parent, width, columns, name)
     local row = CreateFrame("Button", name, parent)
     row:SetWidth(width)
     row:SetHeight(ns.ROW_HEIGHT - 1)
-    makeBackdrop(row, 0.045, 0.09, 0.13, 0.98)
-    row:SetBackdropBorderColor(0, 0, 0, 0)
+    style(row, "row")
     local right = -6
     row.columns = {}
     for i, columnWidth in ipairs(columns or {}) do
-        local column = label(row, "GameFontNormalSmall", 9, {0.75, 0.85, 0.92})
+        local column = label(row, "GameFontNormalSmall", 9, "value")
         column:SetPoint("RIGHT", row, "RIGHT", right, 0)
         column:SetWidth(columnWidth)
         column:SetJustifyH("RIGHT")
@@ -115,7 +89,7 @@ local function listRow(parent, width, columns, name)
         row.columns[i] = column
         right = right - columnWidth - 6
     end
-    local text = label(row, "GameFontNormalSmall", 10, {0.82, 0.91, 0.96})
+    local text = label(row, "GameFontNormalSmall", 10, "text")
     text:SetPoint("LEFT", row, "LEFT", 7, 0)
     text:SetPoint("RIGHT", row, "RIGHT", right, 0)
     text:SetJustifyH("LEFT")
@@ -126,15 +100,8 @@ local function listRow(parent, width, columns, name)
     return row
 end
 
--- highlight colors a row: "selected", "winner", "open", "muted" or nil.
-local ROW_COLORS = {
-    selected = { 0.10, 0.21, 0.29 }, winner = { 0.07, 0.20, 0.12 }, open = { 0.16, 0.10, 0.22 },
-    heading = { 0, 0, 0 }, muted = { 0.03, 0.05, 0.07 },
-}
-local function highlight(row, kind)
-    local color = ROW_COLORS[kind] or { 0.045, 0.09, 0.13 }
-    row:SetBackdropColor(color[1], color[2], color[3], kind == "heading" and 0 or 0.98)
-end
+-- highlight colors a row: "selected", "winner", "open", "heading", "muted" or nil.
+local highlight = ns.tone
 
 -- classColor colors a raid member's name like the raid frames do. The class
 -- of each member is read once per redraw (a 25-player raid draws dozens of
@@ -148,7 +115,7 @@ local function classColor(fontString, name)
     local class = classes[ns.lower(name or "")]
     local color = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
     if color then fontString:SetTextColor(color.r, color.g, color.b)
-    else fontString:SetTextColor(0.82, 0.91, 0.96) end
+    else ns.color(fontString, "text") end
 end
 
 local function itemTooltip(owner, link)
@@ -157,7 +124,7 @@ local function itemTooltip(owner, link)
     if itemString then GameTooltip:SetHyperlink(itemString) else GameTooltip:ClearLines() end
 end
 
-ns.makeBackdrop, ns.label, ns.flatButton, ns.tip, ns.pane = makeBackdrop, label, flatButton, tip, pane
+ns.flatButton, ns.tip, ns.pane = flatButton, tip, pane
 ns.listRow, ns.highlight, ns.classColor, ns.setEnabled, ns.itemTooltip = listRow, highlight, classColor, setEnabled, itemTooltip
 ns.setPrimary = setPrimary
 
@@ -238,27 +205,40 @@ Ledger:SetScript("OnDragStart", function(self) self:StartMoving() end)
 Ledger:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
 Ledger:SetResizable(true)
 Ledger:SetMinResize(WIDTH, HEIGHT)
-makeBackdrop(Ledger, 0.018, 0.031, 0.055, 0.97)
+style(Ledger, "window")
 
 local accent = Ledger:CreateTexture(nil, "ARTWORK")
 accent:SetTexture("Interface\\Tooltips\\UI-Tooltip-Background")
 accent:SetPoint("TOPLEFT", Ledger, "TOPLEFT", 10, -9)
 accent:SetPoint("TOPRIGHT", Ledger, "TOPRIGHT", -10, -9)
 accent:SetHeight(2)
-accent:SetVertexColor(0.25, 0.78, 1.00, 0.95)
 
-local title = label(Ledger, "GameFontNormalLarge", 17, {0.54, 0.88, 1.00})
+local title = label(Ledger, "GameFontNormalLarge", 17, "title")
 title:SetPoint("TOPLEFT", Ledger, "TOPLEFT", 18, -16)
 title:SetText("RaidLedger")   -- the addon's name, not translated
+-- What only one look draws on the window: the blue line at the top, or
+-- Blizzard's plate with the title in the middle of the upper edge.
+local plate = Ledger:CreateTexture(nil, "ARTWORK")
+plate:SetTexture("Interface\\DialogFrame\\UI-DialogBox-Header")
+plate:SetWidth(256)
+plate:SetHeight(64)
+plate:SetPoint("TOP", Ledger, "TOP", 0, 12)
+ns.looks.follow(function(art)
+    if art.accent then accent:SetVertexColor(unpack(art.accent)) accent:Show() else accent:Hide() end
+    if art.plate then plate:Show() else plate:Hide() end
+    title:ClearAllPoints()
+    if art.plate then title:SetPoint("TOP", Ledger, "TOP", 0, 1) else title:SetPoint("TOPLEFT", Ledger, "TOPLEFT", 18, -16) end
+end)
 
 local close = CreateFrame("Button", nil, Ledger)
 close:SetWidth(24)
 close:SetHeight(24)
 close:SetPoint("TOPRIGHT", Ledger, "TOPRIGHT", -13, -12)
-makeBackdrop(close, 0.10, 0.16, 0.21, 0.95)
-local closeText = label(close, "GameFontNormal", 14, {0.72, 0.84, 0.90})
+local closeText = label(close, "GameFontNormal", 14, "close")
 closeText:SetPoint("CENTER", close, "CENTER", 0, 0)
 closeText:SetText("X")
+close:SetFontString(closeText)
+style(close, "close")
 close:SetScript("OnClick", function() Ledger:Hide() end)
 tip(close, L["Close the ledger (/ledger opens it again)"])
 
@@ -278,7 +258,7 @@ grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
 grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 tip(grip, L["Drag to resize the window"])
 
-local status = label(Ledger, "GameFontNormalSmall", 10, {0.42, 0.60, 0.68})
+local status = label(Ledger, "GameFontNormalSmall", 10, "status")
 status:SetPoint("BOTTOMLEFT", Ledger, "BOTTOMLEFT", 18, 12)
 status:SetPoint("RIGHT", grip, "LEFT", -6, 0)
 status:SetHeight(14)
@@ -310,10 +290,10 @@ local TAB_X = 18
 function ns.addTab(id, caption, panel, refresh, name)
     local button = CreateFrame("Button", name, Ledger)
     button:SetHeight(22)
-    makeBackdrop(button, 0.05, 0.13, 0.19, 0.98)
-    local text = label(button, "GameFontNormal", 10, {0.60, 0.80, 0.90})
+    local text = label(button, "GameFontNormal", 10, "tab")
     text:SetPoint("CENTER", button, "CENTER", 0, 0)
     button:SetFontString(text)
+    style(button, "tab")
     button:SetPoint("TOPLEFT", Ledger, "TOPLEFT", TAB_X, -44)
     panel:SetParent(content)
     panel:ClearAllPoints()
@@ -333,9 +313,7 @@ end
 local function drawTabs()
     for _, tab in ipairs(tabOrder) do
         tab.button:SetText(type(tab.caption) == "function" and tab.caption() or tab.caption)
-        local active = tab == current
-        tab.button:SetBackdropColor(active and 0.12 or 0.05, active and 0.30 or 0.13, active and 0.42 or 0.19, 0.98)
-        tab.button:GetFontString():SetTextColor(active and 1.00 or 0.60, active and 0.86 or 0.80, active and 0.45 or 0.90)
+        ns.tone(tab.button, tab == current and "active" or nil)
     end
 end
 

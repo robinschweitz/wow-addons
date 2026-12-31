@@ -37,7 +37,7 @@ local function itemLink(item)
 end
 
 -- The header shows TEST MODE and the button for made-up rolls while it runs.
-local label = ns.label(ns.Ledger, "GameFontNormal", 12, {1.00, 0.35, 0.30}, "RaidLedgerTestMode")
+local label = ns.label(ns.Ledger, "GameFontNormal", 12, "alarm", "RaidLedgerTestMode")
 label:SetPoint("TOPLEFT", ns.Ledger, "TOPLEFT", 150, -19)
 label:SetText(L["TEST MODE"])
 label:Hide()
