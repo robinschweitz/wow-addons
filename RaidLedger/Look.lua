@@ -94,9 +94,9 @@ local LOOKS = {
             switch = {1.00, 1.00, 1.00}, menu = {1.00, 1.00, 1.00}, chosen = {1.00, 1.00, 1.00},
         },
         fill = {
-            window = {1, 1, 1, 1}, dialog = {1, 1, 1, 1}, pane = {0.04, 0.04, 0.04, 0.80}, popup = {0.05, 0.05, 0.05, 1},
+            window = {1, 1, 1, 1}, dialog = {0.05, 0.05, 0.05, 1}, pane = {0.04, 0.04, 0.04, 0.92}, popup = {0.05, 0.05, 0.05, 1},
             field = {0, 0, 0, 0.90}, bar = {0, 0, 0, 0.60}, list = {0, 0, 0, 0.60},
-            row = {0, 0, 0, 0}, selected = {0.34, 0.27, 0.05}, winner = {0.08, 0.24, 0.09},
+            row = {0, 0, 0, 0}, selected = {0.18, 0.14, 0.02}, winner = {0.08, 0.24, 0.09},
             open = {0.19, 0.12, 0.24}, muted = {0, 0, 0, 0}, heading = {0, 0, 0, 0},
             menu = {0, 0, 0, 0.90}, chip = {0, 0, 0, 0.90}, switch = {0, 0, 0, 0},
         },
@@ -106,7 +106,8 @@ local LOOKS = {
             default = ROUNDED,
             window = { bgFile = DIALOG .. "Background", edgeFile = DIALOG .. "Border", tile = true, tileSize = 32,
                 edgeSize = 32, insets = { left = 11, right = 12, top = 12, bottom = 11 } },
-            dialog = backdrop(DIALOG .. "Background", DIALOG .. "Border", 16, 5, 32),
+            -- Solid: a small window covers texts, and Blizzard's dialog background is see-through.
+            dialog = backdrop(DARK, DIALOG .. "Border", 16, 5),
             button = false, tab = false, close = false,   -- drawn with Blizzard's textures below
         },
         art = { box = "blizzard", red = true, tabs = true, closeCross = true, plate = true },
@@ -343,6 +344,10 @@ local function paintBox(frame, style)
     check:SetWidth(flat and size - 10 or size)
     check:SetHeight(flat and size - 10 or size)
     if style.on or flat then check:Show() else check:Hide() end
+    -- Blizzard's empty box is black on black: a grey edge around its visible part.
+    style.rim:SetWidth(size * 0.75)
+    style.rim:SetHeight(size * 0.75)
+    if flat then style.rim:Hide() else style.rim:Show() end
 end
 
 local function leftText(frame, left, right)
@@ -362,6 +367,10 @@ function ns.asSwitch(button, size)
     style.boxSize = size or 20
     style.box, style.check = button:CreateTexture(nil, "ARTWORK"), button:CreateTexture(nil, "OVERLAY")
     style.box:SetPoint("CENTER", button, "LEFT", style.boxSize / 2, 0)
+    style.rim = button:CreateTexture(nil, "BORDER")
+    style.rim:SetTexture(WHITE)
+    style.rim:SetVertexColor(0.55, 0.55, 0.55, 1)
+    style.rim:SetPoint("CENTER", style.box, "CENTER", 0, 0)
     style.check:SetPoint("CENTER", style.box, "CENTER", 0, 0)
     leftText(button, style.boxSize, -3)
     paintBox(button, style)

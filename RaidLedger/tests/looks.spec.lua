@@ -160,6 +160,33 @@ test("FR-RL-092 AC-04 a switch redraws the open window at once, and back", funct
     expect({ r, g, b }).toEqual({ 0.08, 0.25, 0.34 })
 end)
 
+test("FR-RL-092 AC-07 a small window hides what is behind it, and rows stay readable", function()
+    local function light(r, g, b)
+        local function part(c) return c <= 0.03928 and c / 12.92 or ((c + 0.055) / 1.055) ^ 2.4 end
+        return 0.2126 * part(r) + 0.7152 * part(g) + 0.0722 * part(b)
+    end
+    pick(3)
+    forge.click("RaidLedgerRulesButton")
+    -- Blizzard's dialog background is see-through; the chat frame's is solid.
+    expect(RaidLedgerRulesWindow:GetBackdrop().bgFile).toBe("Interface\\ChatFrame\\ChatFrameBackground")
+    local _, _, _, opacity = RaidLedgerRulesWindow:GetBackdropColor()
+    expect(opacity).toBe(1)
+    forge.click("RaidLedgerRulesClose")
+    forge.click("RaidLedgerTabButtonAwards")
+    forge.click("RaidLedgerAwardLine1")
+    local row = forge.frame("RaidLedgerAwardLine1")
+    while row and not row:GetBackdrop() do row = row:GetParent() end
+    local r, g, b = row:GetBackdropColor()
+    expect((light(0.64, 0.21, 0.93) + 0.05) / (light(r, g, b) + 0.05) >= 3).toBe(true)
+end)
+
+test("FR-RL-092 AC-07 an empty check box has a visible edge in every look", function()
+    for number, id in ipairs(LOOKS) do
+        pick(number)
+        expect({ id, shows("RaidLedgerBench", "Interface\\Buttons\\WHITE8X8") }).toEqual({ id, true })
+    end
+end)
+
 test("FR-RL-092 AC-05 class and item colours are the same in every look", function()
     for number in ipairs(LOOKS) do
         pick(number)
@@ -191,6 +218,8 @@ test("FR-RL-092 AC-06 the test mode's line fits beside the title in every look",
     for number, id in ipairs(LOOKS) do
         pick(number)
         expect({ id, issues(id, RaidLedgerFrame) }).toEqual({ id, {} })
+        -- CLASSIC's title plate is 128 wide in the middle of the upper edge.
+        expect(RaidLedgerTestRolls:GetRight() < RaidLedgerFrame:GetLeft() + RaidLedgerFrame:GetWidth() / 2 - 64).toBe(true)
     end
     forge.slash("/ledger test off")
 end)
