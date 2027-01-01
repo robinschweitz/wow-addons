@@ -6,10 +6,10 @@ local _, ns = ...
 local L = ns.L
 local ui, work = ns.ui, ns.work
 local ledger = ns.ledger   -- what RaidLedger.lua offers
-local roster, saved, sharing = ledger.roster, ledger.saved, ledger.sharing
+local raidRolls, roster, saved, sharing = ledger.raidRolls, ledger.roster, ledger.saved, ledger.sharing
 local ensureDatabase, field, isPlayer = ledger.ensureDatabase, ledger.field, ledger.isPlayer
 local itemIDFromLink, lower, playerName = ledger.itemIDFromLink, ledger.lower, ledger.playerName
-local rollKind, say, scanTip, wishlists = ledger.rollKind, ledger.say, ledger.scanTip, ledger.wishlists
+local say, scanTip, wishlists = ledger.say, ledger.scanTip, ledger.wishlists
 
 ---------------------------------------------------------------------------
 -- Shared ledger: every award change goes to the other addon users in the
@@ -427,7 +427,7 @@ local function applyLog(f, sender)
                 low, high = tonumber(low), tonumber(high)
                 table.insert(log, { name = name, value = tonumber(value), low = low, high = high,
                     round = tonumber(round),
-                    kind = code ~= "x" and (record.spec == "boe" and "boe" or rollKind(low, high)) or nil,
+                    kind = code ~= "x" and (record.spec == "boe" and "boe" or raidRolls.rollKind(low, high)) or nil,
                     note = code == "x" and (low .. "-" .. high) or NOTE_NAMES[code], tally = tonumber(tally),
                     byHand = code == "h" or nil })
             end

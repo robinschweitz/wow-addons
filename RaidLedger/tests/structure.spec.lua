@@ -5,6 +5,7 @@ local PARTS = {
     saved = { "close", "find", "tallies", "tallyOf", "startNewRaid", "label" },
     sharing = { "publish", "queue", "encodeRecord", "onAddonMessage", "requestSync", "shareOpenItems" },
     looting = { "captureMasterLoot", "onLootMessage" },
+    raidRolls = { "sortedRollLog", "rollingEntry", "startSelectedRoll", "finishLaterRoll", "recordRoll", "updateRollTimers" },
 }
 
 test("NFR-RL-002 the parts split off RaidLedger.lua load and are reached through ns", function()

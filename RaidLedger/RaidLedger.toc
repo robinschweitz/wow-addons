@@ -11,6 +11,7 @@ RaidLedger.lua
 History.lua
 SharedLedger.lua
 LootWindow.lua
+Rolls.lua
 Modules.lua
 Look.lua
 UI.lua
