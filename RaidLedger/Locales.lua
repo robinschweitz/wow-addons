@@ -916,6 +916,8 @@ L["%d won items for %s are in the trade window: check them and accept."] =
     "%d gewonnene Items für %s liegen im Handelsfenster: prüfen und annehmen."
 L["%d items for %s are not in your bags: put them in by hand."] =
     "%d Items für %s sind nicht in deinen Taschen: bitte von Hand hineinlegen."
+L["%d items for %s did not go into the trade window: put them in by hand (split them off a stack into a free bag slot first)."] =
+    "%d Items für %s kamen nicht ins Handelsfenster: bitte von Hand hineinlegen (vom Stapel zuerst in einen freien Taschenplatz teilen)."
 L["%s won more than 6 items from you: trade again for the rest."] =
     "%s hat mehr als 6 Items bei dir gewonnen: für den Rest noch einmal handeln."
 L["/ledger trade [name] - trade a winner the items you hold for them"] =
