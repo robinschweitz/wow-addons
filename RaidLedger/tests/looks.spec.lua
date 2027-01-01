@@ -57,7 +57,7 @@ local function places()
                     out[child:GetName()] = string.format("%.1f %.1f %.1f %.1f", child:GetLeft() or -1, child:GetTop() or -1,
                         child:GetWidth(), child:GetHeight())
                 end
-                walk(child)
+                if child.GetChildren then walk(child) end   -- a texture or a text has no children
             end
         end
     end

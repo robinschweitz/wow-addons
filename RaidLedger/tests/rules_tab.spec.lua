@@ -100,7 +100,7 @@ test("FR-RL-093 AC-06 every button on the tab has room around its caption", func
                 local text = child:GetText()
                 expect({ text, child:GetWidth() - child:GetTextWidth() >= 8 }).toEqual({ text, true })
             end
-            walk(child)
+            if child.GetChildren then walk(child) end   -- a texture or a text has no children
         end
     end
     walk(forge.frame("RaidLedgerRulesWindow"))
