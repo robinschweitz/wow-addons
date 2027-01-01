@@ -239,7 +239,7 @@ local function fillTrade()
         end
         wants[link].count = wants[link].count + 1
     end
-    local taken, placed, missing = {}, 0, 0   -- taken: bag*100+slot -> copies already used
+    local taken, placed, missing, refused = {}, 0, 0, 0   -- taken: bag*100+slot -> copies already used
     local function stackOf(bag, slot)
         local _, count = GetContainerItemInfo(bag, slot)
         return count or 1
@@ -258,6 +258,7 @@ local function fillTrade()
         end
     end
     for _, want in ipairs(order) do
+        local turnedDown
         while want.count > 0 and placed < TRADE_SLOTS do
             local bag, slot, key, left = find(want, true)
             if not bag then bag, slot, key, left = find(want, false) end
@@ -269,16 +270,27 @@ local function fillTrade()
             else
                 PickupContainerItem(bag, slot)
             end
-            placed = placed + 1
-            ClickTradeButton(placed)
-            taken[key] = (taken[key] or 0) + take
-            want.count = want.count - take
+            ClickTradeButton(placed + 1)
+            if GetTradePlayerItemLink(placed + 1) then
+                placed = placed + 1
+                taken[key] = (taken[key] or 0) + take
+                want.count = want.count - take
+            else
+                -- The client took nothing (an item split off a stack, live 2027-01-01): this bag
+                -- slot is no use, another one with the item may be.
+                taken[key] = math.huge
+                turnedDown = true
+            end
         end
-        missing = missing + want.count
+        if turnedDown then refused = refused + want.count else missing = missing + want.count end
     end
     ClearCursor()
     if placed > 0 then
-        ui.status(string.format(L["%d won items for %s are in the trade window: check them and accept."], table.getn(held) - missing, partner))
+        ui.status(string.format(L["%d won items for %s are in the trade window: check them and accept."], table.getn(held) - missing - refused, partner))
+    end
+    if refused > 0 then
+        ns.say(string.format(L["%d items for %s did not go into the trade window: put them in by hand (split them off a stack into a free bag slot first)."],
+            refused, partner))
     end
     if missing > 0 then
         if placed >= TRADE_SLOTS then

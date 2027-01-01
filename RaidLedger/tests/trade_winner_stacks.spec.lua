@@ -22,7 +22,10 @@ before_load(function()
     forge.stub("ClearCursor", function() end)
     forge.stub("PickupContainerItem", function(bag, slot) table.insert(picked, bag .. ":" .. slot) end)
     forge.stub("SplitContainerItem", function(bag, slot, count) table.insert(split, bag .. ":" .. slot .. "x" .. count) end)
-    forge.stub("ClickTradeButton", function(slot) table.insert(placed, slot) end)
+    -- As in the client, the slot holds the item right after the click.
+    local clicked, offered = {}, GetTradePlayerItemLink
+    forge.stub("ClickTradeButton", function(slot) table.insert(placed, slot) clicked[slot] = true end)
+    forge.stub("GetTradePlayerItemLink", function(slot) return offered(slot) or (clicked[slot] and "item") or nil end)
 end)
 
 local function db() return forge.saved("RaidLedgerDB") end

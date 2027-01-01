@@ -32,7 +32,7 @@
   ],
   "checks": [
     { "type": "player_in_world", "value": true },
-    { "type": "chat_contains", "value": "der letzte Raid bleibt unter VERLAUF erhalten" },
+    { "type": "chat_contains", "value": "Neuer Raid für die ganze Gruppe: die Vergaben sind leer; der letzte Raid bleibt unter VERLAUF" },
     { "type": "global_equals", "path": "RaidLedgerDB.raids.1.raidID", "value": 77 },
     { "type": "global_equals", "path": "RaidLedgerDB.raids.1.recorder", "value": "{character}" },
     { "type": "global_equals", "path": "RaidLedgerDB.raids.1.history.1.recipient", "value": "{character}" },
