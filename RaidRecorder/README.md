@@ -26,6 +26,10 @@ neu starten.
   Raidinstanz erinnert das Addon daran (höchstens alle 10 Minuten). Das
   Kampflog auf der Platte bleibt auch bei einem Absturz erhalten.
 
+- Alle Aufzeichnungen eines Accounts stehen in einer Datei. Zusammen bleiben sie
+  unter 250.000 Zeilen, sonst könnte WoW die Datei nicht mehr laden. Ist das
+  erreicht, wird die älteste gelöscht und der Chat sagt es.
+
 ## Befehle
 
 | Befehl | Wirkung |

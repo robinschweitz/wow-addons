@@ -7,9 +7,12 @@
 -- nil wird zu "", Tabulatoren, Zeilenumbrüche und \ werden als \t, \n, \r, \\ geschrieben.
 
 local ADDON = "RaidRecorder"
-local VERSION = "1.0.0"
+local VERSION = "1.0.1"
 local FORMAT = 1
 local MAX_LINES = 150000      -- Schutz gegen eine riesige SavedVariables-Datei
+-- Lua 5.1 erlaubt 262143 Konstanten pro Datei, und jede Zeile ist eine. Darüber lädt die
+-- SavedVariables-Datei nicht mehr und alle Aufzeichnungen wären weg (NFR-RR-002).
+local MAX_TOTAL = 250000
 local GRACE = 60              -- Sekunden außerhalb von Raid/Raidinstanz bis zum automatischen Ende
 local RESUME_WINDOW = 1800    -- eine Sitzung, die vor weniger als 30 min endete, wird fortgesetzt
 local TICK = 5
@@ -20,6 +23,8 @@ local R = {}
 RaidRecorder = R
 
 local db, session
+local otherLines = 0           -- Zeilen aller Aufzeichnungen außer der laufenden
+local trimSessions
 local outsideSince, combatStart, lastHint, errorShown
 local lastRoster, lastLootMethod, lastTooltip, lastUiError
 local recent = { name = nil, at = 0 }   -- zuletzt gesehenes Weltobjekt (Truhe)
@@ -62,6 +67,7 @@ local function record(event, ...)
         end
         return
     end
+    if n + otherLines >= MAX_TOTAL then trimSessions() end
     local now = time()
     local parts = { tostring(now), format("%.3f", GetTime()), event }
     for i = 1, select("#", ...) do
@@ -390,13 +396,25 @@ end
 -- ------------------------------------------------------------------
 -- Sitzungen
 -- ------------------------------------------------------------------
-local function trimSessions()
+-- Löscht die ältesten Aufzeichnungen, bis höchstens `keep` übrig sind und die nächste Zeile
+-- noch unter MAX_TOTAL passt. Die laufende bleibt immer.
+function trimSessions()
     local keep = math.max(1, tonumber(db.settings.keep) or DEFAULTS.keep)
+    local running = session and #session.lines or 0
+    otherLines = 0
+    for _, s in ipairs(db.sessions) do
+        if s ~= session then otherLines = otherLines + #s.lines end
+    end
     local i = 1
-    while #db.sessions > keep and i <= #db.sessions do
-        if db.sessions[i] == session then
+    while i <= #db.sessions and (#db.sessions > keep or running + otherLines >= MAX_TOTAL) do
+        local s = db.sessions[i]
+        if s == session then
             i = i + 1
         else
+            if #db.sessions <= keep then
+                say("Speicher voll: Die Aufzeichnung vom " .. (s.startedText or "?") .. " wurde gelöscht.")
+            end
+            otherLines = otherLines - #s.lines
             table.remove(db.sessions, i)
         end
     end
@@ -412,6 +430,7 @@ local function resume(s, why)
     session = s
     s.open = true
     s.ended, s.endedText, s.stopReason = nil, nil, nil
+    trimSessions()
     lastRoster, lastLootMethod = nil, nil
     setRecording(true)
     record("RESUME", why)
@@ -625,6 +644,7 @@ local function slash(text)
             if s == session then kept[#kept + 1] = s else removed = removed + 1 end
         end
         db.sessions = kept
+        trimSessions()
         say(format("%d Aufzeichnung(en) gelöscht.", removed))
     elseif cmd == "keep" then
         local n = tonumber(rest)

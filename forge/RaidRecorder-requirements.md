@@ -32,6 +32,12 @@ RaidLedger. It has no window; `/rrec` controls it. Written from the existing cod
 - **Statement:** RaidRecorder MUST NOT send chat or addon messages, click anything or show received text outside its own recording.
 - **Evidence:** `RaidRecorder/tests/recording.spec.lua`
 
+### NFR-RR-002 - The saved file stays loadable
+- **Status:** Implemented (offline)
+- **Statement:** All recordings together MUST stay at or below 250,000 lines; when the limit is reached, the oldest recording is deleted and chat says so. One recording MUST stop at 150,000 lines.
+- **Rationale:** WoW saves all recordings of an account in one file. Lua 5.1 allows 262,143 constants in it and every line is one. Measured 2027-01-01 with Lua 5.1: 262,000 lines load, 280,000 fail with `constant table overflow`, which would lose every recording. One account's real file held 173,885 lines in five recordings.
+- **Evidence:** `RaidRecorder/tests/limits.spec.lua` (fails on 1.0.0)
+
 ## Open Questions
 
 - **OQ-RR-1** RaidRecorder's own texts are German in every client, unlike RaidLedger and RaidWishlist. Should it get English texts too?
