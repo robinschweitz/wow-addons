@@ -9,6 +9,7 @@ LootTime.lua
 Wishlists.lua
 RaidLedger.lua
 History.lua
+SharedLedger.lua
 Modules.lua
 Look.lua
 UI.lua

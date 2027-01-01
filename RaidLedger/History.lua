@@ -6,12 +6,10 @@ local _, ns = ...
 local L = ns.L
 local ui, work = ns.ui, ns.work
 local ledger = ns.ledger   -- what RaidLedger.lua offers
-local roster, saved = ledger.roster, ledger.saved
-local NO_TALLY, acceptSession, currentSession = ledger.NO_TALLY, ledger.acceptSession, ledger.currentSession
-local ensureDatabase, field, groupChannel = ledger.ensureDatabase, ledger.field, ledger.groupChannel
-local isToken, lower, outbox, playerName = ledger.isToken, ledger.lower, ledger.outbox, ledger.playerName
-local queue, receivedName, requestSync, say = ledger.queue, ledger.receivedName, ledger.requestSync, ledger.say
-local sessionStart, trim = ledger.sessionStart, ledger.trim
+local roster, saved, sharing = ledger.roster, ledger.saved, ledger.sharing
+local NO_TALLY, ensureDatabase, field = ledger.NO_TALLY, ledger.ensureDatabase, ledger.field
+local isToken, lower, playerName, say = ledger.isToken, ledger.lower, ledger.playerName, ledger.say
+local trim = ledger.trim
 
 function saved.keep() return ensureDatabase().keepRaids or saved.DEFAULT_KEEP end
 
@@ -239,7 +237,7 @@ end
 -- (a raid without a start, an empty new one, did).
 function instance.ranIn(db, id)
     local resetAt = db.locks and db.locks[id]
-    local started = sessionStart(db.session) or db.startedAt
+    local started = sharing.sessionStart(db.session) or db.startedAt
     if not resetAt or not started then return true end
     return started >= resetAt - 7 * 86400 - 3600
 end
@@ -260,7 +258,7 @@ end
 local ADJUST_KEYS = { "ms", "os", "tms", "tos", "fr" }
 
 function roster.encodeAdjust(fix)
-    return table.concat({ "T", currentSession(), field(fix.name), fix.ms or 0, fix.os or 0, fix.tms or 0, fix.tos or 0,
+    return table.concat({ "T", sharing.currentSession(), field(fix.name), fix.ms or 0, fix.os or 0, fix.tms or 0, fix.tos or 0,
         fix.at or 0, fix.fr }, ";")
 end
 
@@ -286,7 +284,7 @@ function roster.adjustTally(name, counter, delta)
     end
     fix.at = math.max(time(), (fix.at or 0) + 1)
     all[lower(name)] = fix
-    queue(roster.encodeAdjust(fix))
+    sharing.queue(roster.encodeAdjust(fix))
     if ns.logTally then ns.logTally(ensureDatabase(), fix.name, old, fix, playerName()) end   -- FR-RL-075
     ui.refresh()
     return true
@@ -297,7 +295,7 @@ function roster.applyAdjust(f, sender)
     local at = tonumber(f[8])
     if not at or (f[3] or "") == "" then return end
     -- A malformed correction is dropped, never read as zeros (MSG-RL-5): four whole counts and a name.
-    if not receivedName(f[3]) then return end
+    if not sharing.receivedName(f[3]) then return end
     for i = 4, 7 do
         local count = tonumber(f[i])
         if not count or count ~= math.floor(count) or math.abs(count) > 999 then return end
@@ -307,7 +305,7 @@ function roster.applyAdjust(f, sender)
         focus = tonumber(focus)
         if not focus or focus ~= math.floor(focus) or math.abs(focus) > 999 then return end
     end
-    local raid = acceptSession(f[2], sender)
+    local raid = sharing.acceptSession(f[2], sender)
     if not raid then return end
     raid.tallyAdjust = raid.tallyAdjust or {}
     local all = raid.tallyAdjust
@@ -355,13 +353,13 @@ local function startNewRaid(quiet, by, session)
     db.oldBefore, db.closedSession, db.closedInstance, db.newRaidAt = nil, nil, nil, nil
     if not quiet and db.session then
         db.closedSession = db.session
-        local started = sessionStart(db.session)
+        local started = sharing.sessionStart(db.session)
         db.oldBefore = started and started + 1
         -- FR-RL-077: the closed raid's instance, and when NEW RAID was pressed.
         db.closedInstance, db.newRaidAt = db.instance, time()
     end
     db.brought = nil
-    db.pressedAlone = not quiet and not groupChannel() and time() or nil   -- FR-RL-088
+    db.pressedAlone = not quiet and not sharing.groupChannel() and time() or nil   -- FR-RL-088
     db.instance = nil   -- NEW RAID always starts a new raid, also in the same lock
     db.session = nil   -- the next award starts a new shared ledger
     db.disenchanter = nil
@@ -375,13 +373,13 @@ local function startNewRaid(quiet, by, session)
         -- Another editor's reset: its new raid is the current one at once (FR-RL-083). Every raid
         -- that started before it is old, also on a ledger that had no raid yet (review of PR #55).
         db.session = session
-        db.oldBefore = sessionStart(session)
+        db.oldBefore = sharing.sessionStart(session)
         say(string.format(L["%s started a new raid for the whole group at %s; your raid is kept under HISTORY."],
             by, date("!%H:%M", ns.lootTime.now())))
-    elseif not quiet and groupChannel() and ns.mayEdit and ns.mayEdit() then
+    elseif not quiet and sharing.groupChannel() and ns.mayEdit and ns.mayEdit() then
         -- An editor's NEW RAID resets the raid for the whole group (FR-RL-083, MSG-RL-16).
         db.session = field(playerName()) .. "-" .. time()
-        table.insert(outbox, 1, "N;" .. db.session)
+        table.insert(sharing.outbox, 1, "N;" .. db.session)
         say(L["new raid for the whole group: the award ledger is empty; the last raid is kept under HISTORY."])
     elseif not quiet then
         say(L["new raid: the award ledger is empty; the last raid is kept under HISTORY."])
@@ -389,7 +387,7 @@ local function startNewRaid(quiet, by, session)
     -- A reopened saved raid (quiet) keeps the item rules (FR-RL-069) and the roll mode (FR-RL-073).
     if not quiet and ns.rules and ns.rules.reset and not keep.rules then ns.rules.reset() end
     if not quiet and not keep.mode then db.rollMode = nil end
-    if quiet then ns.raidLooter.switched() else ns.raidLooter.newRaid(session and sessionStart(session)) end   -- FR-RL-086
+    if quiet then ns.raidLooter.switched() else ns.raidLooter.newRaid(session and sharing.sessionStart(session)) end   -- FR-RL-086
     ns.currentRaid.put(carried)
     if not quiet then saved.dropRows() end
     if ns.refreshOptions then ns.refreshOptions() end
@@ -409,7 +407,7 @@ function saved.raidLine()
     local reset = db.resetBy and string.format(L[", reset by %s"], db.resetBy) or ""
     if not db.session or table.getn(db.history or {}) == 0 then return L["New raid, no loot yet"] .. reset end
     local owner = string.match(db.session, "^(.-)%-%d+$") or "?"
-    local start = sessionStart(db.session) or db.startedAt
+    local start = sharing.sessionStart(db.session) or db.startedAt
     local id = db.raidID and string.format(" (#%s)", tostring(db.raidID)) or ""
     return string.format(L["Raid of %s since %s"], owner, ns.lootTime.show(start)) .. id .. reset
 end
@@ -417,7 +415,7 @@ end
 -- An editor's `group` reopening is the group's: the others follow it (FR-RL-088).
 function saved.reopen(raid, follow, group)
     local db = ensureDatabase()
-    group = group and groupChannel() and ns.mayEdit and ns.mayEdit()
+    group = group and sharing.groupChannel() and ns.mayEdit and ns.mayEdit()
     for i, other in ipairs(db.raids) do
         if other == raid then table.remove(db.raids, i) break end
     end
@@ -427,7 +425,7 @@ function saved.reopen(raid, follow, group)
     db.history, db.session, db.startedAt = raid.history, raid.session, raid.startedAt
     db.raidID, db.disenchanter, db.tallyAdjust = raid.raidID, raid.disenchanter, raid.tallyAdjust or {}
     db.trades, db.log, db.instance = raid.trades, raid.log, raid.instance
-    if not follow then queue(table.concat({ "R", raid.session, field(playerName()), group and "1" or nil }, ";")) end
+    if not follow then sharing.queue(table.concat({ "R", raid.session, field(playerName()), group and "1" or nil }, ";")) end
     if group then db.oldBefore = time() end   -- the raid just left does not come back with a hello
     ns.raidLooter.switched(raid, group)   -- FR-RL-086
     ui.refresh()
@@ -477,7 +475,7 @@ function roster.followRaid(data)
         ensureDatabase().session = data.session
     end
     say(string.format(L["now following %s's raid; asked the group for its awards."], data.sender or "?"))
-    requestSync()
+    sharing.requestSync()
 end
 
 StaticPopupDialogs["RAIDLEDGER_FOLLOW_RAID"] = {
@@ -514,7 +512,7 @@ StaticPopupDialogs["RAIDLEDGER_DELETE_RAID"] = {
 -- askNewRaid asks before NEW RAID and says when it resets the whole group (FR-RL-083).
 local function askNewRaid()
     local dialog = StaticPopupDialogs["RAIDLEDGER_NEW_RAID"]
-    dialog.text = (groupChannel() and ns.mayEdit and ns.mayEdit())
+    dialog.text = (sharing.groupChannel() and ns.mayEdit and ns.mayEdit())
         and L["Start a new raid for the whole group? Every ledger in the group keeps the current raid under HISTORY."]
         or L["Start a new raid? The current raid is kept under HISTORY."]
     StaticPopup_Show("RAIDLEDGER_NEW_RAID")
@@ -543,6 +541,4 @@ ns.core.raidLabel = saved.label
 ns.core.keepRaids = saved.keep
 ns.core.setKeepRaids = saved.setKeep
 ns.core.focusCount = roster.focusCount
-ns.syncHooks.isInstance = instance.valid
-ns.syncHooks.over = instance.over
 ns.setRaidID = setRaidID
