@@ -5,13 +5,13 @@ local _, ns = ...
 local L = ns.L
 local ui, work = ns.ui, ns.work
 local ledger = ns.ledger   -- what RaidLedger.lua offers
-local looting, roster, saved, sharing = ledger.looting, ledger.roster, ledger.saved, ledger.sharing
+local looting, raidRolls, roster, saved = ledger.looting, ledger.raidRolls, ledger.roster, ledger.saved
+local sharing = ledger.sharing
 local MAX_ACTIVE, NO_TALLY, announceAward = ledger.MAX_ACTIVE, ledger.NO_TALLY, ledger.announceAward
-local ensureDatabase, field, finishLaterRoll = ledger.ensureDatabase, ledger.field, ledger.finishLaterRoll
-local isPlayer, isToken, itemIDFromLink = ledger.isPlayer, ledger.isToken, ledger.itemIDFromLink
-local lower, npcFromGUID, patternFromFormat = ledger.lower, ledger.npcFromGUID, ledger.patternFromFormat
-local patterns, playerName, recordAward = ledger.patterns, ledger.playerName, ledger.recordAward
-local selectedEntry, startLaterRoll = ledger.selectedEntry, ledger.startLaterRoll
+local ensureDatabase, field, isPlayer = ledger.ensureDatabase, ledger.field, ledger.isPlayer
+local isToken, itemIDFromLink, lower = ledger.isToken, ledger.itemIDFromLink, ledger.lower
+local npcFromGUID, patternFromFormat, patterns = ledger.npcFromGUID, ledger.patternFromFormat, ledger.patterns
+local playerName, recordAward, selectedEntry = ledger.playerName, ledger.recordAward, ledger.selectedEntry
 local stateLabels, trim = ledger.stateLabels, ledger.trim
 
 -- lootSlotOf returns the slot of `entry` in the open master-loot window, if any.
@@ -274,7 +274,7 @@ local function handOut(holder, state)
         -- An open item: a won roll goes to its winner; anything else changes
         -- its award directly (FR-RL-007).
         if state == "given" and entry.rollLog and entry.rollLog[1] then
-            finishLaterRoll(entry, holder)
+            raidRolls.finishLaterRoll(entry, holder)
             return true
         end
         for index = table.getn(work.active), 1, -1 do
@@ -377,7 +377,7 @@ end
 function roster.parkRecord(record, name)
     if roster.denied() then return false end
     if saved.isOpenAward(record) then
-        startLaterRoll(record)
+        raidRolls.startLaterRoll(record)
         return true
     end
     if record.state == "deleted" then

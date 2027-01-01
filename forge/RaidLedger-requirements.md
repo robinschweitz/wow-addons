@@ -814,6 +814,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
   - `History.lua`: the raid history and tallies (`RaidLedger.lua`: 147 -> 133 top-level locals).
   - `SharedLedger.lua`: the shared ledger, sending and receiving (`RaidLedger.lua`: 133 -> 100).
   - `LootWindow.lua`: the loot window and the master-loot handouts (`RaidLedger.lua`: 100 -> 82).
+  - `Rolls.lua`: the rolls (`RaidLedger.lua`: 82 -> 55).
 - **Statement:** The code of FR-RL-038, FR-RL-039 and FR-RL-065 MUST live in `Rules.lua`, FR-RL-040 in `Bosses.lua` and FR-RL-041 in `TestMode.lua`, loaded after `RaidLedger.lua` and before `Access.lua` in `RaidLedger.toc`. They MUST reach the core only through `ns` (functions the core exports, such as a hand-out by rule or the test-mode guards), and `RaidLedger.lua` MUST NOT gain more than a few such entry points. `forge check` MUST report no new unknown globals.
 - **Evidence:** All specs pass unchanged in enUS and deDE after each step; `structure.spec.lua` checks that each part loads and is reached through `ns`; `forge check` reports no new unknown globals; `check_locals.py` passes. Not run live: the plans that use the moved code.
 

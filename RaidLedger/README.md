@@ -47,6 +47,7 @@ the state, `History.lua` the raid history and tallies,
 `SharedLedger.lua` the
 sharing with other ledgers,
 `LootWindow.lua` the loot window and handouts,
+`Rolls.lua` the rolls,
 `UI.lua` the window and shared widgets, `LootTab.lua`, `AwardsTab.lua`,
 `TallyTab.lua`, `Raid.lua` and `Access.lua` one tab each.
 
