@@ -9,7 +9,8 @@ source, with offline specs in `tests/` and live plans beside the folder
 (`RaidLedger-*.json`).
 
 Open and close it with `/ledger` or the minimap button (drag it to move it
-around the minimap; `/ledger minimap off` hides it).
+around the minimap; `/ledger minimap off` hides it). ESC closes it and every menu of it, like the
+game's own windows.
 
 The addon speaks German in German clients (deDE): window, raid announcements,
 chat and help. Every other client gets English. Texts live in `Locales.lua`,

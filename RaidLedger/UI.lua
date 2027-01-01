@@ -449,6 +449,11 @@ table.insert(ns.help, L["/ledger scale <percent> - make the window smaller or la
 -- yet show their links by now.
 Ledger:HookScript("OnShow", function() ui.refresh() end)
 Ledger:HookScript("OnHide", function() GameTooltip:Hide() end)
+-- ESC closes every window and menu of the ledger, as it does Blizzard's (FR-RL-096).
+for _, name in ipairs({ "RaidLedgerFrame", "RaidLedgerNameMenu", "RaidLedgerRaidPicker", "RaidLedgerBossMenu",
+    "RaidLedgerMasterLoot" }) do
+    table.insert(UISpecialFrames, name)
+end
 
 local events = CreateFrame("Frame")
 events:RegisterEvent("PLAYER_LOGIN")
