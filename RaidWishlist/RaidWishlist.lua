@@ -173,125 +173,13 @@ end
 ---------------------------------------------------------------------------
 -- UI
 ---------------------------------------------------------------------------
--- Theme: the window looks like RaidLedger's, but every color derives from one
--- accent the player picks (color button, /wish color). The pick is shared by
--- all characters; too dark a pick is brightened so the text stays readable.
-local DEFAULT_ACCENT = { 0.40, 0.88, 0.48 }
-local palette = {}
-local themed = {}           -- { object, kind, key, alpha }
-
-local function computePalette(red, green, blue)
-    local top = math.max(red, green, blue)
-    if top < 0.05 then red, green, blue = 1, 1, 1 else red, green, blue = red / top, green / top, blue / top end
-    local function scale(k, add)
-        add = add or 0
-        return { red * k + add, green * k + add, blue * k + add }
-    end
-    local function mix(t, base)
-        base = base or 1
-        return { red + (base - red) * t, green + (base - green) * t, blue + (base - blue) * t }
-    end
-    return {
-        accent = { red, green, blue }, border = scale(0.81),
-        frame = scale(0.045, 0.007), pane = scale(0.085, 0.012), back = scale(0.02, 0.005),
-        button = scale(0.30, 0.01), buttonOn = scale(0.50, 0.02), close = scale(0.14, 0.05),
-        row = scale(0.24), rowMine = scale(0.36),
-        title = mix(0.4), buttonText = mix(0.65), text = mix(0.78), soft = mix(0.5, 0.55),
-        dim = mix(0.6, 0.5), faint = mix(0.68, 0.42),
-    }
-end
-
-local function paint(entry)
-    local object, kind, key, alpha = entry[1], entry[2], entry[3], entry[4]
-    local color = palette[key]
-    if kind == "backdrop" then
-        object:SetBackdropColor(color[1], color[2], color[3], alpha)
-        object:SetBackdropBorderColor(palette.border[1], palette.border[2], palette.border[3], 0.92)
-    elseif kind == "text" then
-        object:SetTextColor(color[1], color[2], color[3])
-    elseif kind == "texture" then
-        object:SetVertexColor(color[1], color[2], color[3], alpha or 1)
-    end
-end
-
-local function themeColor(object, kind, key, alpha)
-    local entry = { object, kind, key, alpha }
-    table.insert(themed, entry)
-    if palette[key] then paint(entry) end
-end
-
-palette = computePalette(DEFAULT_ACCENT[1], DEFAULT_ACCENT[2], DEFAULT_ACCENT[3])
-
-local function makeBackdrop(frame, key, alpha)
-    frame:SetBackdrop({
-        bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
-        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
-        tile = true, tileSize = 16, edgeSize = 12,
-        insets = { left = 3, right = 3, top = 3, bottom = 3 },
-    })
-    themeColor(frame, "backdrop", key, alpha)
-end
-
--- color is a palette key (follows the theme) or a fixed {r, g, b}.
-local function label(parent, template, size, color, name)
-    local text = parent:CreateFontString(name, "OVERLAY", template)
-    if size then text:SetFont(STANDARD_TEXT_FONT, size) end
-    if type(color) == "string" then
-        themeColor(text, "text", color)
-    elseif color then
-        text:SetTextColor(color[1], color[2], color[3])
-    end
-    return text
-end
+-- How everything is drawn is in Look.lua (FR-RW-015).
+local look = ns.look
+local makeBackdrop, label, flatButton, listRow = look.backdrop, look.label, look.button, look.row
 
 -- InputBoxTemplate draws its left border 5 px left of the edit box; boxes
 -- sit this far in so the border lines up with the labels above them.
 local INPUT_INSET = 5
-
-local function flatButton(parent, name, caption, width, height)
-    local button = CreateFrame("Button", name, parent)
-    button:SetWidth(width)
-    button:SetHeight(height or 22)
-    makeBackdrop(button, "button", 0.98)
-    local text = label(button, "GameFontNormal", 10, "buttonText")
-    text:SetPoint("CENTER", button, "CENTER", 0, 0)
-    button:SetFontString(text)
-    button:SetText(caption)
-    return button
-end
-
--- listRow is one line of a list: the item on the left, then `columns`
--- ({ key, width, color, justify }) on the right; row.columns[key] holds their
--- texts (named <row name><Key>, e.g. RaidWishlistRaid1Recipient).
-local function listRow(parent, index, columns, name)
-    local row = CreateFrame("Button", name, parent)
-    row:SetPoint("TOPLEFT", parent, "TOPLEFT", 8, -28 - (index - 1) * 17)
-    row:SetPoint("RIGHT", parent, "RIGHT", -8, 0)
-    row:SetHeight(16)
-    row:SetBackdrop({ bgFile = "Interface\\ChatFrame\\ChatFrameBackground" })
-    row:SetBackdropColor(0, 0, 0, 0)
-    row.columns = {}
-    local right = -5
-    for i = table.getn(columns), 1, -1 do
-        local column = columns[i]
-        local key = column[1]
-        local text = label(row, "GameFontNormalSmall", 9, column[3] or {1.00, 0.82, 0.30},
-            name .. string.upper(string.sub(key, 1, 1)) .. string.sub(key, 2))
-        text:SetPoint("RIGHT", row, "RIGHT", right, 0)
-        text:SetWidth(column[2])
-        text:SetJustifyH(column[4] or "RIGHT")
-        text:SetWordWrap(false)
-        row.columns[key] = text
-        right = right - column[2] - 8
-    end
-    local text = label(row, "GameFontNormalSmall", 10, "text")
-    text:SetPoint("LEFT", row, "LEFT", 5, 0)
-    text:SetPoint("RIGHT", row, "RIGHT", right, 0)
-    text:SetJustifyH("LEFT")
-    text:SetWordWrap(false)
-    row:SetFontString(text)
-    return row
-end
 
 local RAID_NAMES = {
     NAXX = L["Naxxramas"], OS = L["Obsidian Sanctum"], EOE = L["Eye of Eternity"],
@@ -337,7 +225,8 @@ accent:SetTexture("Interface\\Tooltips\\UI-Tooltip-Background")
 accent:SetPoint("TOPLEFT", Wishlist, "TOPLEFT", 10, -9)
 accent:SetPoint("TOPRIGHT", Wishlist, "TOPRIGHT", -10, -9)
 accent:SetHeight(2)
-themeColor(accent, "texture", "accent", 0.95)
+look.texture(accent, "accent", 0.95)
+look.follow(function(classic) if classic then accent:Hide() else accent:Show() end end)
 
 local title = label(Wishlist, "GameFontNormalLarge", 17, "title")
 title:SetPoint("TOPLEFT", Wishlist, "TOPLEFT", 18, -18)
@@ -347,10 +236,11 @@ local close = CreateFrame("Button", "RaidWishlistClose", Wishlist)
 close:SetWidth(24)
 close:SetHeight(24)
 close:SetPoint("TOPRIGHT", Wishlist, "TOPRIGHT", -13, -14)
-makeBackdrop(close, "close", 0.95)
 local closeText = label(close, "GameFontNormal", 14, "soft")
 closeText:SetPoint("CENTER", close, "CENTER", 0, 0)
 closeText:SetText("X")
+close:SetFontString(closeText)
+makeBackdrop(close, "close", 0.95)
 close:SetScript("OnClick", function() Wishlist:Hide() end)
 
 local importOpen = flatButton(Wishlist, "RaidWishlistImportOpen", L["IMPORT"], 70, 24)
@@ -365,12 +255,13 @@ colorButton:SetWidth(24)
 colorButton:SetHeight(24)
 colorButton:SetPoint("RIGHT", autoButton, "LEFT", -6, 0)
 colorButton:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-makeBackdrop(colorButton, "close", 0.95)
+makeBackdrop(colorButton, "swatch", 0.95)
 local swatch = colorButton:CreateTexture(nil, "ARTWORK")
 swatch:SetTexture("Interface\\ChatFrame\\ChatFrameBackground")
 swatch:SetPoint("TOPLEFT", colorButton, "TOPLEFT", 6, -6)
 swatch:SetPoint("BOTTOMRIGHT", colorButton, "BOTTOMRIGHT", -6, 6)
-themeColor(swatch, "texture", "accent")
+look.texture(swatch, "accent")
+look.follow(function(classic) colorButton:SetAlpha(classic and 0.4 or 1) end)   -- CLASSIC has no color to pick
 
 local editOpen = flatButton(Wishlist, "RaidWishlistEditOpen", L["EDIT"], 66, 24)
 editOpen:SetPoint("RIGHT", colorButton, "LEFT", -6, 0)
@@ -431,6 +322,7 @@ local function addList(id, name, caption, columns, emptyText)
         if list.draw then list.draw() end
     end)
     local tab = flatButton(tabBar, "RaidWishlistTab" .. id, "", 110, 22)
+    look.asTab(tab)
     tab:SetScript("OnClick", function() lists.show(id) end)
     list.tab = tab
     lists[id] = list
@@ -465,8 +357,7 @@ local function drawTabs()
         tab:ClearAllPoints()
         tab:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
         x = x + tab:GetWidth() + 4
-        local color = list == currentList and palette.buttonOn or palette.button
-        tab:SetBackdropColor(color[1], color[2], color[3], 0.98)
+        look.setOn(tab, list == currentList)
     end
 end
 
@@ -714,13 +605,15 @@ do
     local grip = CreateFrame("Button", "RaidWishlistResize", Wishlist)
     grip:SetWidth(16)
     grip:SetHeight(16)
-    grip:SetPoint("BOTTOMRIGHT", Wishlist, "BOTTOMRIGHT", -4, 4)
     grip:SetNormalTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Up")
     grip:SetPushedTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Down")
     grip:SetHighlightTexture("Interface\\ChatFrame\\UI-ChatIM-SizeGrabber-Highlight")
 
     local scaleUp = flatButton(Wishlist, "RaidWishlistScaleUp", "+", 20, 18)
-    scaleUp:SetPoint("BOTTOMRIGHT", Wishlist, "BOTTOMRIGHT", -24, 8)
+    look.follow(function(classic)   -- CLASSIC: inside Blizzard's wide border
+        grip:SetPoint("BOTTOMRIGHT", Wishlist, "BOTTOMRIGHT", classic and -11 or -4, classic and 11 or 4)
+        scaleUp:SetPoint("BOTTOMRIGHT", Wishlist, "BOTTOMRIGHT", classic and -29 or -24, classic and 11 or 8)
+    end)
     local scaleValue = label(Wishlist, "GameFontNormalSmall", 10, "soft", "RaidWishlistScaleValue")
     scaleValue:SetPoint("RIGHT", scaleUp, "LEFT", -2, 0)
     scaleValue:SetWidth(32)
@@ -823,7 +716,7 @@ Prompt:SetHeight(106)
 Prompt:SetPoint("TOP", UIParent, "TOP", 0, -20)
 Prompt:SetFrameStrata("FULLSCREEN_DIALOG")
 Prompt:SetClampedToScreen(true)
-makeBackdrop(Prompt, "frame", 0.98)
+makeBackdrop(Prompt, "popup", 0.98)
 Prompt:Hide()
 
 local promptTitle = label(Prompt, "GameFontNormal", 11, {1.00, 0.82, 0.32})
@@ -868,8 +761,7 @@ local function updateAutoButton()
     autoButton:Show()
     local _, char = ensureDatabase()
     autoButton:SetText(char.auto and L["AUTO-ROLL: ON"] or L["AUTO-ROLL: OFF"])
-    local color = char.auto and palette.buttonOn or palette.button
-    autoButton:SetBackdropColor(color[1], color[2], color[3], 0.98)
+    look.setOn(autoButton, char.auto)
 end
 
 local function updateWishlist()
@@ -936,8 +828,7 @@ local function updateRaid()
             row.columns.tag:SetText(tag)
             local mine = isPlayer(ns.awards.awardOwner(award)) and not removed
             local wished = findWish(award.itemID) ~= nil
-            local fill = mine and palette.rowMine or palette.row
-            row:SetBackdropColor(fill[1], fill[2], fill[3], (mine or wished) and 0.9 or 0)
+            look.fill(row, mine and "rowMine" or wished and "row" or nil)
             row:Show()
         else
             row:Hide()
@@ -969,7 +860,7 @@ local function updateOpen()
             else
                 row.columns.tag:SetTextColor(1.00, 0.82, 0.30)
             end
-            row:SetBackdropColor(palette.row[1], palette.row[2], palette.row[3], wished and 0.9 or 0)
+            look.fill(row, wished and "row" or nil)
             -- A click chooses a roll for the item (FR-RW-012, Preselect.lua).
             row.columns.auto:SetText(ns.preselect and ns.preselect.label(item.itemID) or "")
             if ns.preselect then row:SetScript("OnClick", ns.preselect.onRowClick) end
@@ -1011,12 +902,9 @@ local function closeOverlay(panel)
 end
 
 local function updateEditorButtons()
-    local msColor = editorSpec == "ms" and palette.buttonOn or palette.button
-    local osColor = editorSpec == "os" and palette.buttonOn or palette.button
-    local enhancedColor = editorEnhancedValue and palette.buttonOn or palette.button
-    editorMS:SetBackdropColor(msColor[1], msColor[2], msColor[3], 0.98)
-    editorOS:SetBackdropColor(osColor[1], osColor[2], osColor[3], 0.98)
-    editorEnhanced:SetBackdropColor(enhancedColor[1], enhancedColor[2], enhancedColor[3], 0.98)
+    look.setOn(editorMS, editorSpec == "ms")
+    look.setOn(editorOS, editorSpec == "os")
+    look.setOn(editorEnhanced, editorEnhancedValue)
     editorEnhanced:SetText(editorEnhancedValue and L["ENHANCED: ON"] or L["ENHANCED: OFF"])
 end
 
@@ -1255,11 +1143,9 @@ end
 
 function settings.updateReminderButton()
     reminderOn:SetText(settings.draft.reminderOn and L["CHAT REMINDER: ON"] or L["CHAT REMINDER: OFF"])
-    local color = settings.draft.reminderOn and palette.buttonOn or palette.button
-    reminderOn:SetBackdropColor(color[1], color[2], color[3], 0.98)
+    look.setOn(reminderOn, settings.draft.reminderOn)
     reminderAll:SetText(settings.draft.reminderAll and L["All group members"] or L["Only the master looter"])
-    color = settings.draft.reminderAll and palette.buttonOn or palette.button
-    reminderAll:SetBackdropColor(color[1], color[2], color[3], 0.98)
+    look.setOn(reminderAll, settings.draft.reminderAll)
 end
 
 function settings.show()
@@ -1649,9 +1535,8 @@ local function setAuto(on)
 end
 
 local function applyTheme()
-    local color = ensureDatabase().color or DEFAULT_ACCENT
-    palette = computePalette(color[1], color[2], color[3])
-    for _, entry in ipairs(themed) do paint(entry) end
+    local db = ensureDatabase()
+    look.apply(db.look, db.color)
     refresh()
 end
 
@@ -1660,10 +1545,30 @@ local function setColor(red, green, blue)
     applyTheme()
 end
 
+-- The look (FR-RW-015) changes and is saved with the click, like the color;
+-- SAVE SETTINGS and CANCEL belong to the other options of the page.
+do
+    local lookButton = flatButton(settingsPanel, "RaidWishlistLook", "", 180, 22)
+    lookButton:SetPoint("TOPRIGHT", settingsPanel, "TOPRIGHT", -12, -8)
+    look.follow(function(classic) lookButton:SetText(classic and L["LOOK: CLASSIC"] or L["LOOK: FLAT"]) end)
+    function settings.setLook(name)
+        ensureDatabase().look = name == "classic" and name or nil
+        applyTheme()
+    end
+    lookButton:SetScript("OnClick", function() settings.setLook(look.current() ~= "classic" and "classic" or nil) end)
+end
+
+-- CLASSIC has Blizzard's colors: say so instead of changing a color nobody sees.
+function settings.noColor()
+    if look.current() ~= "classic" then return false end
+    say(L["the window color belongs to the FLAT look: /wish look flat."])
+    return true
+end
+
 -- Blizzard's color picker; Cancel restores the color from before.
 local function pickColor()
     local db = ensureDatabase()
-    local before = db.color or DEFAULT_ACCENT
+    local before = db.color or look.DEFAULT_ACCENT
     ColorPickerFrame.func, ColorPickerFrame.cancelFunc = nil, nil
     ColorPickerFrame.hasOpacity, ColorPickerFrame.opacityFunc = false, nil
     ColorPickerFrame.previousValues = { before[1], before[2], before[3], wasDefault = db.color == nil }
@@ -1678,6 +1583,7 @@ local function pickColor()
 end
 
 colorButton:SetScript("OnClick", function(_, button)
+    if settings.noColor() then return end
     if button == "RightButton" then
         setColor(nil)
         say(L["window color reset."])
@@ -1801,7 +1707,7 @@ local function showTooltip(owner, link, extra)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     local itemString = type(link) == "string" and string.match(link, "item:[%-%d:]+")
     if itemString then GameTooltip:SetHyperlink(itemString) else GameTooltip:ClearLines() end
-    if extra then GameTooltip:AddLine(extra, palette.title[1], palette.title[2], palette.title[3]) end
+    if extra then GameTooltip:AddLine(extra, unpack(look.palette.title)) end
     GameTooltip:Show()
 end
 
@@ -1895,6 +1801,7 @@ Wishlist:SetScript("OnEvent", function(self, event, ...)
             ForgeTestBridge:RegisterFrame("RaidWishlistOpen1", openRows[1])
             ForgeTestBridge:RegisterFrame("RaidWishlistMinimap", ns.minimap.MinimapButton)
             ForgeTestBridge:RegisterFrame("RaidWishlistColor", colorButton)
+            ForgeTestBridge:RegisterFrame("RaidWishlistLook", _G.RaidWishlistLook)
             ForgeTestBridge:RegisterFrame("RaidWishlistResize", windowSize.grip)
             ForgeTestBridge:RegisterFrame("RaidWishlistImportField", importBack)
             ForgeTestBridge:RegisterFrame("RaidWishlistRaid1Recipient", raidRows[1].columns.recipient)
@@ -1961,6 +1868,7 @@ local HELP = {
     L["/wish sync - ask the raid lead's ledger for this raid's awards"],
     L["/wish minimap on|off - show or hide the minimap button"],
     L["/wish color [reset] - pick the window color, or go back to the default"],
+    L["/wish look flat|classic - the addon's own look, or Blizzard's windows and red buttons"],
     L["/wish share on|off - show your wishlist to the raid lead's ledger (on by default)"],
     L["/wish remind on|off - open the roll prompt for chat announcements (off by default)"],
     L["/wish remind all|master - chat roll reminders from all group members or only the master looter"],
@@ -1999,7 +1907,10 @@ SlashCmdList["RAIDWISHLIST"] = function(message)
             or L["chat roll reminders: only the master looter."])
     elseif command == "minimap" and (rest == "on" or rest == "off") then
         ns.minimap.setMinimapButton(rest == "on")
+    elseif command == "look" then
+        if rest == "flat" or rest == "classic" then settings.setLook(rest) else say(L["usage: /wish look flat|classic"]) end
     elseif command == "color" or command == "colour" then
+        if settings.noColor() then return end
         if rest == "reset" then
             setColor(nil)
             say(L["window color reset."])

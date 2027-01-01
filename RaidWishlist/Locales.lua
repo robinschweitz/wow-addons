@@ -13,6 +13,13 @@ L["Window color"] = "Fensterfarbe"
 L["Click: pick a color"] = "Klick: Farbe wählen"
 L["Right-click: back to the default"] = "Rechtsklick: zurück zur Standardfarbe"
 L["window color reset."] = "Fensterfarbe zurückgesetzt."
+L["LOOK: FLAT"] = "DESIGN: FLACH"
+L["LOOK: CLASSIC"] = "DESIGN: KLASSISCH"
+L["the window color belongs to the FLAT look: /wish look flat."] =
+    "die Fensterfarbe gehört zum Design FLACH: /wish look flat."
+L["usage: /wish look flat|classic"] = "Aufruf: /wish look flat|classic"
+L["/wish look flat|classic - the addon's own look, or Blizzard's windows and red buttons"] =
+    "/wish look flat|classic - das eigene Design oder Blizzards Fenster und rote Knöpfe"
 L["/wish color [reset] - pick the window color, or go back to the default"] =
     "/wish color [reset] - Fensterfarbe wählen oder zur Standardfarbe zurück"
 L["IMPORT"] = "IMPORT"
