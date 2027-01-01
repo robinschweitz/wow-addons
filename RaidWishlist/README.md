@@ -18,6 +18,8 @@ The window looks like RaidLedger's, in its own color: the color button in the
 header (or `/wish color`) opens the color picker, right-click (or
 `/wish color reset`) goes back to green. The color is shared by all your
 characters; very dark picks are brightened so the text stays readable.
+DESIGN in SETTINGS (or `/wish look classic`) switches to Blizzard's own
+windows, tabs and red buttons; `/wish look flat` goes back.
 
 The addon speaks German in German clients (deDE) and English everywhere else
 (`Locales.lua`).
@@ -208,5 +210,6 @@ private. `/wish share off` stops sharing; `/wish share on` starts it again.
 | `/wish remind all` / `master` | Chat roll reminders from all group members / only the master looter (default) |
 | `/wish minimap on` / `off` | Show / hide the minimap button |
 | `/wish color` / `color reset` | Pick the window color / back to the default |
+| `/wish look flat` / `look classic` | The addon's own look / Blizzard's windows and red buttons (also in SETTINGS) |
 | `/wish scale <percent>` | Window scale, 60-150% |
 | `/wish reset` | Window back to the middle, default size and scale |

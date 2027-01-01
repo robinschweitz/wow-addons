@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "addon": "RaidWishlist",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/wish import"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidWishlistImportText",
+        "WL2;{character};1792130002;50"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistImportButton"
+    },
+    {
+      "type": "slash",
+      "value": "/wish edit"
+    },
+    {
+      "type": "paste",
+      "value": [
+        "RaidWishlistEditorItem",
+        "20513"
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistEditorSave"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistSettingsOpen"
+    },
+    {
+      "type": "screenshot",
+      "value": "settings_flat"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistLook"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistLook",
+        "KLASSISCH",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "settings_classic"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistReminderCancel"
+    },
+    {
+      "type": "screenshot",
+      "value": "wishlist_classic"
+    },
+    {
+      "type": "slash",
+      "value": "/wish edit"
+    },
+    {
+      "type": "screenshot",
+      "value": "editor_classic"
+    },
+    {
+      "type": "slash",
+      "value": "/wish import"
+    },
+    {
+      "type": "screenshot",
+      "value": "import_classic"
+    },
+    {
+      "type": "slash",
+      "value": "/wish color"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistImportOpen"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.look",
+      "value": "classic",
+      "covers": [
+        "FR-RW-015"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "die Fensterfarbe gehört zum Design FLACH",
+      "covers": [
+        "FR-RW-015"
+      ]
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidWishlistWish1"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}
