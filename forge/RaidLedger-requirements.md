@@ -792,6 +792,13 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Acceptance criteria (wow-addons#70):** AC-01 to AC-08 of the issue.
 - **Evidence:** Code: `RaidLedger/Calendar.lua`; the list and its invites in `Raid.lua`. Specs: `calendar_sync.spec.lua` (AC-01 to AC-06), `raid_layout.spec.lua` (AC-07, sketch `raid-tab`), `calendar.spec.lua` (invite rate). AC-08: the answer names and the header are those the website's import reads (`internal/addonsync/format.go`); not pasted into a running website. Not run live: wotlk-client `8f93c71` has no `CalendarOpenEvent`, `CalendarGetEventInfo` or `CalendarEventSetStatus`. ASSUMPTION until then: `CalendarEventSetStatus` takes several changes from one click. A first version ran on a local realm on 2026-10-20 (issue #70): statuses arrived, and the client took one invite about every 2 seconds.
 
+### FR-RL-096 - ESC closes the ledger's windows
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#48, point 7 (WEM1, 2026-12-11), "proposed as decided"; the other points of that discussion are still open.
+- **Statement:** ESC MUST close every open window and menu of RaidLedger like the client's own: the main window, the name menu, the raid picker, the boss list and the master-loot helper (`UISpecialFrames`). While a text field has the focus, ESC only leaves that field. Closing changes no saved data, and the next `/ledger` opens the window where it was.
+- **Limits:** The client closes all of them with one ESC, a menu together with the window under it. It also closes them when it closes its own windows.
+- **Evidence:** Code: `UI.lua`. Spec: `escape.spec.lua`, which closes the frames as the client's `CloseSpecialWindows` does. Not run live (no plan step presses a key).
+
 ## Non-Functional Requirements
 
 ### NFR-RL-001 - Saved data stays small enough
