@@ -117,7 +117,7 @@ function rules.list()
 end
 
 -- The collector (FR-RL-065): off by default; without a name, the master looter.
--- rules.reset (FR-RL-069): NEW RAID puts every ITEM RULES setting back to its
+-- rules.reset (FR-RL-069): NEW RAID puts every item rule back to its
 -- default, so a collector left on never hands out the next raid's loot at once.
 function rules.reset()
     local data = db()
@@ -423,43 +423,41 @@ function rules.countedLines(raid)
 end
 
 ---------------------------------------------------------------------------
--- The ITEM RULES window (SETTINGS > ITEM RULES, or /ledger rules): the
--- collector above, the shard rule below.
+-- The REGELN tab (FR-RL-093): one line per rule, its name and what it does on
+-- the left, its control on the right. MasterLooter.lua adds the master looter,
+-- Access.lua the editors, the roll mode and the roll lengths.
 ---------------------------------------------------------------------------
--- A narrow window of its own in the middle of the screen, movable, closed
--- with Escape (raid feedback 2026-12-04: it was large and beside the ledger).
-local window = CreateFrame("Frame", "RaidLedgerRulesWindow", UIParent)
-window:SetWidth(232)
-window:SetHeight(298)
-window:SetPoint("CENTER", UIParent, "CENTER", 0, 0)
-window:SetFrameStrata("DIALOG")
-window:SetToplevel(true)
-window:SetClampedToScreen(true)
-window:EnableMouse(true)
-window:SetMovable(true)
-window:RegisterForDrag("LeftButton")
-window:SetScript("OnDragStart", function(self) self:StartMoving() end)
-window:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-ns.makeBackdrop(window, 0.018, 0.031, 0.055, 0.97)
-window:Hide()
-table.insert(UISpecialFrames, "RaidLedgerRulesWindow")
+-- The name is from the time when this was a window of its own (until 2026-12-31).
+local panel = CreateFrame("Frame", "RaidLedgerRulesWindow")
+ns.style(panel, "pane")
+local heading = ns.label(panel, "GameFontNormal", 11, "heading")
+heading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -11)
+heading:SetText(L["RULES"])
 
-local title = ns.label(window, "GameFontNormal", 12, {0.54, 0.88, 1.00})
-title:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -12)
-title:SetText(L["ITEM RULES"])
-local close = ns.flatButton(window, "X", 22, "RaidLedgerRulesClose")
-close:SetHeight(20)
-close:SetPoint("TOPRIGHT", window, "TOPRIGHT", -8, -8)
-close:SetScript("OnClick", function() window:Hide() end)
+-- rules.row starts a line at `y`: `caption` and `hint`, cut before `room`, the
+-- width its controls take on the right. rules.place puts a control there.
+local ROW_Y = { looter = -152, collect = -184, shards = -216, blood = -248, mode = -280, time = -312 }
+function rules.row(id, caption, hint, room)
+    local y = ROW_Y[id]
+    ns.divider(panel, y + 1)
+    for _, line in ipairs({ { caption, 10, "strong", -5 }, { hint, 9, "hint", -18 } }) do
+        local text = ns.label(panel, "GameFontNormalSmall", line[2], line[3])
+        text:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, y + line[4])
+        text:SetPoint("RIGHT", panel, "RIGHT", -room - 20, 0)
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(false)
+        text:SetText(line[1])
+    end
+end
+function rules.place(id, control, right, height)
+    control:SetHeight(height or 20)
+    control:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12 - right, ROW_Y[id] - 6)
+end
 
-local function box(name, caption, y)
-    local text = ns.label(window, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
-    text:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y - 5)
-    text:SetText(caption)
-    local edit = CreateFrame("EditBox", name, window, "InputBoxTemplate")
-    edit:SetPoint("TOPLEFT", window, "TOPLEFT", 72, y)
+local function box(name, id)
+    local edit = ns.inputBox(name, panel)
     edit:SetWidth(142)
-    edit:SetHeight(22)
+    rules.place(id, edit, 0, 22)
     edit:SetAutoFocus(false)
     edit:SetMaxLetters(24)
     edit:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
@@ -467,60 +465,57 @@ local function box(name, caption, y)
     return edit
 end
 
-local function hint(name, y, text)
-    local label = ns.label(window, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68}, name)
-    label:SetPoint("TOPLEFT", window, "TOPLEFT", 12, y)
-    label:SetPoint("RIGHT", window, "RIGHT", -12, 0)
-    label:SetJustifyH("LEFT")
-    label:SetText(text)
-    return label
-end
-
 -- The collector (FR-RL-065).
-local collectButton = ns.flatButton(window, L["COLLECT: OFF"], 101, "RaidLedgerCollectToggle")
-collectButton:SetHeight(20)
-collectButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -36)
-local announceButton = ns.flatButton(window, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
-announceButton:SetHeight(20)
-announceButton:SetPoint("LEFT", collectButton, "RIGHT", 6, 0)
-local collectBox = box("RaidLedgerCollectName", L["Collector"], -62)
+rules.row("collect", L["Collector"], L["Empty: you. Gets every item but the shards as an open item, rolled later."], 261)
+local collectBox = box("RaidLedgerCollectName", "collect")
 ns.attachNameMenu(collectBox, "RaidLedgerCollectNameMenu", "RaidLedgerCollectNameRaid")
-hint("RaidLedgerCollectHint", -88,
-    L["Empty: you. Every item in BEUTE without the shard rule goes to this player as an open item, rolled later."])
+local collectButton = ns.flatButton(panel, L["COLLECT: OFF"], 101, "RaidLedgerCollectToggle")
+rules.place("collect", collectButton, 160)
+ns.asSwitch(collectButton)
 
 -- The shard rule (FR-RL-038).
-local onButton = ns.flatButton(window, L["SHARDS: OFF"], 101, "RaidLedgerRulesToggle")
-onButton:SetHeight(20)
-onButton:SetPoint("TOPLEFT", window, "TOPLEFT", 12, -126)
-local nameBox = box("RaidLedgerRuleName", L["Shards"], -152)
+rules.row("shards", L["Shards"], L["Gets the Shadowfrost Shards; they count for nobody."], 368)
+local nameBox = box("RaidLedgerRuleName", "shards")
 ns.attachNameMenu(nameBox, "RaidLedgerRuleNameMenu", "RaidLedgerRuleNameRaid")   -- FR-RL-061/062
-hint("RaidLedgerRuleHint", -178, L["Shadowfrost Shards go to this player and count for nobody."])
+local onButton = ns.flatButton(panel, L["SHARDS: OFF"], 101, "RaidLedgerRulesToggle")
+rules.place("shards", onButton, 160)
+ns.asSwitch(onButton)
+-- Whether the raid hears of the shard hand-outs, so it sits beside their switch.
+local announceButton = ns.flatButton(panel, L["ANNOUNCE: ON"], 101, "RaidLedgerRulesAnnounce")
+rules.place("shards", announceButton, 267)
+ns.asSwitch(announceButton)
 
 -- The blood rule (FR-RL-068): Festergut's and Rotface's Acidic Blood.
-local bloodBox = box("RaidLedgerRuleBlood", L["Blood"], -204)
+rules.row("blood", L["Blood"], L["Empty: like Shards. Festergut's and Rotface's Acidic Blood (Shadowmourne quest)."], 154)
+local bloodBox = box("RaidLedgerRuleBlood", "blood")
 ns.attachNameMenu(bloodBox, "RaidLedgerRuleBloodMenu", "RaidLedgerRuleBloodRaid")
-hint("RaidLedgerRuleBloodHint", -230,
-    L["Empty: like Shards. Festergut's and Rotface's Acidic Blood (Shadowmourne quest)."])
 
-function rules.refresh()
+-- draw shows the rules; rules.refresh redraws the open tab after a change.
+local function draw()
     collectButton:SetText(rules.collecting() and L["COLLECT: ON"] or L["COLLECT: OFF"])
     onButton:SetText(rules.enabled() and L["SHARDS: ON"] or L["SHARDS: OFF"])
     announceButton:SetText(rules.announces() and L["ANNOUNCE: ON"] or L["ANNOUNCE: OFF"])
+    ns.setSwitch(collectButton, rules.collecting())
+    ns.setSwitch(onButton, rules.enabled())
+    ns.setSwitch(announceButton, rules.announces())
     for edit, value in pairs({ [collectBox] = rules.collectorName() or "", [nameBox] = rules.shardName() or "",
         [bloodBox] = rules.bloodSetName() or "" }) do
         if not edit:HasFocus() and edit:GetText() ~= value then edit:SetText(value) end
     end
     local mayEdit = not ns.mayEdit or ns.mayEdit()
     for _, button in ipairs({ onButton, announceButton, collectButton }) do ns.setEnabled(button, mayEdit) end
+end
+function rules.refresh()
+    draw()
     if ns.ui and ns.ui.refresh then ns.ui.refresh() end
 end
 
-function rules.toggleWindow()
-    if window:IsShown() then window:Hide() else
-        rules.refresh()
-        window:Show()
-    end
-end
+local tabButton = ns.addTab("rules", L["RULES"], panel, function()
+    draw()
+    ns.refreshEditors()
+    ns.refreshOptions()
+end, "RaidLedgerRulesButton").button
+ns.tip(tabButton, L["Who may edit, who gets the loot and which rolls count"])
 
 onButton:SetScript("OnClick", function()
     rules.setEnabled(not rules.enabled())
@@ -545,9 +540,9 @@ nameBox:SetScript("OnTextChanged", function(self)
     if not ns.mayEdit or ns.mayEdit() then rules.setShard(self:GetText()) rules.typed() end
 end)
 -- TELL THE RAID (FR-RL-071): one line in the group's chat, only on a click.
-local tellButton = ns.flatButton(window, L["TELL THE RAID"], 208, "RaidLedgerRulesTell")
+local tellButton = ns.flatButton(panel, L["TELL THE RAID"], 142, "RaidLedgerRulesTell")
 tellButton:SetHeight(20)
-tellButton:SetPoint("BOTTOMLEFT", window, "BOTTOMLEFT", 12, 12)
+tellButton:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -12, -8)
 tellButton:SetScript("OnClick", function()
     local collector, shards, blood = rules.summary()
     local master = ns.masterLooterName and ns.masterLooterName() or nil
@@ -572,7 +567,8 @@ local bridgeEvents = CreateFrame("Frame")
 bridgeEvents:RegisterEvent("PLAYER_LOGIN")
 bridgeEvents:SetScript("OnEvent", function()
     if not (ForgeTestBridge and ForgeTestBridge.RegisterFrame) then return end
-    ForgeTestBridge:RegisterFrame("RaidLedgerRulesWindow", window)
+    ForgeTestBridge:RegisterFrame("RaidLedgerRulesWindow", panel)
+    ForgeTestBridge:RegisterFrame("RaidLedgerRulesButton", tabButton)
     ForgeTestBridge:RegisterFrame("RaidLedgerRulesToggle", onButton)
     ForgeTestBridge:RegisterFrame("RaidLedgerRulesAnnounce", announceButton)
     ForgeTestBridge:RegisterFrame("RaidLedgerRuleName", nameBox)
@@ -612,6 +608,7 @@ ns.commands.rule = function(rest)
     rules.refresh()
 end
 ns.commands.rules = function()
+    ns.ui.show("rules")
     local list = rules.list()
     ns.say(rules.enabled() and L["item rules are on."] or L["item rules are off."])
     if not list[1] then ns.say(L["No rules yet."]) end

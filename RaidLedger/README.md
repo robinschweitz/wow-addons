@@ -30,7 +30,8 @@ none is needed.
 | **VERLAUF** (history, 2.10.0) | The finished raids, newest first, with date, recorder, raid ID and award count; the selected raid's tally, and **SHOW AWARDS**, **SHARE**, **CONTINUE**, **DELETE**; **KEEP** sets how many raids stay |
 | **PROTOKOLL** (log) | What changed in this raid's ledger, newest first: trades, awards, tally corrections, the disenchanter and the editors, each with time and who did it; filter and search; it changes nothing |
 | **RAID** | Invites, raid groups, attendance, calendar event |
-| **EINSTELLUNGEN** (settings) | Editors, who runs which addon, roll lengths, minimap button, window scale and reset, sync |
+| **REGELN** (rules) | Who may edit, who gets the loot (master looter, collector, shards, blood), which rolls count and how long they run; **TELL THE RAID** says it in chat |
+| **EINSTELLUNGEN** (settings) | Who runs which addon, minimap button, window scale and reset, sync, the look |
 
 **Size and scale** (2.6.0, for high- and low-resolution clients): drag the
 grip in the lower right corner to make the window larger, up to the screen's
@@ -107,6 +108,14 @@ the loot method on its own.
 **LOOT BUTTON** in EINSTELLUNGEN (or `/ledger lootbutton on|off`) switches it
 off. `/ledger lootbutton show` shows it whatever the method, until the next
 `on`, `off` or `/reload`.
+
+In a raid the click gives master loot to **the raid's master looter**: the
+player an editor chose with **MASTER LOOTER** in REGELN (a click on the
+line above the loot list opens it; or
+`/ledger looter <name>`), otherwise the last master looter of this raid,
+otherwise the raid leader. If that player is offline or not in the raid,
+nothing is switched and the chat names them. **(automatic)** in the menu, or
+`/ledger looter auto`, removes the choice; NEW RAID does too.
 
 ## Rolls
 
@@ -258,9 +267,18 @@ Hover a player (a roll, the ALL list, the tally) for their items this raid, and
 an award or a loot row for the item tooltip (plus the award and the
 recipient's tally).
 
-## Editors and addon users (EINSTELLUNGEN)
+## Controls and looks
 
-The settings tab holds the editor list: the names that may start rolls,
+A check box is on or off. A button with an arrow opens a list; the check mark
+shows the current choice. Every other button does something at once.
+
+**DESIGN**, the last option in EINSTELLUNGEN, changes how RaidLedger looks, at
+once and only for you: **BLAU** (the default), **ELVUI** (flat and grey, like
+the ElvUI interface addon) or **KLASSISCH** (like Blizzard's own windows).
+
+## Editors (REGELN) and addon users (EINSTELLUNGEN)
+
+The rules tab holds the editor list: the names that may start rolls,
 award, park and correct. Type a name and ADD (or + TARGET); adding the first
 one adds you too. Click a name to remove it. The list is saved for the
 account and shared with the group, so everybody else's ledger only watches:
@@ -270,7 +288,7 @@ always editors: every ledger adds them by itself, and they cannot be removed
 while they lead or have the loot. In chat:
 `/ledger allow <name>`, `/ledger deny <name>`, `/ledger editors`.
 
-Below the list, every raid member shows which addon they run: green with the
+In EINSTELLUNGEN, every raid member shows which addon they run: green with the
 RaidLedger version, blue for RaidWishlist only, grey for no addon, gold for
 editors. CHECK asks the group again.
 
@@ -340,7 +358,7 @@ and a kind on the right.
 - **VERGABE**: a new award, a changed one (`(geändert)`), a removed one, and an
   item added by hand.
 - **KORREKTUR**: a tally correction in SPIELER, with the difference.
-- **ENTZAUBERER** and **FREIGABE**: the raid's disenchanter and the editor list.
+- **ENTZAUBERER** and **EDITOREN**: the raid's disenchanter and the editor list.
 
 Changes of other ledgers appear under the player who sent them. **ZEIGEN**
 switches between all lines and one kind; **SUCHEN** keeps the lines that
@@ -480,6 +498,7 @@ for the one Anna recorded. In VERGABEN a click always means that very award.
 | `/ledger roll <link or ID>` | Roll an item from your bags (same as Alt+click on it) |
 | `/ledger calendar` | Calendar raid event from the invite list, everyone invited |
 | `/ledger minimap on` / `off` | Show / hide the minimap button |
+| `/ledger look blue` / `elvui` / `classic` | How RaidLedger looks |
 | `/ledger tally` | Items per player this raid |
 | `/ledger sync` | Ask the group's ledgers for this raid's awards |
 | `/ledger keep <number>` | How many finished raids VERLAUF keeps |

@@ -181,68 +181,70 @@ local function sayHello(ask)
     raidHello()
     if ns.hasEditors() and ns.mayEdit() then shareEditors() end
     if ns.rules and ns.rules.share then ns.rules.share() end   -- the item rules (FR-RL-082)
+    ns.raidLooter.share()   -- the raid's master looter (FR-RL-086)
 end
 
 ---------------------------------------------------------------------------
 -- Settings panel
 ---------------------------------------------------------------------------
 local panel = CreateFrame("Frame", "RaidLedgerSettings")
-ns.makeBackdrop(panel, 0.035, 0.070, 0.105, 0.97)
+ns.style(panel, "pane")
 local settingsButton   -- the tab's button, once refresh exists
 
-local heading = ns.label(panel, "GameFontNormal", 11, {1.00, 0.80, 0.32})
+local heading = ns.label(panel, "GameFontNormal", 11, "heading")
 heading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -11)
 heading:SetText(L["SETTINGS"])
 
-
-local editorHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
-editorHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -38)
+-- The editors are the first lines of REGELN (Rules.lua, FR-RL-093).
+local rulesPanel = RaidLedgerRulesWindow
+local editorHeading = ns.label(rulesPanel, "GameFontNormal", 10, "section")
+editorHeading:SetPoint("TOPLEFT", rulesPanel, "TOPLEFT", 12, -38)
 editorHeading:SetText(L["EDITORS: MAY START ROLLS, AWARD AND CORRECT"])
 
-local editorHint = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local editorHint = ns.label(rulesPanel, "GameFontNormalSmall", 9, "hint")
 editorHint:SetPoint("TOPLEFT", editorHeading, "BOTTOMLEFT", 0, -4)
 editorHint:SetText(L["The raid leader is always an editor. Click a name to remove it. Shared with the group."])
 
 local editorButtons = {}
 for i = 1, EDITOR_SLOTS do
-    local button = CreateFrame("Button", "RaidLedgerEditor" .. i, panel)
+    local button = CreateFrame("Button", "RaidLedgerEditor" .. i, rulesPanel)
     button:SetWidth(128)
     button:SetHeight(18)
-    button:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + ((i - 1) % 4) * 136, -72 - math.floor((i - 1) / 4) * 22)
-    ns.makeBackdrop(button, 0.06, 0.16, 0.22, 0.98)
-    local text = ns.label(button, "GameFontNormalSmall", 10, {1.00, 0.86, 0.45})
+    button:SetPoint("TOPLEFT", rulesPanel, "TOPLEFT", 12 + ((i - 1) % 4) * 136, -72 - math.floor((i - 1) / 4) * 22)
+    ns.style(button, "chip")
+    local text = ns.label(button, "GameFontNormalSmall", 10, "accent")
     text:SetPoint("LEFT", button, "LEFT", 6, 0)
     text:SetPoint("RIGHT", button, "RIGHT", -18, 0)
     text:SetJustifyH("LEFT")
     text:SetWordWrap(false)
     button:SetFontString(text)
-    button.remove = ns.label(button, "GameFontNormalSmall", 10, {0.95, 0.45, 0.45})
+    button.remove = ns.label(button, "GameFontNormalSmall", 10, "bad")
     button.remove:SetPoint("RIGHT", button, "RIGHT", -6, 0)
     button.remove:SetText("x")
     editorButtons[i] = button
 end
 
-local nameBox = CreateFrame("EditBox", "RaidLedgerEditorName", panel, "InputBoxTemplate")
-nameBox:SetPoint("TOPLEFT", panel, "TOPLEFT", 18, -122)
+local nameBox = ns.inputBox("RaidLedgerEditorName", rulesPanel)
+nameBox:SetPoint("TOPLEFT", rulesPanel, "TOPLEFT", 18, -122)
 nameBox:SetWidth(140)
 nameBox:SetHeight(24)
 nameBox:SetAutoFocus(false)
 nameBox:SetMaxLetters(24)
 
-local addButton = ns.flatButton(panel, L["ADD"], 70)
+local addButton = ns.flatButton(rulesPanel, L["ADD"], 84)
 addButton:SetPoint("LEFT", nameBox, "RIGHT", 8, 0)
-local targetButton = ns.flatButton(panel, L["+ TARGET"], 80)
+local targetButton = ns.flatButton(rulesPanel, L["+ TARGET"], 80)
 targetButton:SetPoint("LEFT", addButton, "RIGHT", 6, 0)
 
-local mineText = ns.label(panel, "GameFontNormalSmall", 10, {0.45, 0.85, 0.55})
+local mineText = ns.label(rulesPanel, "GameFontNormalSmall", 10, "good")
 mineText:SetPoint("LEFT", targetButton, "RIGHT", 12, 0)
-mineText:SetWidth(216)
+mineText:SetWidth(320)
 mineText:SetJustifyH("LEFT")
 mineText:SetHeight(14)
 mineText:SetWordWrap(false)
 
-local usersHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
-usersHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -166)
+local usersHeading = ns.label(panel, "GameFontNormal", 10, "section")
+usersHeading:SetPoint("TOPLEFT", panel, "TOPLEFT", 12, -38)
 
 local checkButton = ns.flatButton(panel, L["CHECK"], 70)
 checkButton:SetHeight(18)
@@ -254,11 +256,11 @@ for column = 1, COLUMNS do
     for row = 1, ROWS do
         -- A frame, so hovering a member shows its ledger's raid (FR-RL-085).
         local cell = CreateFrame("Frame", "RaidLedgerGroupCell" .. column .. "_" .. row, panel)
-        cell:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + (column - 1) * 109, -188 - (row - 1) * 17)
+        cell:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + (column - 1) * 109, -60 - (row - 1) * 17)
         cell:SetWidth(104)
         cell:SetHeight(14)
         cell:EnableMouse(true)
-        cell.label = ns.label(cell, "GameFontNormalSmall", 9, {0.55, 0.55, 0.55})
+        cell.label = ns.label(cell, "GameFontNormalSmall", 9, "faint")
         cell.label:SetAllPoints(cell)
         cell.label:SetJustifyH("LEFT")
         cell.label:SetWordWrap(false)
@@ -266,58 +268,59 @@ for column = 1, COLUMNS do
     end
 end
 
-local legend = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local legend = ns.label(panel, "GameFontNormalSmall", 9, "hint")
 legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 12)
 legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 12)
 legend:SetJustifyH("LEFT")
 legend:SetText(L["Green: RaidLedger  |  blue: RaidWishlist only  |  grey: no addon  |  gold: editor  |  !: another raid (hover)"])
 
--- Options (everything that was a chat command only): roll lengths, the
--- minimap button, the window position, a sync of the awards.
+-- Options only this player sees: the minimap button, the window's place and
+-- size, the look; and a sync of the awards.
 local OPTIONS_X = -154   -- from the right edge, so the column follows a wider window
-local optionsHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
-optionsHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -38)
-optionsHeading:SetText(L["ROLLS"])
-
-local function secondsBox(name, caption, y)
-    local text = ns.label(panel, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
-    text:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, y - 5)
-    text:SetText(caption)
-    local box = CreateFrame("EditBox", name, panel, "InputBoxTemplate")
-    box:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -16, y)
-    box:SetWidth(40)
-    box:SetHeight(22)
+-- The roll lengths and the roll mode, the last lines of REGELN.
+ns.rules.row("time", L["Roll time"], L["How long a roll and a tie-break run, in seconds."], 372)
+local timerButton = ns.flatButton(rulesPanel, L["APPLY"], 100, "RaidLedgerApplyTimers")
+ns.rules.place("time", timerButton, 0)
+local function secondsBox(name, caption, right)
+    local box = ns.inputBox(name, rulesPanel)
+    box:SetWidth(36)
+    ns.rules.place("time", box, right, 22)
     box:SetAutoFocus(false)
     box:SetNumeric(true)
     box:SetMaxLetters(3)
+    local text = ns.label(rulesPanel, "GameFontNormalSmall", 10, "value")
+    text:SetPoint("RIGHT", box, "LEFT", -10, 0)
+    text:SetText(caption)
     return box
 end
-local rollBox = secondsBox("RaidLedgerRollSeconds", L["Roll (s)"], -56)
-local tieBox = secondsBox("RaidLedgerTieSeconds", L["Tie-break (s)"], -82)
-local timerButton = ns.flatButton(panel, L["APPLY"], 136, "RaidLedgerApplyTimers")
-timerButton:SetHeight(20)
-timerButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -108)
--- The roll mode (FR-RL-073): one button goes round normal -> enhanced -> focus.
-local ROLL_MODE_ORDER = { normal = "enhanced", enhanced = "focus", focus = "normal" }
+local tieBox = secondsBox("RaidLedgerTieSeconds", L["Tie-break (s)"], 108)
+local rollBox = secondsBox("RaidLedgerRollSeconds", L["Roll (s)"], 262)
+-- The roll mode (FR-RL-073), a drop-down (FR-RL-091).
+local ROLL_MODES = {
+    { value = "normal", caption = L["NORMAL: 100 and 99"] },
+    { value = "enhanced", caption = L["ENHANCED: also 1+X to 100+X"] },
+    { value = "focus", caption = L["FOCUS: also 101-200, 2 wins per raid"] },
+}
 local ROLL_MODE_TEXT = { normal = L["ROLLS: NORMAL"], enhanced = L["ROLLS: ENHANCED"], focus = L["ROLLS: FOCUS"] }
-local rollModeButton = ns.flatButton(panel, ROLL_MODE_TEXT.enhanced, 136, "RaidLedgerRollMode")
-rollModeButton:SetHeight(20)
-rollModeButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -134)
+ns.rules.row("mode", L["Roll mode"], L["Which rolls count, until the next NEW RAID."], 142)
+local rollModeButton = ns.flatButton(rulesPanel, ROLL_MODE_TEXT.enhanced, 142, "RaidLedgerRollMode")
+ns.rules.place("mode", rollModeButton, 0)
 
-local miscHeading = ns.label(panel, "GameFontNormal", 10, {0.54, 0.88, 1.00})
-miscHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -166)
+local miscHeading = ns.label(panel, "GameFontNormal", 10, "section")
+miscHeading:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -38)
 miscHeading:SetText(L["WINDOW"])
 local minimapButton = ns.flatButton(panel, L["MINIMAP: ON"], 136, "RaidLedgerMinimapToggle")
 minimapButton:SetHeight(20)
-minimapButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -184)
+minimapButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -56)
+ns.asSwitch(minimapButton)
 -- Scale: smaller for low resolutions, larger for high ones.
-local scaleText = ns.label(panel, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
-scaleText:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -213)
+local scaleText = ns.label(panel, "GameFontNormalSmall", 10, "value")
+scaleText:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -109)
 scaleText:SetText(L["Scale"])
 local scaleUp = ns.flatButton(panel, "+", 20, "RaidLedgerScaleUp")
 scaleUp:SetHeight(20)
-scaleUp:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -16, -208)
-local scaleValue = ns.label(panel, "GameFontNormalSmall", 10, {1.00, 0.86, 0.45}, "RaidLedgerScaleValue")
+scaleUp:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -16, -104)
+local scaleValue = ns.label(panel, "GameFontNormalSmall", 10, "accent", "RaidLedgerScaleValue")
 scaleValue:SetPoint("RIGHT", scaleUp, "LEFT", -2, 0)
 scaleValue:SetWidth(32)
 scaleValue:SetJustifyH("CENTER")
@@ -326,26 +329,38 @@ scaleDown:SetHeight(20)
 scaleDown:SetPoint("RIGHT", scaleValue, "LEFT", -2, 0)
 local centerButton = ns.flatButton(panel, L["RESET WINDOW"], 136)
 centerButton:SetHeight(20)
-centerButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -232)
+centerButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -128)
 local syncButton = ns.flatButton(panel, L["SYNC AWARDS"], 136, "RaidLedgerSync")
 syncButton:SetHeight(20)
-syncButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -256)
+syncButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -152)
 local lootButtonOption = ns.flatButton(panel, L["LOOT BUTTON: ON"], 136, "RaidLedgerLootButtonOption")
 lootButtonOption:SetHeight(20)
-lootButtonOption:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -280)
--- Item rules (FR-RL-038, Rules.lua) have their own small window.
-local rulesButton = ns.flatButton(panel, L["ITEM RULES"], 136, "RaidLedgerRulesButton")
-rulesButton:SetHeight(20)
-rulesButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -304)
-rulesButton:SetScript("OnClick", function() if ns.rules then ns.rules.toggleWindow() end end)
-ns.tip(rulesButton, L["The collector and the Shadowfrost Shard rule: loot handed out by master loot at once"])
+lootButtonOption:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -80)
+ns.asSwitch(lootButtonOption)
+-- The look (FR-RL-092), last because it is rarely changed.
+local designButton = ns.flatButton(panel, "", 136, "RaidLedgerDesign")
+designButton:SetHeight(20)
+designButton:SetPoint("TOPLEFT", panel, "TOPRIGHT", OPTIONS_X, -176)
+ns.choiceButton(designButton, ns.looks.choices(), ns.looks.current, function(id)
+    ns.looks.set(id)
+    ns.refreshOptions()
+end)
+ns.tip(designButton, L["How RaidLedger looks, only for you: BLUE, flat like ELVUI, or CLASSIC like Blizzard's own windows"])
+ns.commands.look = function(rest)
+    if not ns.looks.set(string.lower(ns.trim(rest or ""))) then ns.say(L["usage: /ledger look blue|elvui|classic"]) end
+    ns.refreshOptions()
+end
+table.insert(ns.help, L["/ledger look blue|elvui|classic - how RaidLedger looks"])
 
 function ns.refreshOptions()
+    designButton:SetText(string.format(L["LOOK: %s"], ns.looks.caption(ns.looks.current())))
     if not rollBox:HasFocus() then rollBox:SetText(tostring(ns.core.rollSeconds())) end
     if not tieBox:HasFocus() then tieBox:SetText(tostring(ns.core.tieSeconds())) end
     rollModeButton:SetText(ROLL_MODE_TEXT[ns.core.roster.rollMode()])
     minimapButton:SetText(ns.ensureDatabase().minimapHidden and L["MINIMAP: OFF"] or L["MINIMAP: ON"])
+    ns.setSwitch(minimapButton, not ns.ensureDatabase().minimapHidden)
     lootButtonOption:SetText(ns.ensureDatabase().lootButtonHidden and L["LOOT BUTTON: OFF"] or L["LOOT BUTTON: ON"])
+    ns.setSwitch(lootButtonOption, not ns.ensureDatabase().lootButtonHidden)
     scaleValue:SetText(string.format("%d%%", math.floor(ns.ui.scale() * 100 + 0.5)))
 end
 
@@ -372,7 +387,8 @@ local function setRollMode(mode)
     end
     ns.refreshOptions()
 end
-rollModeButton:SetScript("OnClick", function() setRollMode(ROLL_MODE_ORDER[ns.core.roster.rollMode()]) end)
+ns.choiceButton(rollModeButton, ROLL_MODES, function() return ns.core.roster.rollMode() end, setRollMode,
+    function() return not ns.core.roster.denied() end)
 ns.commands.rollmode = function(rest) setRollMode(string.lower(ns.trim(rest or ""))) end
 table.insert(ns.help, L["/ledger rollmode normal|enhanced|focus - which rolls count (enhanced: 1+X to 100+X, focus: 101-200)"])
 minimapButton:SetScript("OnClick", function()
@@ -444,7 +460,8 @@ for column = 1, COLUMNS do
     end
 end
 
-local function refresh()
+-- refreshEditors: REGELN's first lines; refreshGroup: who has the addon, in SETTINGS.
+local function refreshEditors()
     local list = editors()
     for i, button in ipairs(editorButtons) do
         local name = list[i]
@@ -459,17 +476,21 @@ local function refresh()
     end
     if not inGroup() then
         mineText:SetText(L["Not in a group: your ledger is yours."])
-        mineText:SetTextColor(0.58, 0.79, 0.88)
+        ns.color(mineText, "neutral")
     elseif listed(ns.playerName()) or isRaidLeader(ns.playerName()) then
         mineText:SetText(L["You are an editor."])
-        mineText:SetTextColor(0.45, 0.85, 0.55)
+        ns.color(mineText, "good")
     elseif ns.mayEdit() then
         mineText:SetText(L["Master looter: you edit for now."])
-        mineText:SetTextColor(0.45, 0.85, 0.55)
+        ns.color(mineText, "good")
     else
         mineText:SetText(L["You only watch: not an editor."])
-        mineText:SetTextColor(1.00, 0.60, 0.25)
+        ns.color(mineText, "warning")
     end
+end
+ns.refreshEditors = refreshEditors
+
+local function refreshGroup()
     -- The group, one column per raid group (a party is group 1).
     local members = ns.members()
     local rows, withAddon, other = {}, 0, 0
@@ -489,14 +510,14 @@ local function refresh()
             if user and user.ledger then
                 -- "! " marks a ledger on another raid than the master looter's (FR-RL-085).
                 cell.label:SetText((otherRaid(user) and "! " or "") .. member.name .. "  " .. user.ledger)
-                if isEditor(member.name) then cell.label:SetTextColor(1.00, 0.86, 0.45)
-                else cell.label:SetTextColor(0.45, 0.85, 0.55) end
+                if isEditor(member.name) then ns.color(cell.label, "accent")
+                else ns.color(cell.label, "good") end
             elseif user and user.wishlist then
                 cell.label:SetText(member.name .. "  WL " .. user.wishlist)
-                cell.label:SetTextColor(0.45, 0.70, 1.00)
+                ns.color(cell.label, "wishlist")
             else
                 cell.label:SetText(member.name .. "  -")
-                cell.label:SetTextColor(0.50, 0.50, 0.50)
+                ns.color(cell.label, "grey")
             end
             cell:Show()
         end
@@ -504,8 +525,12 @@ local function refresh()
     usersHeading:SetText(string.format(L["ADDON IN THE GROUP (%d/%d)"], withAddon, table.getn(members))
         .. (other > 0 and "  " .. string.format(L["! %d not on the master looter's raid"], other) or ""))
 end
-ns.refreshSettings = function() if panel:IsShown() then refresh() end end
-settingsButton = ns.addTab("settings", L["SETTINGS"], panel, function() refresh() ns.refreshOptions() end,
+local function refresh()
+    refreshEditors()
+    refreshGroup()
+end
+ns.refreshSettings = function() if panel:IsShown() or rulesPanel:IsShown() then refresh() end end
+settingsButton = ns.addTab("settings", L["SETTINGS"], panel, function() refreshGroup() ns.refreshOptions() end,
     "RaidLedgerSettingsButton").button
 
 local function showSettings() ns.ui.show("settings") end
@@ -641,6 +666,10 @@ function ns.onMessage(f, sender)
         checkRaid()
         if ns.rules and ns.rules.accept then ns.rules.accept(f, sender) end   -- MSG-RL-15
         return true
+    elseif kind == "ML" then
+        checkRaid()
+        ns.raidLooter.accept(f, sender)   -- MSG-RL-18
+        return true
     else
         return false
     end
@@ -667,7 +696,7 @@ checkButton:SetScript("OnClick", function()
     if ns.groupChannel() then sayHello(true) else ns.say(L["not in a group."]) end
 end)
 
-ns.tip(settingsButton, L["Editors and who in the group runs RaidLedger or RaidWishlist"])
+ns.tip(settingsButton, L["Who in the group runs RaidLedger or RaidWishlist, and this window's options"])
 ns.tip(addButton, L["Add the name in the box as an editor (the first one also adds you)"])
 ns.tip(targetButton, L["Add your target as an editor"])
 ns.tip(checkButton, L["Ask the group again which addons they run"])
@@ -693,7 +722,9 @@ events:SetScript("OnEvent", function(_, event)
         if ForgeTestBridge and ForgeTestBridge.RegisterFrame then
             ForgeTestBridge:RegisterFrame("RaidLedgerSettings", panel)
             ForgeTestBridge:RegisterFrame("RaidLedgerSettingsButton", settingsButton)
-            ForgeTestBridge:RegisterFrame("RaidLedgerRulesButton", rulesButton)
+            ForgeTestBridge:RegisterFrame("RaidLedgerDesign", designButton)          -- FR-RL-092
+            ForgeTestBridge:RegisterFrame("RaidLedgerRollMode", rollModeButton)      -- FR-RL-091
+            ForgeTestBridge:RegisterFrame("RaidLedgerMinimapToggle", minimapButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerCheckButton", checkButton)      -- FR-RL-085
             ForgeTestBridge:RegisterFrame("RaidLedgerGroupHeading", usersHeading)
         end
@@ -732,4 +763,5 @@ ns.commands.deny = function(rest) changeEditors(rest, false) end
 ns.commands.editors = function() ns.say(string.format(L["editors: %s"], editorText())) end
 ns.commands.settings = function() showSettings(true) end
 table.insert(ns.help, L["/ledger allow|deny <name> - add or remove an editor;  /ledger editors - list them"])
-table.insert(ns.help, L["/ledger settings - editors and who runs the addons"])
+table.insert(ns.help, L["/ledger settings - who runs the addons, and the window's options"])
+table.insert(ns.help, L["/ledger rules - who may edit, who gets the loot and which rolls count"])

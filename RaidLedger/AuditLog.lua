@@ -189,13 +189,13 @@ local contentHeight = ns.CONTENT_HEIGHT
 local panel = CreateFrame("Frame", "RaidLedgerLogTab")
 local list = ns.pane(panel, 0, 0, nil, nil, "RaidLedgerLogPane")
 
-local search = CreateFrame("EditBox", "RaidLedgerLogSearch", list, "InputBoxTemplate")
+local search = ns.inputBox("RaidLedgerLogSearch", list)
 search:SetPoint("TOPRIGHT", list, "TOPRIGHT", -12, -5)
 search:SetWidth(130)
 search:SetHeight(20)
 search:SetAutoFocus(false)
 search:SetMaxLetters(40)
-local searchLabel = ns.label(list, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local searchLabel = ns.label(list, "GameFontNormalSmall", 9, "hint")
 searchLabel:SetPoint("RIGHT", search, "LEFT", -10, 0)
 searchLabel:SetText(L["SEARCH"])
 ns.tip(search, L["Show only lines that contain this text: a player, a name or an item"])
@@ -205,7 +205,7 @@ filterButton:SetHeight(20)
 filterButton:SetPoint("RIGHT", searchLabel, "LEFT", -10, 0)
 ns.tip(filterButton, L["Show every line, or only trades, awards, tally corrections or the rest (disenchanter, editors, item rules)"])
 
-local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70}, "RaidLedgerLogEmpty")
+local emptyText = ns.label(list, "GameFontNormalSmall", 11, "empty", "RaidLedgerLogEmpty")
 emptyText:SetPoint("LEFT", list, "LEFT", 16, 0)
 emptyText:SetPoint("RIGHT", list, "RIGHT", -16, 0)
 
@@ -294,9 +294,10 @@ local function refresh()
     draw()
 end
 
-filterButton:SetScript("OnClick", function()
-    filter = (filter % table.getn(FILTERS)) + 1
-    offset = 0
+local choices = {}   -- FR-RL-091: a drop-down
+for i, entry in ipairs(FILTERS) do choices[i] = { value = i, caption = entry.caption } end
+ns.choiceButton(filterButton, choices, function() return filter end, function(value)
+    filter, offset = value, 0
     draw()
 end)
 search:SetScript("OnTextChanged", function()

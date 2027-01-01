@@ -35,6 +35,18 @@ test("FR-RL-070 BEUTE's first line shows the collector, shard and blood players"
     expect(#forge.errors()).toBe(0)
 end)
 
+test("FR-RL-070 a click on the line opens RULES, BEUTE brings the loot back", function()
+    forge.click("RaidLedgerRulesOpen")
+    expect("RaidLedgerRulesWindow").toBeShown()
+    forge.click("RaidLedgerTabButtonLoot")
+    expect(forge.shown("RaidLedgerRulesWindow")).toBe(false)
+    forge.hover("RaidLedgerRulesOpen")
+    local tip = forge.english(table.concat(forge.tooltip(), "\n"))
+    for _, text in ipairs({ "MASTER LOOTER: (automatic)", "Collector: Heiler", "Shards: Tank", "Blood: Dps" }) do
+        expect(tip).toContain(text)
+    end
+end)
+
 test("FR-RL-071 TELL THE RAID says who gets the loot, once, on a click", function()
     forge.slash("/ledger settings")
     forge.click("RaidLedgerRulesButton")

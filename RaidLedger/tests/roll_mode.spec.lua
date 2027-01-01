@@ -36,7 +36,7 @@ end
 test("FR-RL-073 enhanced is the default and an enhanced roll beats a lower main-spec roll", function()
     forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.raid({ "Tester", "Alice", "Bob", "Cara" })
-    forge.slash("/ledger settings")
+    forge.slash("/ledger rules")
     expect(forge.english(forge.text("RaidLedgerRollMode"))).toBe("ROLLS: ENHANCED")
     local award = rollFor({ { "Alice", 120, 21, 120 }, { "Bob", 90 } })
     expect(forge.english(award.recipient)).toBe("Alice")
@@ -103,10 +103,12 @@ test("FR-RL-073 the roll start names the focus roll, and the settings fit in Ger
     forge.advance(31, 0.25)
     forge.closeLoot()
     forge.slash("/ledger clear")
-    forge.slash("/ledger settings")
-    forge.click("RaidLedgerRollMode")     -- focus -> normal
+    forge.slash("/ledger rules")
+    forge.click("RaidLedgerRollMode")
+    forge.click("RaidLedgerNameMenu1")     -- normal
     expect(forge.english(forge.text("RaidLedgerRollMode"))).toBe("ROLLS: NORMAL")
-    forge.click("RaidLedgerRollMode")     -- normal -> enhanced
+    forge.click("RaidLedgerRollMode")
+    forge.click("RaidLedgerNameMenu2")     -- enhanced
     expect(forge.english(forge.text("RaidLedgerRollMode"))).toBe("ROLLS: ENHANCED")
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(#forge.errors()).toBe(0)
