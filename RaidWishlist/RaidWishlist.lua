@@ -349,11 +349,17 @@ local function place(list, count)
 end
 
 local function drawTabs()
-    local x = 0
+    -- Long captions (three-digit counts) make every tab narrower, never cover SETTINGS.
+    local wide, x = 0, 0
+    for _, list in ipairs(listOrder) do
+        list.tab:SetText(list.caption(list.count))
+        list.textWidth = list.tab:GetTextWidth() or 60
+        wide = wide + (list.tabWidth or math.max(90, list.textWidth + 24)) + 4
+    end
+    local tight = wide > tabBar:GetWidth() - settingsOpen:GetWidth()
     for _, list in ipairs(listOrder) do
         local tab = list.tab
-        tab:SetText(list.caption(list.count))
-        tab:SetWidth(math.max(90, (tab:GetTextWidth() or 60) + 24))
+        tab:SetWidth(list.tabWidth or math.max(tight and 60 or 90, list.textWidth + (tight and 12 or 24)))
         tab:ClearAllPoints()
         tab:SetPoint("TOPLEFT", tabBar, "TOPLEFT", x, 0)
         x = x + tab:GetWidth() + 4
@@ -879,6 +885,7 @@ local function refresh()
     updateWishlist()
     updateOpen()
     updateRaid()
+    if lists.bis and lists.bis.pane:IsVisible() then lists.bis.draw() end
     if currentList then drawTabs() else lists.show(select(2, ensureDatabase()).tab) end
 end
 windowSize.redraw = refresh
@@ -1020,6 +1027,18 @@ end
 
 local function normalizePriorities(char)
     for i, entry in ipairs(char.items) do entry.priority = i end
+end
+
+-- The BIS tab's button: a new main-spec wish at the end of the list (FR-RW-016).
+local function addWish(itemID)
+    if findWish(itemID) then return end
+    local _, char = ensureDatabase()
+    table.insert(char.items, { itemID = itemID, priority = table.getn(char.items) + 1, spec = "ms", note = "" })
+    newListVersion(char)
+    normalizePriorities(char)
+    shareAt = GetTime() + 1
+    refresh()
+    status:SetText(L["Saved wishlist item."])
 end
 
 local function saveEditor()
@@ -1937,11 +1956,12 @@ SlashCmdList["RAIDWISHLIST"] = function(message)
 end
 
 -- What the other files (Preselect.lua, RollRange.lua, Awards.lua, Minimap.lua)
--- need from this file; a table, so this file's locals stay below 180 (#60).
+-- need from this file, Bis.lua too; a table, so this file's locals stay below 180 (#60).
 ns.wl = {
     ensureDatabase = ensureDatabase, isPlayer = isPlayer, itemLink = itemLink, refresh = refresh,
     status = status, flatButton = flatButton, label = label, makeBackdrop = makeBackdrop,
     window = Wishlist, openPane = openList.pane, NO_TALLY = NO_TALLY, findWish = findWish,
     isToken = isToken, lower = lower, manualSync = manualSync, say = say, Wishlist = Wishlist,
-    close = close,
+    close = close, addList = addList, place = place, addWish = addWish, buttonTip = buttonTip,
+    showTooltip = showTooltip,
 }

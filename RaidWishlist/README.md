@@ -26,7 +26,7 @@ The addon speaks German in German clients (deDE) and English everywhere else
 
 ## The window
 
-Three tabs (2.0.0, after the raid feedback "you cannot scroll down the
+Four tabs (2.0.0, after the raid feedback "you cannot scroll down the
 loot"), each a full-height list that scrolls with the mouse wheel; the corner
 shows which entries you see ("18-30 / 30 (mouse wheel)"), the tabs count their
 entries, and the window remembers the last tab:
@@ -36,6 +36,7 @@ entries, and the window remembers the last tab:
 | **WUNSCHLISTE** | Your wishlist in rank order: item, note, roll range (or `ERHALTEN`) |
 | **OFFEN** | Loot still waiting to be rolled, where it is and its status |
 | **DIESER RAID** | Who got what this raid (item, recipient, spec) and your items so far; **<** / **>** show earlier raids |
+| **BIS** | Recommended items for your spec, slot by slot (below) |
 
 A roll on a wishlisted item opens the window on **OFFEN**. Every header button
 and tab has a tooltip.
@@ -46,6 +47,27 @@ edges (500 x 440 is the smallest); every list then shows more rows. **- / +**
 beside it (or `/wish scale <percent>`) scale the whole window, 60-150%. Both
 are saved for all your characters; `/wish reset` brings back the middle of the
 screen, 500 x 440 and 100%.
+
+## The BIS tab
+
+**BIS** recommends Icecrown Citadel and Ruby Sanctum items for your spec: the
+first item of a slot is the first choice, the ones below it are alternatives.
+Each row says where the item drops and whether you wear it (`GETRAGEN`), have
+it in your bags or bank (`IM BESITZ`) or already want it (`AUF DER LISTE`).
+**HINZUFÜGEN** puts an item on your wishlist as main spec.
+
+It is only a recommendation: you are asked to roll on an item only after you
+added it. Three buttons at the top choose the list:
+
+- **Spec**: your active talents decide (`erkannt`); a click goes through the
+  specs of your class, and after the last one the tab follows your talents again.
+- **PRE-BIS / BIS**: Icecrown Citadel normal, or Icecrown Citadel and Ruby
+  Sanctum heroic.
+- **10 / 25 SPIELER**: the items of that raid size.
+
+The lists compare public sources (named in `BisLists.lua`); they know nothing
+about your hit rating or your other gear. A slot without a fitting drop in the
+chosen raid is not listed, which happens most with 10 players.
 
 ## Importing the wishlist
 

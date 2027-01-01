@@ -1,0 +1,138 @@
+{
+  "version": 1,
+  "addon": "RaidWishlist",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/wish"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistTabbis"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistBisSpec",
+        "SKILLUNG WÄHLEN",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "bis_choose"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistBisSpec"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistBis1",
+        "[",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "bis_normal_25"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistBisPart"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistBisSize"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistBisSize",
+        "10 SPIELER",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "bis_heroic_10"
+    },
+    {
+      "type": "click",
+      "value": "RaidWishlistBis1Add"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidWishlistBis1Status",
+        "AUF DER LISTE",
+        5
+      ]
+    },
+    {
+      "type": "screenshot",
+      "value": "bis_added"
+    }
+  ],
+  "checks": [
+    {
+      "type": "player_in_world",
+      "value": true
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidWishlistBis1Status",
+      "value": "AUF DER LISTE",
+      "covers": [
+        "FR-RW-016"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.bis.part",
+      "value": "bis",
+      "covers": [
+        "FR-RW-016"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.bis.size",
+      "value": 10,
+      "covers": [
+        "FR-RW-016"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidWishlistDB.chars.{character}.items.1.spec",
+      "value": "ms",
+      "covers": [
+        "FR-RW-016"
+      ]
+    },
+    {
+      "type": "global_count",
+      "path": "RaidWishlistDB.chars.{character}.items",
+      "value": 1,
+      "covers": [
+        "FR-RW-016"
+      ]
+    },
+    {
+      "type": "frame_visible",
+      "value": "RaidWishlistBis1"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}
