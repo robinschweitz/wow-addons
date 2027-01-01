@@ -1,6 +1,6 @@
 ## Interface: 30300
 ## Title: RaidWishlist
-## Notes: Your loot wishlist: roll prompts or auto-rolls on wishlisted items, and who got what this raid
+## Notes: Your loot wishlist: roll prompts on wishlisted items, and who got what this raid
 ## Author: Addon Forge
 ## Version: 2.6.0
 ## X-License: GPL-2.0-only
