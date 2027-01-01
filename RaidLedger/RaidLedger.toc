@@ -10,6 +10,7 @@ Wishlists.lua
 RaidLedger.lua
 History.lua
 SharedLedger.lua
+LootWindow.lua
 Modules.lua
 Look.lua
 UI.lua
