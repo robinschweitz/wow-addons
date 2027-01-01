@@ -243,7 +243,7 @@ Run evidence goes to `.forge-runs/` and is never committed. No automated InviteM
 | The slash command does nothing | Confirm the addon folder and `.toc` are directly inside `Interface/AddOns/`; enable it at character selection; use the 3.3.5a client. |
 | READ rejects the invite list | Paste the **entire** website text, starting with `RS2;INV;`. Lists from the old RaidSync website export (`RS1\|INV`) are not read; export again. |
 | The ledger cannot invite | You must be party leader, raid leader or assistant. Check names, online status, free slots and **BENCH**. |
-| The attendance export is empty | The ledger records raid members while it runs; it needs a raid ID from the invite list or `/ledger raid <id>`. |
+| The attendance export is empty | The ledger records raid members while it runs; it needs no invite list and no raid ID. |
 | No loot is listed | Use **Master Loot**, be the master looter, check the loot threshold. |
 | A wishlist is refused | Export it again on the website: the addon reads `WL2;` lists of the logged-in character. |
 | InviteMailer won't start | Open a mailbox, check postage money, and check whether everyone in the list is already marked sent. |

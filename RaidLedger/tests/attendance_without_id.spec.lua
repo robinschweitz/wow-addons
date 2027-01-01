@@ -1,0 +1,11 @@
+-- The attendance export needs neither an invite list nor a raid ID (FR-RL-057).
+test("FR-RL-057 attendance exports without a website raid ID", function()
+    forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
+    forge.raid({ { name = "Tester", classToken = "PALADIN" }, { name = "Alice", classToken = "MAGE" } })
+    forge.click("RaidLedgerRaidButton")
+    forge.click("RaidLedgerAttendance")
+    local text = forge.text("RaidLedgerRosterText")
+    expect(string.match(forge.english(text), "^RS2;ROSTER;0;Tester;%d+\n")).toBeTruthy()
+    expect(forge.english(text)).toContain("\nAlice;MAGE;")
+    expect(#forge.errors()).toBe(0)
+end)

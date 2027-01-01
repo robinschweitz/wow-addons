@@ -507,10 +507,11 @@ A removed award can be restored by setting a recipient again.
 
 ## Website export (RS2)
 
-**EXPORT** in VERGABEN (or `/ledger export`) shows the export: type the
-website's raid ID (or `/ledger raid <id>`) and copy the selected text with
-Ctrl+C. **NEW RAID** starts an empty list without a raid ID; the finished
-raid keeps its own and can still be exported from **VERLAUF**.
+**EXPORT** in VERGABEN (or `/ledger export`) shows the export: copy the
+selected text with Ctrl+C and paste it into the raid on the website. No raid ID
+is needed; the header holds the one of a read invite list, else `0`. **NEW
+RAID** starts an empty list; the finished raid can still be exported from
+**VERLAUF**.
 
 ```text
 RS2;LOOT;42;Raidleader;1760000000;1760003600

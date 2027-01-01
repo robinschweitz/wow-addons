@@ -526,11 +526,7 @@ end
 
 local function exportAttendance()
     local data = setup()
-    local raidID = (data.raid and data.raid.id) or ns.raidID()
-    if not raidID then
-        ns.say(L["Read the invite list or set the raid ID first."])
-        return
-    end
+    local raidID = (data.raid and data.raid.id) or ns.raidID() or 0   -- 0: no ID known; the website does not need it
     recordAttendance()
     if not next(data.seen) then
         ns.say(L["Nobody seen in the raid yet."])
