@@ -51,6 +51,8 @@ test("the loot view: every control explains itself", function()
 end)
 
 test("the export, the raid setup and the settings too", function()
+    forge.slash("/ledger rules")
+    expect(untipped()).toEqual({})
     forge.slash("/ledger export")
     expect(untipped()).toEqual({})
     forge.slash("/ledger setup")

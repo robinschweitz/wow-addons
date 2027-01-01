@@ -1,0 +1,55 @@
+-- FR-RL-088 (wow-addons#64): the question comes before the first roll, so last
+-- week's items never count in it (live run 37fd50ac16b4: 'so far 1 MS').
+local CREST = "|cffa335ee|Hitem:20513:0:0:0:0:0:0:0:80|h[Abyssal Crest]|h|r"
+local TOME = "|cffa335ee|Hitem:21281:0:0:0:0:0:0:0:60|h[Grimoire of Shadow Bolt]|h|r"
+local WEEK = 7 * 86400
+local OLD
+
+before_load(function()
+    forge.item(20513, { name = "Abyssal Crest", link = CREST, quality = 4 })
+    forge.item(21281, { name = "Grimoire of Shadow Bolt", link = TOME, quality = 4 })
+    local at = time() - WEEK
+    OLD = "Tester-" .. at
+    forge.setSaved("RaidLedgerDB", { session = OLD, startedAt = at, nextID = 1, raids = {},
+        history = { { id = 1, rev = 1, origin = "Tester", itemID = 20513, item = CREST, recipient = "Bob", state = "given",
+            confirmed = true, spec = "ms", roll = 50, low = 1, high = 100, winner = "Bob", at = at, time = "20:15" } } })
+end)
+
+local function db() return forge.saved("RaidLedgerDB") end
+local function sentSince(before, start)
+    local out = {}
+    for i, m in ipairs(forge.addonMessages()) do
+        if i > before and string.sub(m.message, 1, string.len(start)) == start then table.insert(out, m.message) end
+    end
+    return out
+end
+local function lootMaster(index) forge.stub("GetLootMethod", function() return "master", nil, index end) end
+local function questions()
+    local n = 0
+    for _, popup in ipairs(forge.popups()) do if popup.which == "RAIDLEDGER_OLD_RAID" then n = n + 1 end end
+    return n
+end
+local function answer(button, reason)
+    local popup = forge.popups()[#forge.popups()]
+    StaticPopupDialogs[popup.which][button](nil, popup.data, reason)
+end
+
+test("FR-RL-088 the roll waits for the answer and then counts none of last week's items", function()
+    forge.advance(10, 0.25)
+    forge.raid({ "Tester", { name = "Lead", rank = 2 }, "Bob", "Cara" })
+    lootMaster(1)
+    forge.advance(12, 0.25)
+    forge.openLoot({ { id = 21281 } })
+    forge.slash("/ledger start")
+    expect(questions()).toBe(1)
+    expect(#sentSince(0, "S;")).toBe(0)
+    answer("OnAccept")
+    forge.advance(1, 0.25)
+    expect(#sentSince(0, "S;" .. db().session .. ";")).toBe(1)
+    forge.roll("Bob", 40)                                    -- Bob won MS last week
+    forge.roll("Cara", 30)
+    forge.advance(31, 0.25)
+    local won = forge.english(forge.sent()[#forge.sent()].message)
+    expect(won).toContain("won by Bob (40) - main spec, 0 MS / 0 OS items so far.")
+    expect(db().session == OLD).toBe(false)
+end)
