@@ -807,11 +807,13 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Evidence:** None yet. The live check with a large ledger and the slow-loading warning are still to do.
 
 ### NFR-RL-002 - New features in their own files
-- **Status:** Not implemented
+- **Status:** Implemented (offline)
 - **Source:** Planning 2026-11-30: `RaidLedger.lua` already works around Lua 5.1's limit of 200 local variables per function (its `roster` table holds "the core's functions that do not fit in the main chunk's 200 locals").
-- **Change (2026-12-23, robinschweitz/wow-addons#60):** every `.lua` file of RaidLedger (not `tests/`) MUST use at most 180 local variables at its top level, and `.github/scripts/check_locals.py` fails CI above that. `RaidLedger.lua` uses 147 (2026-12-23); it moves one part per pull request into its own file (first `Wishlists.lua`, robinschweitz/wow-addons#61).
+- **Change (2026-12-23, robinschweitz/wow-addons#60):** every `.lua` file of RaidLedger (not `tests/`) MUST use at most 180 local variables at its top level, and `.github/scripts/check_locals.py` fails CI above that. `RaidLedger.lua` used 147 (2026-12-23); it moves one part per pull request into its own file (first `Wishlists.lua`, robinschweitz/wow-addons#61).
+- **Split (2027-01-01):** each part is its own file with one purpose, loads right after `RaidLedger.lua`, takes what it needs from `ns.ledger` and fills its own table. What several files read and replace (the active rolls, the selection, the open loot window) is in one table, `ns.work`, so no file keeps a stale copy. Entries above name `RaidLedger.lua` for code that now lives in these files:
+  - `History.lua`: the raid history and tallies (`RaidLedger.lua`: 147 -> 133 top-level locals).
 - **Statement:** The code of FR-RL-038, FR-RL-039 and FR-RL-065 MUST live in `Rules.lua`, FR-RL-040 in `Bosses.lua` and FR-RL-041 in `TestMode.lua`, loaded after `RaidLedger.lua` and before `Access.lua` in `RaidLedger.toc`. They MUST reach the core only through `ns` (functions the core exports, such as a hand-out by rule or the test-mode guards), and `RaidLedger.lua` MUST NOT gain more than a few such entry points. `forge check` MUST report no new unknown globals.
-- **Evidence:** None yet.
+- **Evidence:** All specs pass unchanged in enUS and deDE after each step; `structure.spec.lua` checks that each part loads and is reached through `ns`; `forge check` reports no new unknown globals; `check_locals.py` passes. Not run live: the plans that use the moved code.
 
 ### NFR-RL-003 - Specs use real raid keys
 - **Status:** Implemented (offline)
