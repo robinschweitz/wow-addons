@@ -8,6 +8,7 @@ Locales.lua
 LootTime.lua
 Wishlists.lua
 RaidLedger.lua
+History.lua
 Modules.lua
 Look.lua
 UI.lua
