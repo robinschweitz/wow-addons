@@ -528,6 +528,7 @@ end
 local function refresh()
     refreshEditors()
     refreshGroup()
+    ns.updateLootButton()   -- an editor's loot method button (FR-RL-094)
 end
 ns.refreshSettings = function() if panel:IsShown() or rulesPanel:IsShown() then refresh() end end
 settingsButton = ns.addTab("settings", L["SETTINGS"], panel, function() refreshGroup() ns.refreshOptions() end,
@@ -735,6 +736,7 @@ events:SetScript("OnEvent", function(_, event)
     end
     groupSize = size
     ns.refreshSettings()
+    ns.updateLootButton()   -- after checkRaid: the editor list may have started again
 end)
 local settled = false
 events:SetScript("OnUpdate", function()

@@ -105,6 +105,12 @@ away once the client confirms it; drag it to move it. Right after a kill it
 asks for group loot: switch once the corpse is looted. RaidLedger never changes
 the loot method on its own.
 
+An editor who does not lead the raid gets the same button: a click (or
+`/ledger loot master` / `/ledger loot group`) asks the raid leader's RaidLedger,
+which switches at once and says who asked. If the leader has no RaidLedger or
+nothing changes within 5 seconds, the chat says that the leader has to switch
+by hand.
+
 **LOOT BUTTON** in EINSTELLUNGEN (or `/ledger lootbutton on|off`) switches it
 off. `/ledger lootbutton show` shows it whatever the method, until the next
 `on`, `off` or `/reload`.

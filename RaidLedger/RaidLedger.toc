@@ -24,6 +24,7 @@ Raid.lua
 TestMode.lua
 Rules.lua
 MasterLooter.lua
+LootRequest.lua
 Access.lua
 CatchUp.lua
 CurrentRaid.lua

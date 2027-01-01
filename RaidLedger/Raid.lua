@@ -845,7 +845,8 @@ ns.masterLooterName = currentMasterLooterName   -- TELL THE RAID (FR-RL-071)
 ---------------------------------------------------------------------------
 -- Loot method button (FR-RL-019, FR-RL-021): the leader's reminder and
 -- one-click switch, shown only while the method does not fit: master loot in
--- a boss fight, anything else outside one.
+-- a boss fight, anything else outside one. An editor who does not lead gets it
+-- too; their click asks the leader (LootRequest.lua, FR-RL-094).
 ---------------------------------------------------------------------------
 local lootButton = ns.flatButton(UIParent, L["LOOT: GROUP"], 240, "RaidLedgerLootMethod")
 lootButton:SetHeight(22)
@@ -867,6 +868,7 @@ local function isGroupLeader()
     if (GetNumRaidMembers() or 0) > 0 then return IsRaidLeader() end
     return (GetNumPartyMembers() or 0) > 0 and IsPartyLeader("player")
 end
+function ns.leadsGroup() return isGroupLeader() and true or false end
 
 -- A boss fight is a boss unit, or combat while the player or a group member
 -- targets a boss. It lasts until combat ends, so turning to an add keeps it.
@@ -922,7 +924,8 @@ local function updateLootButton()
     local method = GetLootMethod()
     local wrong = IsInInstance() and (inBossFight and method ~= "master"
         or not inBossFight and method == "master" and not lootQuiet())
-    if ns.ensureDatabase().lootButtonHidden or not isGroupLeader() or not (wrong or lootForced) then
+    local mine = isGroupLeader() or ns.lootRequest.may()
+    if ns.ensureDatabase().lootButtonHidden or not mine or not (wrong or lootForced) then
         lootButton:Hide()
         return
     end
@@ -937,16 +940,10 @@ local function updateLootButton()
     end
     lootButton:Show()
 end
+ns.updateLootButton = updateLootButton   -- the editors changed (Access.lua)
 
--- The master looter is named: the client reads the argument as a player name,
--- so "player" would not work (live run 62c8ab7d3742).
 lootButton:SetScript("OnClick", function()
-    if GetLootMethod() == "master" then
-        SetLootMethod("group")
-    else
-        local name = ns.raidLooter.target()   -- the raid's master looter (FR-RL-086)
-        if name then SetLootMethod("master", name) end
-    end
+    ns.lootRequest.ask(GetLootMethod() == "master" and "group" or "master")
 end)
 
 local events = CreateFrame("Frame")
@@ -1015,7 +1012,10 @@ ns.tip(benchButton, L["Also invite the players the website put on the bench"])
 ns.tip(calendarButton, L["Create a calendar raid event for the list's date and time, everyone on it invited"])
 ns.tip(whisperButton, L["Whisper invites: OFF, LIST (players on the invite list) or ALL (everyone who whispers the word in the box)"])
 ns.tip(whisperBox, L["The word players whisper you for an invite (empty: inv)"])
-ns.tip(lootButton, L["Click to switch between master loot and group loot; drag to move"])
+ns.tip(lootButton, function()
+    return ns.leadsGroup() and L["Click to switch between master loot and group loot; drag to move"]
+        or L["Click to ask the group leader for master loot or group loot; drag to move"]
+end)
 ns.tip(attendanceButton, L["Who was in the raid, for the website's roster import"])
 ns.tip(rosterText, L["Ctrl+C copies the attendance; paste it into the website"])
 ns.tip(sortButton, L["Sort the raid groups: tanks, healers, then the rest"])

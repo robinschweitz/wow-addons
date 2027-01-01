@@ -123,7 +123,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 ### FR-RL-017 - Boss fights use automatic master loot
 - **Status:** Removed
 - **Source:** User decision, 2026-11-01: replaced by the loot method button (FR-RL-019). A visible reminder and one click are better than a switch that depends on detecting the pull.
-- **Statement:** Removed. RaidLedger MUST NOT change the loot method on its own.
+- **Statement:** Removed. RaidLedger MUST NOT change the loot method on its own, except when an editor asks the leader for it (FR-RL-094).
 - **Evidence:** `RaidLedger/tests/loot_method_button.spec.lua::FR-RL-017 a boss fight never changes the loot method`. Live run `62c8ab7d3742` (2026-10-27) showed that `SetLootMethod("master", "player")` does not work; the second argument is a player name.
 
 ### FR-RL-018 - SETTINGS controls automatic master loot
@@ -692,7 +692,7 @@ them here is open work (REQUIREMENTS.md FR-14.5).
   4. The default and the last master looter belong to the raid: they are saved with it (`looter`, `lastLooter`), stay after `/reload`, and come back with CONTINUE THIS RAID (FR-RL-025). NEW RAID sets the default to `(automatic)` and forgets the last master looter; when master loot is on at that moment, its master looter is the new raid's first one. The reset has a time, so that an older choice does not come back.
   5. What was chosen before the first loot stays when the ledger then follows the group's raid (FR-RL-080). What came from an earlier group does not count in a new one, unless that raid turns out to be the group's (FR-RL-088).
   In a party nothing changes: the leader becomes master looter.
-- **Acceptance criteria (wow-addons#58):** AC-01 to AC-04 and AC-06 to AC-12 of the issue. AC-05 (a request from an editor) comes with wow-addons#35.
+- **Acceptance criteria (wow-addons#58):** AC-01 to AC-04 and AC-06 to AC-12 of the issue. AC-05 (a request from an editor) is FR-RL-094.
 - **Evidence:** Code: `RaidLedger/MasterLooter.lua`; the button's click in `Raid.lua`; `saved.close`, `acceptSession`, `startNewRaid`, `saved.reopen` and `answerSync` in `RaidLedger.lua`; the hello and the message in `Access.lua`; the menu in `NameMenu.lua`. Specs: `default_looter.spec.lua` (AC-01 failed on the old code: it named the leader), `default_looter_deDE.spec.lua` (AC-12, sketch `rules-master-looter`), `messages.spec.lua` (AC-07, AC-08), `loot_method_button.spec.lua` (AC-11). Live 2026-12-31 (wotlk-client `8f93c71`): `RaidLedger-master-looter-acceptance.json` passed 7/7, runs `8a230e8c581f` and `df0fa4cb6697`: the click gave master loot back to Raidmember, and after `/ledger looter Test` to Test, and the choice reached the member's ledger. Offline only: a missing or offline master looter, a pick from the menu, NEW RAID, CONTINUE THIS RAID and a ledger that joins later.
 
 ### FR-RL-087 - Every item keeps the date and time it was looted
@@ -760,6 +760,19 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Rationale:** The rules were in two places, a small window behind a button and the settings, mixed with options about the window.
 - **Acceptance criteria:** (AC-01) Given the window, then REGELN is between RAID and EINSTELLUNGEN, all eight tabs fit its smallest width, and the tab shows every control named above and none of EINSTELLUNGEN's. (AC-02) Given EINSTELLUNGEN, then none of those controls is there. (AC-03) Given BEUTE, when the rules line is clicked, then REGELN opens; so it does with `/ledger rules` and a closed window. (AC-04) Given the open tab, when the collector, the master looter, the roll mode or an editor changes by a command, then the tab shows it. (AC-05) Given a player who may not edit, then the switches are greyed out and the names stay readable. (AC-06) Given a full raid, eight and more editors and long names, then `forge.layoutIssues` finds nothing in deDE and enUS, also in a wider window.
 - **Evidence:** Code: `rules.row`, `rules.place` and the panel in `RaidLedger/Rules.lua`; the looter's line in `MasterLooter.lua`; editors, roll mode and lengths in `Access.lua`. Specs: `rules_tab.spec.lua` (failed before); the specs of the rules above now work on the tab. Live (2026-12-31, wotlk-client `8f93c71`, `RaidLedger-looks-acceptance.json`): run `7c335883b6b0` passed, but its screenshots showed HINZUFÜGEN touching its button's edges and KLASSISCH's tab edges running through long captions; run `564a719ad9fa` showed the line beside + ZIEL cut; run `7d1e0f036f78` passed 7/7 with all three fixed, and the tab was looked at in every look. The plans that use its controls in play passed too: item rules `560ad38b62d8`, collector `3bf686053e60`, master looter `185958521e8d` (two clients, the tab with three editors), focus roll `68e69ea22f02` and `d68346505c2e`. Not seen live: a full raid, and the tab of a player who may not edit. Runs `1dc371fb5866`, `9626eb91b5c6`, `cf0898d304d9` and `69c3192adcac` ended as `infrastructure_error` on the login screen, before any addon loaded; cause unknown.
+
+### FR-RL-094 - An editor asks the group leader for another loot method
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#35 (Robin, 2026-12-10: a player who hands out the loot without leading the raid must be able to ask for the change, and the leader's addon makes it by itself). Decided by WEM1 on 2026-12-11: every editor may ask, the leader's RaidLedger switches at once with a chat line and no prompt, only group and master loot. Decided by WEM1 on 2026-12-18 (#58): master loot goes to the raid's master looter, never to the sender. The issue planned FR-RL-087 and MSG-RL-18, which are taken.
+- **Statement:** An editor (FR-RL-055) who does not lead the group (the *loot manager*) MUST be able to ask the group leader for group loot or master loot, and for no other method.
+  1. The loot method button (FR-RL-019, FR-RL-021) MUST show for the loot manager under the same conditions as for the leader, and go away when they are no editor any more. Their click, and `/ledger loot master|group`, send the request (MSG-RL-19) instead of calling `SetLootMethod`. For the leader both switch directly.
+  2. When the sender is an editor, the leader's RaidLedger MUST make the change at once and say in chat who asked for what. Master loot goes to the master looter of the raid (FR-RL-086); when that player is missing, nothing switches and the leader gets FR-RL-086's chat line. The loot threshold is not changed.
+  3. The loot manager's button MUST follow the client (`PARTY_LOOT_METHOD_CHANGED`), never the click. When the leader's RaidLedger never said hello, or nothing changed within 5 seconds, the loot manager MUST be told that the leader has to switch by hand, by name.
+  This is the one exception to FR-RL-017's "never on its own": a change an editor asked for.
+- **Rationale:** `SetLootMethod` works only for the group's leader, and that is often not the player who hands out the loot, who had to ask by voice at every boss.
+- **Acceptance criteria (wow-addons#35):** AC-01 to AC-10 of the issue, with FR-RL-086's master looter.
+- **Limits:** A leader with RaidLedger 2.12.0 or older does not know the request: the loot manager gets the 5-second line.
+- **Evidence:** Code: `RaidLedger/LootRequest.lua`; the button in `Raid.lua`; `ns.updateLootButton` in `Access.lua`; `syncHooks.urgent` in `RaidLedger.lua` (a request goes before a running sync). Specs: `loot_request.spec.lua` (the loot manager's ledger), `loot_request_leader.spec.lua` (the leader's), `messages.spec.lua` (MSG-RL-19); all failed before. Live: `RaidLedger-loot-request-acceptance.json` is written, not run yet. ASSUMPTION until then: `SetLootMethod` also works from an addon message, without a click.
 
 ## Non-Functional Requirements
 
@@ -876,6 +889,11 @@ Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the gro
 - **Status:** Implemented (offline)
 - **Accepted from:** an editor (FR-RL-086), in a raid.
 - **Fields:** the time of the choice and the player's name, or `-` for (automatic). Dropped when the time is not a whole number of at most 10 digits, is more than 5 minutes ahead of the receiver's clock or not newer than the choice it has, when the name is empty or not a member of the raid, or with more fields. (The issue planned MSG-RL-17, which FR-RL-088 took.)
+
+### MSG-RL-19 - LM: a request for another loot method
+- **Status:** Implemented (offline)
+- **Accepted from:** an editor (FR-RL-094), by the group leader's ledger only.
+- **Fields:** `master` or `group`. Dropped with any other method or with more fields; it never names a player.
 
 ## Open Questions
 
