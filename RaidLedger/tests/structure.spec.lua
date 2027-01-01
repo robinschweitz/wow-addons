@@ -3,6 +3,7 @@
 -- spec checks that each part loads and that the other files reach it through ns.
 local PARTS = {
     saved = { "close", "find", "tallies", "tallyOf", "startNewRaid", "label" },
+    sharing = { "publish", "queue", "encodeRecord", "onAddonMessage", "requestSync", "shareOpenItems" },
 }
 
 test("NFR-RL-002 the parts split off RaidLedger.lua load and are reached through ns", function()

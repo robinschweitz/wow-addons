@@ -44,6 +44,8 @@ the screen, 760 x 480 and 100%.
 
 The source is split accordingly: `RaidLedger.lua` keeps the awards and
 the state, `History.lua` the raid history and tallies,
+`SharedLedger.lua` the
+sharing with other ledgers,
 `UI.lua` the window and shared widgets, `LootTab.lua`, `AwardsTab.lua`,
 `TallyTab.lua`, `Raid.lua` and `Access.lua` one tab each.
 
