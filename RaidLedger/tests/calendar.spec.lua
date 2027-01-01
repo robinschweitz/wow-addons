@@ -106,11 +106,13 @@ test("CALENDAR EVENT creates the raid event and invites everyone but the creator
     forge.type("RaidLedgerInviteText", DATED)
     forge.clickText(forge.L("READ"))
     forge.clickText(forge.L("CALENDAR EVENT"))
-    expect(chatHas("Creating the calendar event: inviting 3 characters...")).toBe(true)
+    expect(chatHas("Creating the calendar event: inviting 3 characters (about 7 seconds)...")).toBe(true)
     forge.clickText(forge.L("CALENDAR EVENT"))
     expect(chatHas("The calendar event is still being created.")).toBe(true)
     expect(table.getn(called("CalendarAddEvent"))).toBe(0)    -- not before the server listed the invites
-    forge.advance(3, 0.1)
+    forge.advance(1, 0.1)
+    expect(forge.findText(forge.L("INVITING 1/3..."))).toBeTruthy()    -- one invite every 2.2 seconds (FR-RL-095)
+    forge.advance(7, 0.1)
     -- The client adds events only from a real click: the button asks for it.
     expect(table.getn(called("CalendarAddEvent"))).toBe(0)
     expect(chatHas("3 invites ready: click CREATE EVENT (or /ledger calendar again) to add the event.")).toBe(true)
@@ -139,8 +141,8 @@ test("a name the server does not know is reported; the event is still added", fu
     forge.type("RaidLedgerInviteText", DATED .. "\nNobodyhere;DD;Magier;0")
     forge.clickText(forge.L("READ"))
     forge.slash("/ledger calendar")
-    forge.advance(3, 0.1)
-    expect(forge.findText(forge.L("CALENDAR EVENT"))).toBeTruthy()    -- still waiting for the last answer
+    forge.advance(8, 0.1)
+    expect(forge.findText(forge.L("INVITING 4/4..."))).toBeTruthy()    -- still waiting for the last answer
     forge.advance(6, 0.1)
     expect(forge.findText(forge.L("CREATE EVENT (3)"))).toBeTruthy()
     forge.slash("/ledger calendar", { hardware = true })      -- typed in chat: adds it too
@@ -152,7 +154,7 @@ end)
 test("an event the server never lists is reported as not confirmed", function()
     serverDown = true
     forge.slash("/ledger calendar")
-    forge.advance(8, 0.2)
+    forge.advance(14, 0.2)
     forge.slash("/ledger calendar")
     forge.advance(30, 0.2)
     expect(chatHas("The calendar event did not show up in the calendar; check it with the calendar button.")).toBe(true)

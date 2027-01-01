@@ -38,11 +38,15 @@ test("a full invite list fills the tab; its bottom lines up with the attendance 
     local sort = rect(forge.findText("GRUPPEN SORTIEREN"))   -- the button (its text's owner)
     expect(sort.bottom).toBe(roster.bottom)
     expect(sort.right).toBe(list.right)
-    expect(list.bottom - sort.top).toBe(6)
+    local sync = rect("RaidLedgerCalendarSync")    -- the calendar sync sits between the list and SORT GROUPS
+    expect(sync.bottom - sort.top).toBe(6)
+    expect(sync.left).toBe(list.left)
+    expect(rect("RaidLedgerCalendarExport").right).toBe(list.right)
+    expect(list.bottom > sync.top).toBe(true)
     expect(list.top).toBe(rect(forge.findText("Einladungsliste", true)).top)
-    -- 18 of the 25 fit at the default size; the wheel scrolls the rest.
-    expect(forge.frame("RaidLedgerRaidMember18"):IsVisible()).toBe(true)
-    expect(forge.frame("RaidLedgerRaidMember19")).toBeNil()
+    -- 16 of the 25 fit at the default size; the wheel scrolls the rest.
+    expect(forge.frame("RaidLedgerRaidMember16"):IsVisible()).toBe(true)
+    expect(forge.frame("RaidLedgerRaidMember17")).toBeNil()
     expect(forge.text("RaidLedgerWhisperInvites")).toBe("FLÜSTER-EINLADUNG: AUS")   -- FR-RL-020
     forge.sketch("raid-tab", "RaidLedgerFrame")
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})

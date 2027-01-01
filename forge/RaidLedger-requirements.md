@@ -774,6 +774,24 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Limits:** A leader with RaidLedger 2.12.0 or older does not know the request: the loot manager gets the 5-second line.
 - **Evidence:** Code: `RaidLedger/LootRequest.lua`; the button in `Raid.lua`; `ns.updateLootButton` in `Access.lua`; `syncHooks.urgent` in `RaidLedger.lua` (a request goes before a running sync). Specs: `loot_request.spec.lua` (the loot manager's ledger), `loot_request_leader.spec.lua` (the leader's), `messages.spec.lua` (MSG-RL-19); all failed before. Live: `RaidLedger-loot-request-acceptance.json` is written, not run yet. ASSUMPTION until then: `SetLootMethod` also works from an addon message, without a click.
 
+### FR-RL-095 - The game calendar and the website know the same answers
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#70 (Robin, 2027-01-01); website side robinschweitz/raid-website#42, its ADR 134.
+- **Statement:** RaidLedger MUST bring the website's answers into the raid's calendar event and the calendar's answers back to the website.
+  1. A line of the invite list (`RS2;INV`) MAY have a fifth field `SIGNUP`, `TENTATIVE` or `DECLINED`: a player who answered on the website and has no roster slot. Any other fifth field skips the line, as before. RAID shows these players as `angemeldet`, `unsicher` or `kann nicht` and does not count them in `n / m im Raid`.
+  2. They go into the calendar event only. INVITE ALL, RETRY MISSING and a whisper with the switch on LIST (FR-RL-020) MUST NOT invite them into the group; with ALL (FR-RL-037) their whisper invites them like anyone's.
+  3. **SYNC CALENDAR** (deDE `KALENDER ABGLEICHEN`, `/ledger calendar sync`) MUST open the list's existing event (title, date, start) and invite who is missing. Its button then reads `SET STATUSES (n)` (`STATUS SETZEN (n)`), and only that click sets statuses. Afterwards it MUST say how many of them the calendar really shows, and when the client blocked them.
+  4. Statuses: roster `CONFIRMED`, bench `STANDBY`, `SIGNUP` `ACCEPTED`, `DECLINED` `DECLINED`. An unsure player stays `INVITED`: the 3.3.5a calendar has no "tentative". A player who only whispered (FR-RL-037) is left alone.
+  5. A player's own answer MUST NOT be replaced: a website answer only fills in a missing one. A roster slot turns an acceptance into `CONFIRMED` or `STANDBY`, which is the raid lead's reply to it, but never touches a refusal; who refused is named in chat.
+  6. **ANSWERS FOR THE WEBSITE** (`ANTWORTEN FÜR WEBSEITE`, `/ledger calendar export`) MUST put `RS2;CAL;<raidID>;<recorder>;<exportUnix>` and one line `<name>;<answer>` per invite into the export field, selected for Ctrl+C. Answers: `invited`, `accepted`, `declined`, `confirmed`, `out`, `standby`, `signedup`, `notsignedup`.
+  7. Calendar invites, also those of CALENDAR EVENT, go out one every 2.2 seconds; one the client refuses as too soon is sent again, at most 3 times per character.
+  8. When another event is opened in the calendar meanwhile, the sync MUST stop and say so, never invite into or change the other event. In test mode (FR-RL-041) both buttons only say why they do nothing.
+- **Decisions while building:** the button is called SYNC CALENDAR, because VERGABEN already has SYNC (FR-RL-089). CALENDAR EVENT sets no statuses; after the server confirmed the event, chat points to SYNC CALENDAR. The calendar code left `Raid.lua` for its own file (NFR-RL-002).
+- **Rationale:** The raid lead sees all answers in one place instead of comparing two lists by hand.
+- **Limits:** The list shows 16 instead of 18 rows at the default size. 25 invites take about a minute.
+- **Acceptance criteria (wow-addons#70):** AC-01 to AC-08 of the issue.
+- **Evidence:** Code: `RaidLedger/Calendar.lua`; the list and its invites in `Raid.lua`. Specs: `calendar_sync.spec.lua` (AC-01 to AC-06), `raid_layout.spec.lua` (AC-07, sketch `raid-tab`), `calendar.spec.lua` (invite rate). AC-08: the answer names and the header are those the website's import reads (`internal/addonsync/format.go`); not pasted into a running website. Not run live: wotlk-client `8f93c71` has no `CalendarOpenEvent`, `CalendarGetEventInfo` or `CalendarEventSetStatus`. ASSUMPTION until then: `CalendarEventSetStatus` takes several changes from one click. A first version ran on a local realm on 2026-10-20 (issue #70): statuses arrived, and the client took one invite about every 2 seconds.
+
 ## Non-Functional Requirements
 
 ### NFR-RL-001 - Saved data stays small enough
