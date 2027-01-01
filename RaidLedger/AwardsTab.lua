@@ -98,6 +98,10 @@ nowLine:SetWordWrap(false)
 local countsLabel = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
 countsLabel:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -72)
 countsLabel:SetText(L["COUNTS AS"])
+-- When it was looted (FR-RL-087): here and in the tooltip; the rows show no time.
+local lootedLine = ns.label(detail, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92}, "RaidLedgerAwardLooted")
+lootedLine:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -70)
+lootedLine:SetJustifyH("RIGHT")
 local specButtons = {}
 -- The kinds an award can count as; the raid's roll mode decides which are shown (FR-RL-079).
 for i, spec in ipairs({ { "ms", L["MAIN"], L["The award counts in the winner's main-spec tally"] },
@@ -335,7 +339,7 @@ local function drawList()
             ns.highlight(row, "heading")
             row:Show()
         elseif record then
-            local text = string.format("#%d  %s  %s", record.id, record.time or "", record.item)
+            local text = string.format("#%d  %s", record.id, record.item)   -- no time: it is in the details and the tooltip (FR-RL-087)
             if record.state == "deleted" then text = "|cff777777" .. string.gsub(text, "|c%x%x%x%x%x%x%x%x", "") .. "|r" end
             row:SetText(text)
             local state, color = stateText(record)
@@ -412,6 +416,7 @@ local function drawDetail()
         and table.getn(ns.heldFor(record.recipient)) or 0
     tradeButton:SetText(string.format(L["TRADE (%d)"], toTrade))
     ns.setEnabled(tradeButton, toTrade > 0)
+    lootedLine:SetText(ns.lootTime.line({ record }) or "")
     if not record then
         awardTitle:SetText(L["Select an award on the left"])
         nowLine:SetText(L["Here you change its recipient, its tally, or remove it."])
@@ -541,6 +546,9 @@ awardRows.each(function(row)
                 kind = record.spec, low = record.low, high = record.high }) or L["spec unknown"]), 0.8, 0.8, 0.8)
         end
         if ns.addSourceLine then ns.addSourceLine(record) end   -- FR-RL-040
+        local recorded = ns.lootTime.recorded(record)   -- FR-RL-087: an older award has only this one
+        if record.lootedAt then GameTooltip:AddLine(ns.lootTime.line({ record }), 0.8, 0.8, 0.8) end
+        if recorded then GameTooltip:AddLine(recorded, 0.8, 0.8, 0.8) end
         local mark = ns.deliveries and ns.deliveries(core.shownRaid())[record]   -- FR-RL-072
         if mark == "has" then
             GameTooltip:AddLine(string.format(L["%s has the item."], record.recipient), 0.45, 0.85, 0.55)
@@ -682,6 +690,7 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerSyncAwards", syncButton)                     -- FR-RL-089
         ForgeTestBridge:RegisterFrame("RaidLedgerBossMenu1", RaidLedgerBossMenu1)             -- FR-RL-063
         ForgeTestBridge:RegisterFrame("RaidLedgerHistory1Received", awardRows[1].received)    -- FR-RL-072
+        ForgeTestBridge:RegisterFrame("RaidLedgerAwardLooted", lootedLine)                    -- FR-RL-087
         ForgeTestBridge:RegisterFrame("RaidLedgerRemove", removeButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardLogHeading", logHeading)
         for _, button in ipairs(specButtons) do ForgeTestBridge:RegisterFrame("RaidLedgerSpec" .. button.spec, button) end

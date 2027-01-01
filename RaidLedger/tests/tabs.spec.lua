@@ -74,7 +74,7 @@ end)
 
 test("VERGABEN: COUNTS AS moves an award between the tallies", function()
     forge.click("RaidLedgerTabButtonAwards")
-    forge.clickText(string.format("#%d  %s  %s", db().history[1].id, db().history[1].time, CREST))
+    forge.clickText(string.format("#%d  %s", db().history[1].id, CREST))
     expect(forge.findText(forge.L("NOW: Alice  |  main spec  |  roll 60"))).toBeTruthy()
     forge.click("RaidLedgerSpecos")
     expect(forge.english(db().history[1].spec)).toBe("os")

@@ -925,6 +925,10 @@ L[" Only main-spec roll: %s keeps the points."] = " Einziger Main-Spec-Wurf: %s 
 -- Whether the winner has the item, in VERGABEN (FR-RL-072)
 L["%s has the item."] = "%s hat das Item."
 L["%s still holds it for %s."] = "%s hat es noch für %s."
+-- When an item was looted (FR-RL-087)
+L["Looted: %s"] = "Erbeutet: %s"
+L["Recorded: %s"] = "Eingetragen: %s"
+
 -- The group's raid (FR-RL-088) and SYNC (FR-RL-089)
 L["%m/%d"] = "%d.%m."
 L["Last raid is from %s. Start a new raid?"] = "Der letzte Raid ist vom %s Neuen Raid starten?"

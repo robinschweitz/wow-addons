@@ -165,7 +165,7 @@ end
 local function showQuestion()
     if asking then return end
     asking = db().session
-    local dialog = StaticPopup_Show("RAIDLEDGER_OLD_RAID", date(L["%m/%d"], db().startedAt or startOf(db().session)), nil, asking)
+    local dialog = StaticPopup_Show("RAIDLEDGER_OLD_RAID", ns.lootTime.show(db().startedAt or startOf(db().session), L["%m/%d"]), nil, asking)
     if dialog and ForgeTestBridge and ForgeTestBridge.RegisterFrame then   -- live tests answer it with a real click
         ForgeTestBridge:RegisterFrame("RaidLedgerOldRaid", dialog)
         ForgeTestBridge:RegisterFrame("RaidLedgerOldRaidYes", _G[dialog:GetName() .. "Button1"])
@@ -213,7 +213,7 @@ StaticPopupDialogs["RAIDLEDGER_OLD_RAID"] = {
 local function decide(state)
     if state == "over" then
         ns.say(string.format(L["the lock of the raid of %s has expired: a new raid starts."],
-            date(L["%m/%d"], db().startedAt or startOf(db().session))))
+            ns.lootTime.show(db().startedAt or startOf(db().session), L["%m/%d"])))
         startNew()
     elseif state == "empty" then
         db().session, db().brought = nil, nil

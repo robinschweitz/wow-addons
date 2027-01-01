@@ -134,7 +134,7 @@ test("FR-RL-027 an editor corrects a saved raid and the group gets it", function
     local sent = sentSince(before, "A;")
     expect(#sent).toBe(1)
     expect(forge.english(sent[1])).toContain("A;" .. firstSession .. ";Tester;")
-    expect(string.sub(sent[1], -2)).toBe(";1")   -- marked: a closed raid
+    expect((select(20, strsplit(";", sent[1])))).toBe("1")   -- marked: a closed raid
     forge.click("RaidLedgerShowCurrent")
     expect(RaidLedgerHistoryPane.heading:GetText()).toContain("0")
 end)

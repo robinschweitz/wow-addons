@@ -137,6 +137,6 @@ test("the next roll after an award counts the winner's item", function()
     -- The award's roll log in the window names the tally the ranking used.
     local r = db().history[1]
     forge.click("RaidLedgerTabButtonAwards")
-    forge.clickText(string.format("#%d  %s  %s", r.id, r.time, CREST))
+    forge.clickText(string.format("#%d  %s", r.id, CREST))
     expect(forge.english(forge.text("RaidLedgerRoll1"))).toBe("Tester  - won  (MS, 1 item)")
 end)

@@ -16,7 +16,7 @@ local function receive(message, sender)
     forge.advance(0.5, 0.25)
 end
 
-local function when(at) return date(GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M", at) end
+local function when(at) return forge.ns().lootTime.show(at, GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M") end
 
 -- tooltipOf: the tooltip's text (English) while the cell of `name` is hovered.
 local function tooltipOf(name)

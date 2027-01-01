@@ -433,7 +433,7 @@ local function raidText(name)
     else
         local start = tonumber(string.match(user.raid, "%-(%d+)$"))
         text = string.format(L["Raid of %s since %s"], string.match(user.raid, "^(.-)%-%d+$"),
-            date(L["%m/%d %H:%M"], start)) .. (user.raidID and string.format(" (#%d)", user.raidID) or "")
+            ns.lootTime.show(start)) .. (user.raidID and string.format(" (#%d)", user.raidID) or "")
     end
     if otherRaid(user) then text = text .. "\n" .. L["not on the master looter's raid"] end
     return name .. "\n" .. text

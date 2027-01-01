@@ -135,3 +135,32 @@ test("open items parked with raiders stay in the loot list, under the running ro
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     expect(#forge.errors()).toBe(0)
 end)
+
+test("FR-RL-087 loot and award dates fit a German raid of 25 with long names", function()
+    local function stamp(at) return date("!%d.%m. %H:%M", at) end   -- the realm's clock
+    forge.clickText(linkOf(45510))                           -- open, held by a raider
+    local record
+    for _, r in ipairs(forge.saved("RaidLedgerDB").history) do if r.itemID == 45510 then record = r end end
+    expect(forge.text("RaidLedgerItemLooted")).toBe("Erbeutet: " .. stamp(record.lootedAt))
+    local lootedAt = record.lootedAt
+    record.lootedAt = nil                                    -- from an older version: only its record time
+    forge.click("RaidLedgerTabButtonLoot")
+    expect(forge.text("RaidLedgerItemLooted")).toBe("Eingetragen: " .. forge.ns().lootTime.show(record.at))
+    expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
+    record.lootedAt = lootedAt
+    local db = forge.saved("RaidLedgerDB")
+    for i, name in ipairs(NAMES) do
+        table.insert(db.history, 1, { id = 100 + i, item = linkOf(45510), itemID = 45510, recipient = name, state = "manual",
+            spec = "ms", confirmed = true, at = record.at + i, time = "20:15", lootedAt = record.at - i * 86400, rolls = 0 })
+    end
+    db.nextID = 200
+    forge.click("RaidLedgerTabButtonAwards")
+    expect(forge.text("RaidLedgerAwardLine1")).toBe("#125  " .. linkOf(45510))
+    forge.click("RaidLedgerAwardLine1")
+    expect(forge.text("RaidLedgerAwardLooted")).toBe("Erbeutet: " .. stamp(record.at - 25 * 86400))
+    expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
+    forge.sketch("full-raid-award-dates", "RaidLedgerFrame")
+    forge.click("RaidLedgerTabButtonLoot")
+    forge.sketch("full-raid-looted", "RaidLedgerFrame")
+    expect(#forge.errors()).toBe(0)
+end)
