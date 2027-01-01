@@ -6,6 +6,7 @@
 ## SavedVariables: RaidLedgerDB
 Locales.lua
 LootTime.lua
+Wishlists.lua
 RaidLedger.lua
 Modules.lua
 Look.lua
