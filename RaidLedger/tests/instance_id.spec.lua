@@ -95,7 +95,7 @@ end)
 
 test("FR-RL-077 an award carries its raid's instance ID as field 21", function()
     award(20513, "Bob")
-    expect(string.match(lastAward(), ";;7:12345$")).toBeTruthy()   -- field 20 empty, field 21 the ID
+    expect(string.match(lastAward(), ";;7:12345;%d+$")).toBeTruthy()   -- field 20 empty, field 21 the ID
     -- Another lock of a later UPDATE_INSTANCE_INFO does not change the raid's ID (one ID per raid).
     locks = { lock(7, 12345), { name = "Naxxramas", high = 0, low = 99, reset = 86400, difficulty = 2, players = 25 } }
     forge.fire("UPDATE_INSTANCE_INFO")
@@ -136,6 +136,7 @@ test("FR-RL-077 a raid with the ID of the player's lock is followed although its
     locks = { lock(7, 22222) }
     forge.fire("UPDATE_INSTANCE_INFO")
     local lead = "Bob-" .. (closedStart - 300)
+    forge.stub("GetLootMethod", function() return "master", nil, 2 end)   -- Bob: in one lock the master looter's raid wins (FR-RL-088)
     awardFrom(lead, "Bob", 2, 21281, "Bob", "7:22222")
     expect(db().session).toBe(lead)
     expect(db().instance).toBe("7:22222")

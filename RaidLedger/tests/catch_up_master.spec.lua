@@ -103,11 +103,20 @@ test("FR-RL-080 a long overview is split and every message fits", function()
     expect(count).toBe(60)
 end)
 
-test("FR-RL-080 the master looter's own raid is never switched away, the other one is under HISTORY", function()
+test("FR-RL-088 an editor's older raid does not replace the master looter's; it is under HISTORY", function()
     local mine, count = db().session, #db().history
-    awardFrom("Alice-" .. (time() + 500), 1, "Alice", "Alice")
+    awardFrom("Alice-" .. (tonumber(string.match(mine, "%d+$")) - 500), 1, "Alice", "Alice")
     expect(db().session).toBe(mine)
     expect(#db().history).toBe(count)
     expect(#db().raids).toBe(1)
     expect(#db().raids[1].history).toBe(1)
+end)
+
+test("FR-RL-088 an editor's newer raid replaces the master looter's own too, and nothing is lost", function()
+    local mine, count, newer = db().session, #db().history, "Alice-" .. (time() + 60)
+    awardFrom(newer, 1, "Alice", "Alice")
+    expect(db().session).toBe(newer)
+    local kept
+    for _, raid in ipairs(db().raids) do if raid.session == mine then kept = raid end end
+    expect(#kept.history).toBe(count)
 end)

@@ -21,7 +21,7 @@ before_load(function()
 end)
 
 local TABS = { awards = "RaidLedgerTabButtonAwards", tally = "RaidLedgerTabButtonTally",
-    raid = "RaidLedgerRaidButton", settings = "RaidLedgerSettingsButton" }
+    raid = "RaidLedgerRaidButton", rules = "RaidLedgerRulesButton", settings = "RaidLedgerSettingsButton" }
 -- The client keeps the scale as a 32-bit float (0.8 reads back as 0.80000001192093).
 local function scale() return math.floor(RaidLedgerFrame:GetScale() * 100 + 0.5) / 100 end
 local function shown(name) local f = forge.frame(name); return f ~= nil and f:IsVisible() end

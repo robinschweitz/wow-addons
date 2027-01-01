@@ -149,7 +149,7 @@ test("MSG-RW-8 malformed new-raid messages are dropped", function()
     local now = time()
     unchanged({ "N", "Lead" }, { "N;", "Lead" }, { "N;Lead", "Lead" }, { "N;Alice-" .. now, "Lead" },
         { "N;Lead-" .. (now + 3600), "Lead" }, { "N;Lead-abc", "Lead" }, { "N;Lead-" .. now .. ";x", "Lead" },
-        { "N;Lead-1", "Lead" })
+        { "N;Lead-" .. (now - 7200), "Lead" })
 end)
 
 test("MSG-RW-8 unauthorized new-raid messages are dropped", function()

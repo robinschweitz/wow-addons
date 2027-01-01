@@ -53,14 +53,23 @@ local function showing(text)
     end
 end
 
+-- choose picks an entry of a drop-down (FR-RL-091) by its English wording.
+local function choose(button, text)
+    forge.click(button)
+    for i = 1, 12 do
+        local row = forge.frame("RaidLedgerNameMenu" .. i)
+        if row:IsShown() and forge.english(forge.text("RaidLedgerNameMenu" .. i .. "Text")) == text then
+            return forge.click("RaidLedgerNameMenu" .. i)
+        end
+    end
+    error("no entry " .. text)
+end
+
 -- openLog shows the log with every line: no filter, no search.
 local function openLog()
     if not RaidLedgerFrame:IsShown() then forge.frame("RaidLedgerFrame"):Show() end
     forge.click("RaidLedgerTabButtonLog")
-    for _ = 1, 5 do
-        if forge.english(forge.text("RaidLedgerLogFilter")) == "SHOW: ALL" then break end
-        forge.click("RaidLedgerLogFilter")
-    end
+    choose("RaidLedgerLogFilter", "SHOW: ALL")
     forge.type("RaidLedgerLogSearch", "")
 end
 
@@ -112,11 +121,11 @@ test("FR-RL-075 AC-02 an award is logged with its time and the player who made i
     expect(line).toContain("-> Alice")
     expect(line).toContain("AWARD")
     -- The date with the time (wow-addons#36, WEM1 2026-12-12): a raid can run over several evenings.
-    expect(forge.text("RaidLedgerLogRow1Time")).toBe(date(GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M", entry.at))
+    expect(forge.text("RaidLedgerLogRow1Time")).toBe(forge.ns().lootTime.show(entry.at, GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M"))
     forge.hover(forge.frame("RaidLedgerLogRow1"))
     local tip = ""
     for _, l in ipairs(forge.tooltip()) do tip = tip .. " " .. (type(l) == "table" and (l.text or l[1] or "") or tostring(l)) end
-    expect(tip).toContain(date(GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M", entry.at))
+    expect(tip).toContain(forge.ns().lootTime.show(entry.at, GetLocale() == "deDE" and "%d.%m. %H:%M" or "%m/%d %H:%M"))
     forge.hover(forge.frame("RaidLedgerLogRow1"), true)
 end)
 
@@ -212,23 +221,23 @@ test("FR-RL-075 filter by kind and search by text", function()
     openLog()
     local all = #rows()
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: ALL")
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: TRADES")
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: TRADES")
     expect(#rows()).toBe(2)
     for _, line in ipairs(rows()) do expect(line).toContain("TRADE") end
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: AWARDS")
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: AWARDS")
     for _, line in ipairs(rows()) do expect(line).toContain("AWARD") end
     expect(showing("added by hand")).toBeTruthy()
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: CORRECTIONS")
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: CORRECTIONS")
     expect(#rows()).toBe(2)
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: OTHER")
     expect(forge.english(forge.text("RaidLedgerLogFilter"))).toBe("SHOW: OTHER")
     for _, line in ipairs(rows()) do
         expect(string.find(line, "DISENCHANTER", 1, true) or string.find(line, "EDITORS", 1, true)).toBeTruthy()
     end
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: ALL")
     expect(#rows()).toBe(all)
     -- The search keeps lines with the text anywhere (player, names, item), in any case.
     forge.type("RaidLedgerLogSearch", "CREST")
@@ -245,7 +254,7 @@ end)
 test("FR-RL-075 AC-05 the log changes no award, tally or open item", function()
     local history, tally, trades = dump(db().history), dump(db().tallyAdjust), dump(db().trades)
     openLog()
-    forge.click("RaidLedgerLogFilter")
+    choose("RaidLedgerLogFilter", "SHOW: TRADES")
     forge.type("RaidLedgerLogSearch", "Alice")
     forge.type("RaidLedgerLogSearch", "")
     forge.click("RaidLedgerLogRow1")

@@ -134,14 +134,14 @@ test("FR-RL-027 an editor corrects a saved raid and the group gets it", function
     local sent = sentSince(before, "A;")
     expect(#sent).toBe(1)
     expect(forge.english(sent[1])).toContain("A;" .. firstSession .. ";Tester;")
-    expect(string.sub(sent[1], -2)).toBe(";1")   -- marked: a closed raid
+    expect((select(20, strsplit(";", sent[1])))).toBe("1")   -- marked: a closed raid
     forge.click("RaidLedgerShowCurrent")
     expect(RaidLedgerHistoryPane.heading:GetText()).toContain("0")
 end)
 
 test("FR-RL-027 a correction of a raid we do not hold is ignored", function()
     local raids = #db().raids
-    receive("A;Zed-5;Zed;3;2;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01;1", "Alice")
+    receive("A;Zed-" .. (time() - 7 * 86400) .. ";Zed;3;2;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01;1", "Alice")
     expect(#db().raids).toBe(raids)
     expect(#db().history).toBe(0)
 end)
@@ -196,11 +196,13 @@ end)
 test("FR-RL-026 a sync from another raid is stored beside ours and offered", function()
     local raids = #db().raids
     local popups = #forge.popups()
-    local MONDAY = "A;Alice-77;Alice;7;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01"
+    local start = time() - 7 * 86400                    -- last week's raid
+    local session = "Alice-" .. start
+    local MONDAY = "A;" .. session .. ";Alice;7;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01"
     receive(MONDAY)
     expect(#db().raids).toBe(raids + 1)
     local stored
-    for _, raid in ipairs(db().raids) do if raid.session == "Alice-77" then stored = raid end end
+    for _, raid in ipairs(db().raids) do if raid.session == session then stored = raid end end
     expect(forge.english(stored.recorder)).toBe("Alice")
     expect(#stored.history).toBe(1)
     expect(forge.english(stored.history[1].recipient)).toBe("Bob")
@@ -208,19 +210,19 @@ test("FR-RL-026 a sync from another raid is stored beside ours and offered", fun
     expect(#forge.popups()).toBe(popups + 1)            -- told, and asked
     expect(forge.english(lastPopup().which)).toBe("RAIDLEDGER_FOLLOW_RAID")
     receive(MONDAY)
-    receive("A;Alice-77;Alice;7;2;1281052900;21281;;Cara;given;1;os;12;1;99;Bob;1;;12:01")
+    receive("A;" .. session .. ";Alice;7;2;1281052900;21281;;Cara;given;1;os;12;1;99;Bob;1;;12:01")
     expect(#db().raids).toBe(raids + 1)                 -- updated, not stored twice
     expect(forge.english(stored.history[1].recipient)).toBe("Cara")
     local question = lastPopup().data
     -- More raids of the same sender are kept too (FR-RL-080; before 2026-12-13
     -- the second was dropped without a word), at most five per login.
     for i = 1, 6 do
-        receive("A;Alice-" .. (80 + i) .. ";Alice;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01")
+        receive("A;Alice-" .. (start + i * 3600) .. ";Alice;1;1;1281052900;21281;;Bob;given;1;os;12;1;99;Bob;1;;12:01")
     end
     expect(#db().raids).toBe(raids + 5)
 
     StaticPopupDialogs["RAIDLEDGER_FOLLOW_RAID"].OnAccept(nil, question)
-    expect(forge.english(db().session)).toBe("Alice-77")
+    expect(forge.english(db().session)).toBe(session)
     expect(#db().history).toBe(1)
     local ours = false
     for _, raid in ipairs(db().raids) do if raid.session == firstSession then ours = #raid.history == 3 end end

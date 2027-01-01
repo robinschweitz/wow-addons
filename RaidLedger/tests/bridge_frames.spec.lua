@@ -29,3 +29,10 @@ test("FR-RL-041 test mode registers its header label and its test-rolls button",
     expect(registered.RaidLedgerTestRolls == _G.RaidLedgerTestRolls).toBeTruthy()
     expect(registered.RaidLedgerTestMode).toBeTruthy()
 end)
+
+test("FR-RL-091 FR-RL-092 the settings' drop-downs and a check box are registered for live plans", function()
+    for _, name in ipairs({ "RaidLedgerDesign", "RaidLedgerRollMode", "RaidLedgerMinimapToggle", "RaidLedgerNameMenu3Text" }) do
+        expect(registered[name]).toBeTruthy()
+        expect(registered[name] == _G[name]).toBeTruthy()
+    end
+end)

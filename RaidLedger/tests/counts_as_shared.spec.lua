@@ -63,7 +63,7 @@ test("FR-RL-079 a roll recounted on the award reaches the other ledgers, and use
     local mark = #forge.addonMessages()
     local record = rollFor({ { "Dora", 40 }, { "Bob", 90 } })
     forge.click("RaidLedgerTabButtonAwards")
-    forge.clickText(string.format("#%d  %s  %s", record.id, record.time, CREST))
+    forge.clickText(string.format("#%d  %s", record.id, CREST))
     forge.slash("/ledger count Dora fr")
     expect(record.recipient).toBe("Dora")
     forge.advance(10, 0.25)

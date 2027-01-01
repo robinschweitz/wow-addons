@@ -25,6 +25,7 @@ local asked = {}         -- "session;origin;id;rev;rolls" -> times asked
 local sentAt = {}        -- "session;origin;id" -> when it was last sent on request
 
 function catchUp.joined() askAt = GetTime() + JOIN_WAIT end
+function catchUp.forget() asked = {} end   -- SYNC asks for everything again (FR-RL-089)
 function catchUp.refused(sender) refused[ns.lower(sender)] = sender end
 
 local function rollsOf(record) return table.getn(record.rollLog or {}) end

@@ -137,7 +137,7 @@
   "checks": [
     {
       "type": "chat_contains",
-      "value": "der letzte Raid bleibt unter VERLAUF erhalten",
+      "value": "Neuer Raid für die ganze Gruppe: die Vergaben sind leer; der letzte Raid bleibt unter VERLAUF",
       "covers": [
         "FR-RL-023"
       ]
