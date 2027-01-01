@@ -1,0 +1,7 @@
+## Interface: 30300
+## Title: RaidRecorder
+## Notes: Schreibt einen kompletten Raid mit (Würfe, Beute, Gruppenplündern, Handel, Chat, Bosse) zum späteren Auswerten und Testen
+## Author: Addon Forge
+## Version: 1.0.0
+## SavedVariables: RaidRecorderDB
+RaidRecorder.lua
