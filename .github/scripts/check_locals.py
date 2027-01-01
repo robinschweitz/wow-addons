@@ -4,8 +4,8 @@
 
 Lua 5.1 (the WoW 3.3.5a client) allows at most 200 local variables alive at once in one
 function, and a file's top level counts as one function: a 201st local makes the file fail
-to compile. Every .lua file of the addons (RaidLedger and RaidWishlist by default; specs
-under tests/ are not counted) must stay at or below the limit, so each keeps room for new
+to compile. Every .lua file of the addons (RaidLedger, RaidWishlist and RaidRecorder by
+default; specs under tests/ are not counted) must stay at or below the limit, so each keeps room for new
 code. The count comes from compiling the file with Lua 5.1 (lupa, which Addon Forge
 installs) and adding top-level locals at its end until Lua refuses.
 """
@@ -18,7 +18,7 @@ from lupa import lua51
 LUA_LIMIT = 200
 
 parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-parser.add_argument("addons", nargs="*", default=["RaidLedger", "RaidWishlist"])
+parser.add_argument("addons", nargs="*", default=["RaidLedger", "RaidWishlist", "RaidRecorder"])
 parser.add_argument("--limit", type=int, default=180)
 args = parser.parse_args()
 

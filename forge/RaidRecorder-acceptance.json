@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "addon": "RaidRecorder",
+  "character": "Test",
+  "peers": 0,
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/rrec keep 3"
+    },
+    {
+      "type": "slash",
+      "value": "/rrec start"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "slash",
+      "value": "/rrec mark Forge"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "slash",
+      "value": "/rrec stop"
+    },
+    {
+      "type": "slash",
+      "value": "/rrec list"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    }
+  ],
+  "checks": [
+    {
+      "type": "global_count",
+      "path": "RaidRecorderDB.sessions",
+      "value": 1,
+      "covers": [
+        "FR-RR-004"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidRecorderDB.sessions.1.reason",
+      "value": "manual",
+      "covers": [
+        "FR-RR-004"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidRecorderDB.sessions.1.stopReason",
+      "value": "manual",
+      "covers": [
+        "FR-RR-004"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidRecorderDB.settings.keep",
+      "value": 3,
+      "covers": [
+        "FR-RR-004"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "Markierung gesetzt: Forge"
+    },
+    {
+      "type": "chat_contains",
+      "value": "Aufzeichnung beendet"
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    }
+  ]
+}

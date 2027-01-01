@@ -10,9 +10,10 @@ Purpose-built **World of Warcraft: Wrath of the Lich King (3.3.5a)** addons for 
 | --- | --- | --- | --- |
 | **[RaidLedger](#-raidledger)** | Raid lead / master looter | Invites the website's raid list, creates the raid's calendar event, sorts groups by role, exports attendance, runs the loot rolls (main/off spec, enhanced EP rolls, fewest-items-first, passes and roll corrections, free BoE rolls, rolls on items from your bags), records awards, trades, parked, disenchanted and guild-bank items, and exports the loot for the website. | `/ledger` or the minimap button |
 | **[RaidWishlist](#-raidwishlist)** | Raid members | Imports the member's wishlist from the website, prompts (or rolls automatically) when a wished item is rolled, shows open items and who got what, and shares the wishlist with the raid lead. | `/wish` or the minimap button |
+| **[RaidRecorder](RaidRecorder/README.md)** | Raid lead / analyst | Records a whole raid (rolls, loot, trades, chat, bosses) for analysis afterwards. It only records: it sends nothing. Its texts are German. Recordings contain chat and, unless switched off, whispers. | `/rrec` |
 | **[InviteMailer](#%EF%B8%8F-invitemailer)** | Officers | Sends personalized in-game letters containing individual invite codes. | `/im` |
 
-**RaidLedger replaces RaidSync**, which used to live here: it does everything RaidSync did (invites, groups, attendance, loot) and more. All three addons can be installed and enabled independently. The source, offline specs and live acceptance plans of RaidLedger and RaidWishlist live here and are tested with [Addon Forge](https://github.com/robinschweitz/addon-forge) (see [Testing and development](#-testing-and-development)).
+**RaidLedger replaces RaidSync**, which used to live here: it does everything RaidSync did (invites, groups, attendance, loot) and more. All four addons can be installed and enabled independently. The source, offline specs and live acceptance plans of RaidLedger and RaidWishlist live here and are tested with [Addon Forge](https://github.com/robinschweitz/addon-forge) (see [Testing and development](#-testing-and-development)).
 
 ## 📦 Installation
 
@@ -259,6 +260,8 @@ Run evidence goes to `.forge-runs/` and is never committed. No automated InviteM
 ├── RaidLedger/             the addon (what players install)
 │   └── tests/              its offline specs (never loaded by the client)
 ├── RaidWishlist/
+│   └── tests/
+├── RaidRecorder/
 │   └── tests/
 ├── InviteMailer/
 │   ├── InviteMailer.lua
