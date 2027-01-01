@@ -76,6 +76,7 @@ The raid lead's addon. `/ledger` or the minimap button opens it (drag the button
 5. **SORT GROUPS** (**GRUPPEN SORTIEREN**) puts tanks, then healers, then the rest into groups of five (raid lead or assistant). It is a simple role sort, not a composition planner.
 6. At the end, **EXPORT** under „Teilnahme für die Webseite“ lists everyone seen in the raid, including late additions from the world chat and players who left again. Copy it (Ctrl+C) into the website's **Aufstellung** import.
 7. **CALENDAR EVENT** (**KALENDER-TERMIN**, or `/ledger calendar`) prepares a raid event in the game calendar for the list's date and start time (realm time); **CREATE EVENT** (**TERMIN ERSTELLEN**) then adds it and invites everyone on the list, the bench too. The website adds date and time to the list for raids of a raid series; lists without them are still read, only the calendar event needs them.
+8. **SYNC CALENDAR** (**KALENDER ABGLEICHEN**) invites who is missing in that event; **SET STATUSES (n)** (**STATUS SETZEN (n)**) then sets confirmed, standby and the website's answers, never over a player's own answer. **ANSWERS FOR THE WEBSITE** (**ANTWORTEN FÜR WEBSEITE**) exports the event's answers for the website.
 
 ```text
 RS2;INV;42;ICC 25 Mittwoch;25;2026-11-05;20:00
@@ -194,6 +195,7 @@ Each recipient gets the **same template**, with only their own name and code sub
 | `/ledger free` | Post the selected item again as a free BoE roll |
 | `/ledger roll <link or ID>` | Roll an item from your bags (same as Alt+click on it) |
 | `/ledger calendar` | Calendar raid event from the invite list, everyone invited |
+| `/ledger calendar sync` / `export` | Sync the existing event with the website's list / the calendar answers for the website |
 | `/ledger minimap on\|off` | Show / hide the minimap button |
 | `/ledger set <#> [name]` | Change the recipient of award # (without a name: your target) |
 | `/ledger del <#>` | Remove award # (exported as deleted) |

@@ -72,16 +72,30 @@ The source is split accordingly: `RaidLedger.lua` keeps all rules and state,
    list, the bench too (they signed up). The invites go out one at a time;
    names the server does not know are reported. Afterwards the ledger reads
    the calendar back and says whether the server confirmed the event. The
-   calendar takes 100 characters per event, and only future dates.
+   calendar takes 100 characters per event, and only future dates. The client
+   takes one calendar invite about every 2 seconds, so 25 need about a minute.
+7. **SYNC CALENDAR** (or `/ledger calendar sync`) opens the event you created
+   and invites who is missing. Then the button reads **SET STATUSES (n)**: click
+   it to set roster players to confirmed, the bench to standby and website
+   answers to accepted or declined. Nobody's own answer is replaced; who
+   declined in the game is named in chat. Players who are unsure stay invited.
+8. **ANSWERS FOR THE WEBSITE** (or `/ledger calendar export`) lists everyone in
+   the event with their answer. Copy it (Ctrl+C) into the website's raid page,
+   "Antworten aus dem Spielkalender".
 
 ```text
 RS2;INV;<raid ID>;<raid name>;<size>;<YYYY-MM-DD>;<HH:MM>
-<name>;<TANK|HEAL|DD>;<class>;<bench 0/1>
+<name>;<TANK|HEAL|DD>;<class>;<bench 0/1>[;<SIGNUP|TENTATIVE|DECLINED>]
 
 RS2;ROSTER;<raid ID>;<recorder>;<export time>
 <name>;<class token or ->;<first seen>
+
+RS2;CAL;<raid ID>;<recorder>;<export time>
+<name>;<invited|accepted|declined|confirmed|out|standby|signedup|notsignedup>
 ```
 
+The fifth field marks a player who answered on the website without a roster
+slot; they only go into the calendar event, never into the raid group.
 Date and start time (realm time) are needed only for the calendar event; a
 list without them (`RS2;INV;<raid ID>;<raid name>;<size>`) is still read.
 Both are `;`-separated like the loot export. RaidSync's `RS1|INV` lists are not
@@ -503,6 +517,8 @@ for the one Anna recorded. In VERGABEN a click always means that very award.
 | `/ledger de <name>` | Make `<name>` the raid's disenchanter without a roll |
 | `/ledger roll <link or ID>` | Roll an item from your bags (same as Alt+click on it) |
 | `/ledger calendar` | Calendar raid event from the invite list, everyone invited |
+| `/ledger calendar sync` | Invite the missing into the existing event; then click SET STATUSES |
+| `/ledger calendar export` | The calendar answers for the website |
 | `/ledger minimap on` / `off` | Show / hide the minimap button |
 | `/ledger look blue` / `elvui` / `classic` | How RaidLedger looks |
 | `/ledger tally` | Items per player this raid |

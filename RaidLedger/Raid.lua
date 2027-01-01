@@ -5,9 +5,11 @@
 -- treats "|" as the start of an escape sequence):
 --   invite list (website -> addon): RS2;INV;<raidID>;<raidName>;<size>[;<YYYY-MM-DD>;<HH:MM>]
 --                                   (date and start in realm time, for the calendar event)
---                                   <name>;<TANK|HEAL|DD>;<class>;<bench 0/1>
+--                                   <name>;<TANK|HEAL|DD>;<class>;<bench 0/1>[;<SIGNUP|TENTATIVE|DECLINED>]
+--                                   (the fifth field: answered on the website, no roster slot; calendar only)
 --   attendance (addon -> website):  RS2;ROSTER;<raidID>;<recorder>;<exportUnix>
 --                                   <name>;<classToken or ->;<firstSeenUnix>
+--   calendar answers (addon -> website): see Calendar.lua
 local _, ns = ...
 local L = ns.L
 local FORMAT = "RS2"
@@ -22,17 +24,20 @@ local STATUS_LABELS = {
     open = L["open"], invited = L["invited"], joined = L["in raid"], declined = L["declined"],
     notfound = L["not found"], othergroup = L["in another group"], offline = L["offline"],
     noanswer = L["no answer"], bench = L["bench"],
+    signup = L["signed up"], tentative = L["unsure"], absent = L["can't come"],
 }
 local STATUS_COLORS = {
     open = "plain", invited = "waiting", joined = "good",
     declined = "refused", notfound = "refused", othergroup = "warning",
     offline = "faint", noanswer = "warning", bench = "faint",
+    signup = "waiting", tentative = "warning", absent = "refused",
 }
+-- Website answers of players without a roster slot (FR-RL-095), as their list
+-- status. They belong to the calendar event and are never invited into the group.
+local ANSWERS = { SIGNUP = "signup", TENTATIVE = "tentative", DECLINED = "absent" }
 local ROLE_LABELS = { TANK = "Tank", HEAL = "Heal", DD = "DD" }
 local ROLE_ORDER = { TANK = 1, HEAL = 2, DD = 3 }
 
-local CALENDAR_MAX_INVITES = 100   -- the client's limit per event, the creator included
-local CALENDAR_TITLE_BYTES = 31
 local MAX_CONVERT_TRIES = 3  -- a party below level 10 cannot become a raid
 local queue, inviting, inviteDelay = {}, false, 0
 local fullAnswered = {}     -- lower(name) -> when that sender may get "the raid is full" again
@@ -88,8 +93,10 @@ local function parseInvite(text)
     local members, bad = {}, {}
     for i = 2, table.getn(lines) do
         local f = split(lines[i], ";")
-        if table.getn(f) == 4 and f[1] ~= "" then
-            table.insert(members, { name = f[1], role = f[2], class = f[3], bench = f[4] == "1", status = "open" })
+        local answer = ANSWERS[f[5] or ""]
+        if f[1] ~= "" and (table.getn(f) == 4 or table.getn(f) == 5 and answer) then
+            table.insert(members, { name = f[1], role = f[2], class = f[3], bench = not answer and f[4] == "1",
+                answer = answer, status = answer or "open" })
         else
             table.insert(bad, lines[i])
         end
@@ -273,9 +280,10 @@ rosterText:SetScript("OnTextChanged", function(self, userInput)
     if userInput and self.generated and self:GetText() ~= self.generated then self:SetText(self.generated) end
 end)
 
--- The invite list fills the rest of the tab, beside the left column; SORT
--- GROUPS sits under it, level with the bottom of the attendance field.
-local LIST_TOP, LIST_BOTTOM = -34, 42
+-- The invite list fills the rest of the tab, beside the left column. Under it
+-- come the calendar sync (Calendar.lua) and SORT GROUPS, level with the bottom
+-- of the attendance field.
+local LIST_TOP, LIST_BOTTOM = -34, 68
 local listBack = CreateFrame("Frame", "RaidLedgerRaidMembers", panel)
 listBack:SetPoint("TOPLEFT", panel, "TOPLEFT", 324, LIST_TOP)
 listBack:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, LIST_BOTTOM)
@@ -322,12 +330,13 @@ end)
 local function updatePanel()
     local data = setup()
     local members = data.members
-    local joined = 0
+    local joined, rostered = 0, 0
     for _, member in ipairs(members) do
         if member.status == "joined" then joined = joined + 1 end
+        if not member.answer or member.status == "joined" then rostered = rostered + 1 end
     end
     local head = data.raid and string.format(L["Raid #%d %s: %d / %d in the raid"], data.raid.id, data.raid.name or "",
-        joined, table.getn(members)) or L["No invite list read yet."]
+        joined, rostered) or L["No invite list read yet."]
     if inviting then head = head .. L["  inviting..."] end
     listHeading:SetText(head)
     memberOffset = math.max(0, math.min(memberOffset, table.getn(members) - table.getn(memberRows)))
@@ -403,6 +412,8 @@ local function startInvites(retryMissing)
         local key = ns.lower(member.name)
         if inGroup[key] then
             member.status = "joined"
+        elseif member.answer then
+            if member.status ~= "invited" then member.status = member.answer end   -- calendar only (FR-RL-095)
         elseif member.bench and not data.includeBench then
             member.status = "bench"
         elseif online[key] == false then
@@ -491,6 +502,7 @@ local function onWhisper(text, sender)
         member = { name = name, role = "?", class = "", status = "open", extra = true }
         table.insert(data.members, member)
     end
+    if member.answer and not data.whisperOpen then return end    -- no roster slot: LIST does not invite them
     if member.status == "invited" or (member.bench and not data.includeBench) then return end
     for _, queued in ipairs(queue) do
         if queued == member then return end
@@ -524,6 +536,16 @@ local function recordAttendance()
     end
 end
 
+-- showExport puts a text for the website into the field, selected for Ctrl+C.
+local function showExport(title, text, status)
+    attendanceHeading:SetText(title)
+    rosterText.generated = text
+    rosterText:SetText(text)
+    rosterText:SetFocus()
+    rosterText:HighlightText()
+    ns.setStatus(status)
+end
+
 local function exportAttendance()
     local data = setup()
     local raidID = (data.raid and data.raid.id) or ns.raidID() or 0   -- 0: no ID known; the website does not need it
@@ -532,11 +554,8 @@ local function exportAttendance()
         ns.say(L["Nobody seen in the raid yet."])
         return
     end
-    rosterText.generated = buildRoster(raidID, ns.playerName(), time(), data.seen)
-    rosterText:SetText(rosterText.generated)
-    rosterText:SetFocus()
-    rosterText:HighlightText()
-    ns.setStatus(L["Attendance selected: press Ctrl+C and paste it into the raid website's roster import."])
+    showExport(L["ATTENDANCE FOR THE WEBSITE"], buildRoster(raidID, ns.playerName(), time(), data.seen),
+        L["Attendance selected: press Ctrl+C and paste it into the raid website's roster import."])
 end
 
 local function updateGroupStatus()
@@ -546,7 +565,7 @@ local function updateGroupStatus()
         if inGroup[ns.lower(member.name)] then
             member.status = "joined"
         elseif member.status == "joined" then
-            member.status = "open"
+            member.status = member.answer or "open"
         end
     end
     updatePanel()
@@ -597,167 +616,6 @@ local function sortGroups()
 end
 
 ---------------------------------------------------------------------------
--- Calendar event (raider feedback 2026-10-18): the website's invite list
--- carries the raid's date and start; CALENDAR EVENT creates the raid event in
--- the game calendar and invites everyone on the list (the bench too: they
--- signed up).
----------------------------------------------------------------------------
-local function calendarTitle(name)
-    local title = ns.trim(name or "")
-    if title == "" then title = "Raid" end
-    if string.len(title) <= CALENDAR_TITLE_BYTES then return title end
-    title = string.sub(title, 1, CALENDAR_TITLE_BYTES)
-    -- Do not cut a UTF-8 character (umlauts) in half.
-    while string.len(title) > 0 do
-        local last = string.byte(title, string.len(title))
-        if last < 128 then break end
-        title = string.sub(title, 1, string.len(title) - 1)
-        if last >= 192 then break end      -- dropped a lead byte: the character is gone
-    end
-    return title
-end
-
-local function dateKey(year, month, day, hour, minute)
-    return (((year * 100 + month) * 100 + day) * 100 + hour) * 100 + minute
-end
-
--- The server resolves each invite of a new event (name -> character) before
--- the client lists it, so invites go out one at a time. Once all are listed
--- (or a few seconds after the last answer) the button reads CREATE EVENT: the
--- client adds an event only from a real click or key press (live run
--- 08455f4dff39: ADDON_ACTION_BLOCKED from a timer).
--- The check afterwards polls: CalendarSetAbsMonth itself fires
--- CALENDAR_UPDATE_EVENT_LIST, so reading the list on that event recursed.
-local CALENDAR_INVITE_DELAY = 0.25
-local CALENDAR_SETTLE = 6
-local CALENDAR_CONFIRM = 20   -- seconds to wait for the event in the server's calendar
-local calendarJob    -- { names, next, before, lastAt, wait, title, when, left }
-local calendarCheck  -- the added event, until it shows up in the calendar
-
--- confirmCalendarEvent looks for the added event in the calendar the server
--- sent back, and saves the result (setup.calendar) for the raid lead.
-local function countMatches(event)
-    CalendarSetAbsMonth(event.month, event.year)
-    local count = 0
-    for i = 1, CalendarGetNumDayEvents(0, event.day) or 0 do
-        local title, hour, minute = CalendarGetDayEvent(0, event.day, i)
-        if title == event.title and hour == event.hour and minute == event.minute then count = count + 1 end
-    end
-    return count
-end
-
--- An older event with the same title and time does not count: one more
--- than before the add must show up.
-local function confirmCalendarEvent()
-    local check = calendarCheck
-    if not check then return end
-    if countMatches(check) > check.before then
-        calendarCheck = nil
-        setup().calendar = { raid = check.raid, title = check.title, confirmed = true, invites = check.invites }
-        ns.say(L["The calendar event is in the calendar: confirmed by the server."])
-        return
-    end
-    if GetTime() >= check.deadline then
-        calendarCheck = nil
-        setup().calendar = { raid = check.raid, title = check.title, confirmed = false, invites = check.invites }
-        ns.say(L["The calendar event did not show up in the calendar; check it with the calendar button."])
-    end
-end
-
-local function setCalendarButton(text)
-    calendarButton:SetText(text or L["CALENDAR EVENT"])
-end
-
-local function finishCalendarEvent()
-    local job = calendarJob
-    calendarJob = nil
-    setCalendarButton()
-    local added = math.max(0, (CalendarEventGetNumInvites() or 0) - job.before)
-    local before = countMatches(job)
-    CalendarAddEvent()
-    calendarCheck = { before = before, raid = job.raid, title = job.title, year = job.year, month = job.month, day = job.day,
-        hour = job.hour, minute = job.minute, invites = added, deadline = GetTime() + CALENDAR_CONFIRM, nextAt = GetTime() + 1 }
-    OpenCalendar()      -- asks the server for the calendar, with the new event
-    ns.say(string.format(L["Calendar event \"%s\" on %s created with %d invites."], job.title, job.when, added))
-    local missing = table.getn(job.names) - added
-    if missing > 0 then ns.say(string.format(L["%d characters could not be invited (not found?)."], missing)) end
-    if job.left > 0 then ns.say(string.format(L["%d characters not invited: the calendar takes 100 per event."], job.left)) end
-end
-
-local function calendarStep(elapsed)
-    if calendarCheck and GetTime() >= calendarCheck.nextAt then
-        calendarCheck.nextAt = GetTime() + 1
-        confirmCalendarEvent()
-    end
-    local job = calendarJob
-    if not job then return end
-    job.wait = job.wait - elapsed
-    if job.wait > 0 then return end
-    if job.next <= table.getn(job.names) then
-        CalendarEventInvite(job.names[job.next])
-        job.next, job.wait, job.lastAt = job.next + 1, CALENDAR_INVITE_DELAY, GetTime()
-        return
-    end
-    if job.ready then return end
-    local listed = (CalendarEventGetNumInvites() or 0) - job.before
-    if listed >= table.getn(job.names) or GetTime() - job.lastAt >= CALENDAR_SETTLE then
-        job.ready = true
-        setCalendarButton(string.format(L["CREATE EVENT (%d)"], math.max(0, listed)))
-        ns.say(string.format(L["%d invites ready: click CREATE EVENT (or /ledger calendar again) to add the event."], math.max(0, listed)))
-    else
-        job.wait = 0.2
-    end
-end
-
-local function createCalendarEvent()
-    if ns.testMode then return ns.say(L["not in test mode: end it first (/ledger test off)."]) end   -- FR-RL-041
-    if calendarJob and calendarJob.ready then
-        finishCalendarEvent()       -- this click or slash command is the key press the client wants
-        return
-    end
-    if calendarJob then
-        ns.say(L["The calendar event is still being created."])
-        return
-    end
-    local data = setup()
-    local raid = data.raid
-    if not raid or table.getn(data.members) == 0 then
-        ns.say(L["Read the website's invite list first."])
-        return
-    end
-    if not raid.year then
-        ns.say(L["This invite list has no date: export it again on the website."])
-        return
-    end
-    local _, month, day, year = CalendarGetDate()
-    local hour, minute = GetGameTime()
-    if dateKey(raid.year, raid.month, raid.day, raid.hour, raid.minute) <= dateKey(year, month, day, hour, minute) then
-        ns.say(string.format(L["The raid on %s is already over; the calendar only takes future events."],
-            string.format("%02d.%02d.%04d %02d:%02d", raid.day, raid.month, raid.year, raid.hour, raid.minute)))
-        return
-    end
-    local title = calendarTitle(raid.name)
-    OpenCalendar()      -- the calendar as it is, to tell the new event from older ones
-    CalendarCloseEvent()
-    CalendarNewEvent()
-    CalendarEventSetType(CALENDAR_EVENTTYPE_RAID)
-    CalendarEventSetTitle(title)
-    CalendarEventSetDescription(string.format(L["Raid #%d - invites from RaidLedger"], raid.id))
-    CalendarEventSetDate(raid.month, raid.day, raid.year)
-    CalendarEventSetTime(raid.hour, raid.minute)
-    local me, names, left = ns.lower(ns.playerName()), {}, 0
-    for _, member in ipairs(data.members) do
-        if ns.lower(member.name) ~= me then
-            if table.getn(names) < CALENDAR_MAX_INVITES - 1 then table.insert(names, member.name) else left = left + 1 end
-        end
-    end
-    calendarJob = { names = names, next = 1, before = CalendarEventGetNumInvites() or 0, lastAt = GetTime(), wait = 0,
-        title = title, when = string.format("%02d.%02d. %02d:%02d", raid.day, raid.month, raid.hour, raid.minute), left = left,
-        raid = raid.id, year = raid.year, month = raid.month, day = raid.day, hour = raid.hour, minute = raid.minute }
-    ns.say(string.format(L["Creating the calendar event: inviting %d characters..."], table.getn(names)))
-end
-
----------------------------------------------------------------------------
 -- Buttons, events, commands
 ---------------------------------------------------------------------------
 ns.updateRaidPanel = updatePanel
@@ -769,6 +627,9 @@ panel:SetScript("OnHide", function()
     whisperBox:ClearFocus()
 end)
 local function showPanel() ns.ui.show("raid") end
+-- What the calendar (Calendar.lua) needs from this tab.
+ns.raidSetup = { data = setup, panel = panel, calendarButton = calendarButton,
+    show = showPanel, showExport = showExport, FORMAT = FORMAT }
 inviteText:SetScript("OnTextChanged", function(self) setup().text = self:GetText() end)
 readButton:SetScript("OnClick", readInvites)
 inviteButton:SetScript("OnClick", function() startInvites(false) end)
@@ -799,7 +660,6 @@ whisperBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 whisperBox:SetScript("OnEditFocusLost", updatePanel)
 attendanceButton:SetScript("OnClick", exportAttendance)
 sortButton:SetScript("OnClick", sortGroups)
-calendarButton:SetScript("OnClick", createCalendarEvent)
 
 -- System messages tell what became of an invite.
 local function buildPatterns()
@@ -971,7 +831,6 @@ events:SetScript("OnEvent", function(_, event, ...)
             ForgeTestBridge:RegisterFrame("RaidLedgerInviteText", inviteText)
             ForgeTestBridge:RegisterFrame("RaidLedgerRead", readButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerInviteAll", inviteButton)
-            ForgeTestBridge:RegisterFrame("RaidLedgerCalendar", calendarButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerAttendance", attendanceButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerRosterText", rosterText)
             ForgeTestBridge:RegisterFrame("RaidLedgerRaidStatus", listHeading)
@@ -995,7 +854,6 @@ events:SetScript("OnEvent", function(_, event, ...)
     end
 end)
 events:SetScript("OnUpdate", function(_, elapsed)
-    calendarStep(elapsed)
     if bossFightEndedAt and GetTime() - bossFightEndedAt >= LOOT_QUIET then updateLootButton() end
     if not inviting then return end
     inviteDelay = inviteDelay - elapsed
@@ -1009,7 +867,6 @@ ns.tip(readButton, L["Read the pasted invite list"])
 ns.tip(inviteButton, L["Invite everyone on the list who is not in the raid yet"])
 ns.tip(retryButton, L["Invite again whoever was offline, declined or did not answer"])
 ns.tip(benchButton, L["Also invite the players the website put on the bench"])
-ns.tip(calendarButton, L["Create a calendar raid event for the list's date and time, everyone on it invited"])
 ns.tip(whisperButton, L["Whisper invites: OFF, LIST (players on the invite list) or ALL (everyone who whispers the word in the box)"])
 ns.tip(whisperBox, L["The word players whisper you for an invite (empty: inv)"])
 ns.tip(lootButton, function()
@@ -1017,7 +874,7 @@ ns.tip(lootButton, function()
         or L["Click to ask the group leader for master loot or group loot; drag to move"]
 end)
 ns.tip(attendanceButton, L["Who was in the raid, for the website's roster import"])
-ns.tip(rosterText, L["Ctrl+C copies the attendance; paste it into the website"])
+ns.tip(rosterText, L["Ctrl+C copies the text; paste it into the website"])
 ns.tip(sortButton, L["Sort the raid groups: tanks, healers, then the rest"])
 
 local commands, help = {}, {}   -- registered at the end (FR-RL-060)
@@ -1038,7 +895,6 @@ commands.lootbutton = function(rest)
     updateLootButton()
     ns.refreshOptions()
 end
-commands.calendar = function() createCalendarEvent() end
 commands.whisper = function(rest)
     local command, word = ns.trim(rest or ""):match("^(%S*)%s*(.-)$")
     command = ns.lower(command or "")
@@ -1062,7 +918,6 @@ end
 table.insert(help, L["/ledger setup - invites, groups and attendance (RAID button)"])
 table.insert(help, L["/ledger invite [missing] - invite the website's list (or retry the missing)"])
 table.insert(help, L["/ledger groups - sort raid groups: tanks, healers, the rest"])
-table.insert(help, L["/ledger calendar - calendar raid event from the invite list, everyone on it invited"])
 table.insert(help, L["/ledger attendance - export who was in the raid for the website"])
 table.insert(help, L["/ledger lootbutton on|off|show - the loot method button"])
 table.insert(help, L["/ledger whisper off|list|open, /ledger whisper word <word> - whisper invites"])
