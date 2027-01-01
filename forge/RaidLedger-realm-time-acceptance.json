@@ -1,0 +1,195 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger timer 5"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger start"
+    },
+    {
+      "type": "roll",
+      "value": [
+        1,
+        100
+      ]
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "chat",
+        "gewonnen von",
+        20
+      ]
+    },
+    {
+      "type": "wait",
+      "value": 5
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerAward"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerStatus",
+        "Raid von {character} seit ",
+        15
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTablog"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLogRow1",
+        "item:20513",
+        5
+      ]
+    },
+    {
+      "type": "hardware_click",
+      "value": "RaidLedgerLogRow1"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "protokoll"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger reset",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerStatus",
+        "Raid von {character} seit ",
+        15
+      ],
+      "client": "member"
+    },
+    {
+      "type": "screenshot",
+      "value": "status_member",
+      "client": "member"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger newraid confirm"
+    },
+    {
+      "type": "wait",
+      "value": 3
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabhistory"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerTabhistory",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerRaidRow1",
+        "{character}",
+        5
+      ]
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerRaidRow1"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerRaidRow1",
+        "{character}",
+        5
+      ],
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 1
+    },
+    {
+      "type": "screenshot",
+      "value": "verlauf"
+    },
+    {
+      "type": "screenshot",
+      "value": "verlauf_member",
+      "client": "member"
+    }
+  ],
+  "checks": [
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRaidRow1",
+      "value": "{character}",
+      "covers": [
+        "FR-RL-090"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerRaidRow1",
+      "value": "{character}",
+      "client": "member",
+      "covers": [
+        "FR-RL-090"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "einen neuen Raid für die ganze Gruppe begonnen",
+      "client": "member",
+      "covers": [
+        "FR-RL-090"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ]
+}

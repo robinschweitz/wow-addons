@@ -1,13 +1,13 @@
--- FR-RL-038/048 on a German client: the ITEM RULES window (collector and
--- shard rule) and its SETTINGS button fit with German labels and long names.
+-- FR-RL-038/048 on a German client: the REGELN tab (collector and shard
+-- rule) and its button fit with German labels and long names.
 before_load(function()
     forge.locale("deDE", {})
 end)
 
-test("FR-RL-038 FR-RL-065 the German window fits with long names", function()
+test("FR-RL-038 FR-RL-065 the German tab fits with long names", function()
     forge.frame("RaidLedgerFrame"):Show()   -- the window starts closed (FR-RL-067)
     forge.slash("/ledger settings")
-    expect(forge.text("RaidLedgerRulesButton")).toBe("BEUTEREGELN")
+    expect(forge.text("RaidLedgerRulesButton")).toBe("REGELN")
     expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
     forge.click("RaidLedgerRulesButton")
     expect(forge.text("RaidLedgerRulesToggle")).toBe("SPLITTER: AUS")

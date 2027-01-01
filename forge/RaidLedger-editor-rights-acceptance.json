@@ -157,21 +157,21 @@
     },
     {
       "type": "chat_contains",
-      "value": "{member} ist Plündermeister und bleibt freigegeben.",
+      "value": "{member} ist Plündermeister und bleibt Editor.",
       "covers": [
         "FR-RL-055"
       ]
     },
     {
       "type": "chat_contains",
-      "value": "{character} leitet den Raid und bleibt freigegeben.",
+      "value": "{character} leitet den Raid und bleibt Editor.",
       "covers": [
         "FR-RL-055"
       ]
     },
     {
       "type": "chat_contains",
-      "value": "Nur Freigegebene dürfen ändern",
+      "value": "Nur Editoren dürfen ändern",
       "client": "member",
       "covers": [
         "FR-RL-055"

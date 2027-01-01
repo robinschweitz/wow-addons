@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "companions": ["RaidWishlist"],
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": ["master_loot", "raid_group"],
+  "steps": [
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger reset", "client": "member" },
+    { "type": "slash", "value": "/ledger timer 3" },
+    { "type": "wait", "value": 5 },
+    { "type": "slash", "value": "/ledger start" },
+    { "type": "wait", "value": 1 },
+    { "type": "roll", "value": [1, 100] },
+    { "type": "wait_until", "value": ["chat", "gewonnen von {character}", 15] },
+    { "type": "click", "value": "RaidLedgerAward" },
+    { "type": "wait", "value": 5 },
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "wait_until", "value": ["chat", "einen neuen Raid für die ganze Gruppe begonnen; dein Raid bleibt unter VERLAUF", 20], "client": "member" },
+    { "type": "wait", "value": 2 },
+    { "type": "screenshot", "value": "member_after_reset", "client": "member" }
+  ],
+  "checks": [
+    { "type": "global_equals", "path": "RaidLedgerDB.raids.1.closedBy", "value": "{character}", "covers": ["FR-RL-083"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.raids.1.history.1.itemID", "value": 20513, "covers": ["FR-RL-083"] },
+    { "type": "global_count", "path": "RaidLedgerDB.history", "value": 0, "covers": ["FR-RL-083"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.raids.1.closedBy", "value": "{character}", "client": "member", "covers": ["FR-RL-083"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.raids.1.history.1.itemID", "value": 20513, "client": "member", "covers": ["FR-RL-083"] },
+    { "type": "global_count", "path": "RaidLedgerDB.history", "value": 0, "client": "member", "covers": ["FR-RL-083"] },
+    { "type": "chat_contains", "value": "{character} hat einen neuen Raid für die ganze Gruppe begonnen; DIESER RAID und OFFEN sind leer.", "client": "member" },
+    { "type": "no_lua_errors", "value": true },
+    { "type": "no_lua_errors", "value": true, "client": "member" }
+  ]
+}

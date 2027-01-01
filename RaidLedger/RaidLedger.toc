@@ -5,8 +5,10 @@
 ## Version: 2.12.0
 ## SavedVariables: RaidLedgerDB
 Locales.lua
+LootTime.lua
 RaidLedger.lua
 Modules.lua
+Look.lua
 UI.lua
 LootTable.lua
 Bosses.lua
@@ -20,6 +22,8 @@ AuditLog.lua
 Raid.lua
 TestMode.lua
 Rules.lua
+MasterLooter.lua
 Access.lua
 CatchUp.lua
+CurrentRaid.lua
 Minimap.lua

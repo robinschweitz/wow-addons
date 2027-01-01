@@ -6,6 +6,8 @@
 -- outside the group can be named too.
 -- Blizzard's UIDropDownMenu is not used: it holds at most 32 entries (a raid
 -- has 40) and the offline emulator does not model it.
+-- The same list serves the drop-downs with fixed choices (ns.choiceButton,
+-- FR-RL-091): one entry per choice, the current one with a check mark.
 -- The raid picker shows the whole raid by group, like ALLE and WÄHLEN in
 -- BEUTE, for the boxes outside BEUTE (a second button beside the ▼).
 local _, ns = ...
@@ -14,7 +16,7 @@ local L = ns.L
 local ROWS, ROW_HEIGHT, WIDTH = 12, 16, 160
 
 -- Above the ledger and all its windows (raid feedback 2026-12-04: the list
--- was hidden behind ITEM RULES, also with FULLSCREEN_DIALOG). bringToFront
+-- was hidden behind the item rules, also with FULLSCREEN_DIALOG). bringToFront
 -- sets it again on every open, since the client may move a frame's level.
 local menu = CreateFrame("Frame", "RaidLedgerNameMenu", UIParent)
 local function bringToFront(frame)
@@ -25,7 +27,7 @@ end
 bringToFront(menu)
 menu:SetWidth(WIDTH)
 menu:SetClampedToScreen(true)
-ns.makeBackdrop(menu, 0.025, 0.052, 0.078, 0.99)
+ns.style(menu, "popup")
 menu:EnableMouse(true)
 menu:EnableMouseWheel(true)
 menu:Hide()
@@ -40,14 +42,24 @@ for i = 1, ROWS do
     row:SetPoint("RIGHT", menu, "RIGHT", -4, 0)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight")
     row.text = ns.label(row, "GameFontNormalSmall", 10, nil, "RaidLedgerNameMenu" .. i .. "Text")
+    row.mark = row:CreateTexture(nil, "ARTWORK")
+    row.mark:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    row.mark:SetWidth(16)
+    row.mark:SetHeight(16)
+    row.mark:SetPoint("LEFT", row, "LEFT", 1, 0)
+    row.mark:Hide()
     row.text:SetPoint("LEFT", row, "LEFT", 4, 0)
     row.text:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     row.text:SetJustifyH("LEFT")
     row.text:SetWordWrap(false)
     row:SetScript("OnClick", function(self)
-        local box = menu.box
+        local box, pick = menu.box, menu.pick
         menu:Hide()
-        if box and self.name then
+        if menu.choices then
+            pick(self.value)
+        elseif pick then
+            pick(self.name)
+        elseif box and self.name then
             box:SetText(self.name)
             box:ClearFocus()
         end
@@ -55,7 +67,7 @@ for i = 1, ROWS do
     rows[i] = row
 end
 
-local empty = ns.label(menu, "GameFontNormalSmall", 10, {0.55, 0.55, 0.55}, "RaidLedgerNameMenuEmpty")
+local empty = ns.label(menu, "GameFontNormalSmall", 10, "faint", "RaidLedgerNameMenuEmpty")
 empty:SetPoint("TOPLEFT", menu, "TOPLEFT", 8, -6)
 empty:SetText(L["Nobody in the group."])
 
@@ -63,11 +75,13 @@ local function draw()
     offset = math.max(0, math.min(offset, table.getn(names) - ROWS))
     for i, row in ipairs(rows) do
         local member = names[i + offset]
-        row.name = member and member.name
+        row.name, row.value = member and member.name, member and member.value
         if member then
-            row.text:SetText(member.name)
+            row.text:SetText(member.name or member.caption)
             local color = member.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[member.class]
-            if color then row.text:SetTextColor(color.r, color.g, color.b) else row.text:SetTextColor(0.82, 0.91, 0.96) end
+            local chosen = menu.choices and member.value == menu.value
+            if color then row.text:SetTextColor(color.r, color.g, color.b) else ns.color(row.text, chosen and "accent" or "text") end
+            if chosen then row.mark:Show() else row.mark:Hide() end
             row:Show()
         else
             row:Hide()
@@ -85,24 +99,53 @@ end)
 
 local picker   -- the raid picker (below); only one of the two is open at a time
 
--- ns.openNameMenu shows the group's members below `box` (a second click on
--- the same box's button closes it again).
-function ns.openNameMenu(box)
+-- open shows `list` below `box`; a second click on the same box closes it again.
+local ruler = ns.label(menu, "GameFontNormalSmall", 10, "text")   -- measures the choices
+ruler:Hide()
+local function open(box, list, pick, choices, value)
     picker:Hide()
     if menu:IsShown() and menu.box == box then
         menu:Hide()
         return
     end
-    names = {}
-    for _, member in ipairs(ns.members()) do table.insert(names, member) end
-    table.sort(names, function(a, b) return ns.lower(a.name) < ns.lower(b.name) end)
-    offset = 0
-    menu.box = box
+    names, offset = list, 0
+    menu.box, menu.pick, menu.choices, menu.value = box, pick, choices, value
+    local width = WIDTH
+    for _, choice in ipairs(choices and list or {}) do
+        ruler:SetText(choice.caption)
+        width = math.max(width, math.ceil(ruler:GetStringWidth()) + 34)
+    end
+    menu:SetWidth(width)
+    for _, row in ipairs(rows) do row.text:SetPoint("LEFT", row, "LEFT", choices and 19 or 4, 0) end
     menu:ClearAllPoints()
-    menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
+    menu:SetPoint("TOPLEFT", box, "BOTTOMLEFT", choices and 0 or -6, -2)
     draw()
     menu:Show()
     bringToFront(menu)
+end
+
+-- ns.openNameMenu shows the group's members below `box` (a second click on
+-- the same box's button closes it again). `caption` and `pick` serve a
+-- button instead of a box: `caption` is a first entry without a name, and
+-- pick(name or nil) gets the choice (the raid's master looter, FR-RL-086).
+function ns.openNameMenu(box, caption, pick)
+    local list = {}
+    for _, member in ipairs(ns.members()) do table.insert(list, member) end
+    table.sort(list, function(a, b) return ns.lower(a.name) < ns.lower(b.name) end)
+    if caption then table.insert(list, 1, { caption = caption }) end
+    open(box, list, pick)
+end
+
+-- ns.choiceButton makes `button` a drop-down (FR-RL-091): `choices` are its
+-- entries ({ value, caption }), get() is the current value and pick(value)
+-- takes a new one. allowed() may refuse to open it (and say why).
+function ns.choiceButton(button, choices, get, pick, allowed)
+    ns.asMenu(button)
+    button:SetScript("OnClick", function(self)
+        if allowed and not allowed() then return end
+        open(self, choices, pick, true, get())
+    end)
+    button:HookScript("OnHide", function(self) ns.closeNameMenu(self) end)
 end
 
 ---------------------------------------------------------------------------
@@ -112,16 +155,16 @@ local GROUPS, PER_GROUP, COLUMN, CELL = 8, 5, 96, 16
 picker = CreateFrame("Frame", "RaidLedgerRaidPicker", UIParent)
 bringToFront(picker)
 picker:SetClampedToScreen(true)
-ns.makeBackdrop(picker, 0.025, 0.052, 0.078, 0.99)
+ns.style(picker, "popup")
 picker:EnableMouse(true)
 picker:Hide()
-local caption = ns.label(picker, "GameFontNormalSmall", 10, {0.94, 0.97, 1.00}, "RaidLedgerRaidPickerCaption")
+local caption = ns.label(picker, "GameFontNormalSmall", 10, "strong", "RaidLedgerRaidPickerCaption")
 caption:SetPoint("TOPLEFT", picker, "TOPLEFT", 8, -6)
 caption:SetText(L["Pick a player:"])
 local columns = {}
 for g = 1, GROUPS do
     local column = { cells = {} }
-    column.heading = ns.label(picker, "GameFontNormalSmall", 9, {1.00, 0.80, 0.32}, "RaidLedgerRaidPickerGroup" .. g)
+    column.heading = ns.label(picker, "GameFontNormalSmall", 9, "heading", "RaidLedgerRaidPickerGroup" .. g)
     column.heading:SetText(string.format(L["GROUP %d"], g))
     for r = 1, PER_GROUP do
         local cell = CreateFrame("Button", "RaidLedgerRaidPicker" .. g .. "_" .. r, picker)
@@ -179,7 +222,7 @@ function ns.openRaidPicker(box)
                 cell:SetPoint("TOPLEFT", picker, "TOPLEFT", x, -36 - (r - 1) * CELL)
                 cell.text:SetText(member.name)
                 local color = member.class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[member.class]
-                if color then cell.text:SetTextColor(color.r, color.g, color.b) else cell.text:SetTextColor(0.82, 0.91, 0.96) end
+                if color then cell.text:SetTextColor(color.r, color.g, color.b) else ns.color(cell.text, "text") end
                 cell:Show()
             else
                 cell:Hide()
@@ -194,6 +237,10 @@ function ns.openRaidPicker(box)
     picker:SetPoint("TOPLEFT", box, "BOTTOMLEFT", -6, -2)
     picker:Show()
     bringToFront(picker)
+end
+
+function ns.closeNameMenu(box)
+    if menu.box == box then menu:Hide() end
 end
 
 -- ns.attachNameMenu puts the ▼ button into the right edge of a name box, and

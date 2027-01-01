@@ -1819,6 +1819,32 @@ StaticPopupDialogs["RAIDWISHLIST_FOLLOW_RAID"] = {
     hideOnEscape = 1,
 }
 
+-- isRaidLeader: whether `name` leads the raid (rank 2).
+function manualSync.isRaidLeader(name)
+    for i = 1, (GetNumRaidMembers() or 0) do
+        local member, rank = GetRaidRosterInfo(i)
+        if member and lower(member) == lower(name) then return rank == 2 end
+    end
+    return false
+end
+
+-- applyNewRaid follows RaidLedger's whole-raid reset (N, FR-RW-013, MSG-RW-8) from the
+-- master looter or the raid leader: the raid key must be the sender's own, fresh (5
+-- minutes ahead to an hour behind this clock) and newer than the followed raid.
+function manualSync.applyNewRaid(f, sender)
+    if table.getn(f) ~= 2 then return end
+    local name, at = string.match(f[2], "^([%a\128-\255]+)%-(%d+)$")
+    at = tonumber(at)
+    if not name or lower(name) ~= lower(sender) or not at or at > time() + 300 or at < time() - 3600 then return end
+    local db = ensureDatabase()
+    if f[2] == db.raid.session or (db.raid.session and at <= sessionTime(db.raid.session)) then return end
+    if not (isMasterLooter(sender) or manualSync.isRaidLeader(sender)) then return end
+    if not followSession(f[2]) then return end
+    db.raid.corpse = {}
+    say(string.format(L["%s started a new raid for the whole group; THIS RAID and OPEN start empty."], sender))
+    refresh()
+end
+
 local function onAddonMessage(prefix, message, channel, sender)
     if prefix ~= PREFIX or type(message) ~= "string" or not sender then return end
     if (channel ~= "RAID" and channel ~= "PARTY") or not inGroup(sender) then return end
@@ -1831,6 +1857,8 @@ local function onAddonMessage(prefix, message, channel, sender)
         if applyOpenItems(f) then refresh() end
     elseif f[1] == "R" then
         manualSync.offerReopened(f)
+    elseif f[1] == "N" then
+        manualSync.applyNewRaid(f, sender)
     elseif f[1] == "WQ" then
         -- A request names its sender; a malformed one gets no answer (MSG-RW-5).
         if lower(f[2] or "") == lower(sender) then shareAt = shareAt or (GetTime() + answerDelay()) end

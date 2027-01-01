@@ -111,6 +111,14 @@
 - **Acceptance criteria:** Given an item in OPEN with main spec chosen and auto-roll off, when the master looter's ledger starts its roll, then the player rolls 1-100. Given normal mode, then neither enhanced nor focus is offered; given focus mode and 2 focus wins of the player, then focus is not offered and a focus choice is not rolled. Given enhanced with 20 points, then 21-120 is rolled. Given a second copy of the item, then it is rolled too. Given a new raid, then no choice is left. Given a German client and a full OPEN list, then `forge.layoutIssues` finds nothing.
 - **Evidence:** `RaidWishlist/Preselect.lua` (choices per character in `preselect`, reset with the raid session; the menu `RaidWishlistPreselect`), `RaidWishlist.lua` (`onRollStart`, the `auto` column of OPEN); RaidLedger sends the mode in S and O (FR-RL-073). Offline: `RaidWishlist/tests/preselect.spec.lua` (11 tests: main spec with auto-roll off, precedence over the wishlist and the second copy, enhanced 21-120 and the 1-50 limit, normal mode, 2 focus wins, tie-break, new raid, malformed mode in MSG-RW-1 and MSG-RW-3, German layout and the sketch `RaidWishlist-preselect.svg`); `RaidLedger/tests/roll_mode.spec.lua::FR-RL-073 the roll start and the open items tell wishlist addons the roll mode`. Live: `forge/RaidWishlist-preselect-acceptance.json` passed 8/8 (run `2a73fd0e6f25`, 2026-12-07, wotlk-client `3c9ab6b`): main spec chosen on the parked crest in OPEN with auto-roll off, the row read `AUTO MS`, and on RaidLedger's roll start Test rolled 11 (1-100) by itself and won (`step-preselect_menu.png`, `step-preselect_rolled.png`). Enhanced, focus and the tie-break are checked offline only.
 
+### FR-RW-013 - A whole-raid reset reaches the wishlist at once
+- **Status:** Implemented (live 2026-12-14, run `46f598849690`)
+- **Source:** robinschweitz/wow-addons#26 (WEM1, 2026-12-07), with RaidLedger FR-RL-083. Built 2026-12-14 at robinschweitz's request.
+- **Statement:** RaidWishlist MUST take RaidLedger's `N` (MSG-RW-8) from the master looter or the raid leader: keep its current raid as a past raid (FR-RW-010) and start the new one at once, so THIS RAID and OPEN are empty until the new raid's first loot, and say in chat who reset the raid. An `N` from anybody else, or a malformed one, MUST change nothing. ASSUMPTION (derived 2026-12-14, for WEM1's review): RaidWishlist does not know RaidLedger's editor list, so an editor who is neither master looter nor raid leader reaches the wishlist only with the new raid's first loot, as before.
+- **Rationale:** Before, the wishlist showed last week's loot until the first loot of the new raid.
+- **Acceptance criteria:** (AC-01) Given a wishlist showing a raid's items in OPEN, when the master looter's `N` arrives, then OPEN and THIS RAID are empty and the old raid is a past raid. (AC-02) Given the same wishlist, when a raider who is neither master looter nor raid leader sends `N`, then nothing changes. (AC-03) Given a malformed `N`, then nothing changes.
+- **Evidence:** Code: `RaidWishlist/RaidWishlist.lua` (`manualSync.applyNewRaid`). Specs: `RaidWishlist/tests/raid_reset.spec.lua`, `messages.spec.lua` (MSG-RW-8). Live 2026-12-14: the member's RaidWishlist said that the master looter started a new raid, in RaidLedger's plan `RaidLedger-raid-reset-acceptance.json`, run `46f598849690` (its emptied lists are checked offline only).
+
 ### FR-RW-014 - No roll without a click
 - **Status:** Implemented (live 2026-12-17, run `5968a86ae7f4`)
 - **Source:** Gondi's note of 2026-12-17 (he was in the raid): Rising Gods may count rolls an addon makes by itself as a bot. Robin's decision the same day: switch off every roll without a click until Rising Gods confirms it is allowed, so it can be switched on again easily.
@@ -125,6 +133,14 @@
 - **Status:** Verified Live
 - **Statement:** The editor and reminder settings MUST use WoW 3.3.5a / Lua 5.1 APIs, work in deDE and enUS, and have no overlapping or overflowing regions at the minimum RaidWishlist window size. Each settings section has one gold heading (no label repeating it), texts are left-aligned, and the border of every edit box lines up with the label above it (raider screenshot 2026-10-26). The roll prompt keeps the same 12 px margin to its left, right and bottom edges: the roll button fills the row, the pass button sits at the right edge (raider screenshot 2026-10-26).
 - **Evidence:** `RaidWishlist/tests/german.spec.lua::the window and the import are German and fit`; `::the roll prompt is German and fits`; `::every German editor and settings button fits its panel`; `RaidWishlist/tests/catalogue.spec.lua`; `RaidWishlist/tests/manual_and_chat_reminder.spec.lua`. Offline sketches: `RaidWishlist-german-editor-buttons.svg`, `RaidWishlist-german-settings-buttons.svg`. Live run `339f0aff9731` produced `step-reminder_settings.png`, showing the German settings page and non-overlapping Save and Cancel buttons. Settings layout (offline): `RaidWishlist/tests/settings_layout.spec.lua` (one heading per section, texts and edit-box borders on the left edge; justification checked in the sketch `RaidWishlist-settings-layout.svg`, since the emulator has no `GetJustifyH`). Live: `step-settings_page.png` of session `fe3ce425ea29` shows one gold heading per section, the left-aligned hint and edit-box borders on the labels' left edge. Roll prompt margins (live): `step-chat_prompt.png` of session `9f52e9a23cd5` shows the pass button at the right edge and the roll button filling the row with even margins; offline `chat_reminder_filters.spec.lua::a keyword inside an item name is no reminder` measures 12 px left, right and bottom.
+
+### NFR-RW-002 - Specs use real raid keys
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#30 (WEM1, 2026-12-07): three specs broke on keys like `Alice-99` without a real bug (PR #23).
+- **Statement:** Specs MUST build raid keys from the emulated time (`"Alice-" .. (time() - 600)`) or write a 10-digit time, and MUST NOT write a key whose time is a small literal number. GitHub's checks MUST fail on such a key and name its file and line. Roll keys (`Lead-1-1`) are not raid keys.
+- **Rationale:** `Alice-99` stands for a raid of 1970, so a rule that compares raid times breaks the spec although the addon is right.
+- **Limits:** The check reads text: a small time that reaches the key through a variable is not found.
+- **Evidence:** `tools/check_spec_sessions.py` with its tests `tools/test_check_spec_sessions.py`, job `spec-keys` in `.github/workflows/forge.yml`. A roll start with a real key: `enhance_points.spec.lua`.
 
 ## Message Kinds and Import Formats
 
@@ -164,6 +180,11 @@ Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the gro
 - **Status:** Implemented (offline)
 - **Accepted from:** the player, for this character only.
 - **Fields:** WL2;character;export time;points header (all present), then item lines; a broken item line is skipped (FR-RW-001).
+
+### MSG-RW-8 - N: a new raid for the whole group
+- **Status:** Implemented (offline)
+- **Accepted from:** the master looter or the raid leader (FR-RW-013).
+- **Fields:** the new raid's key, `<sender>-<time>` (as RaidLedger's MSG-RL-16): the name must be the sender's, the time a whole number not more than 5 minutes ahead of the receiver's clock or an hour behind it, and newer than the current raid. Anything else drops it.
 
 ## Open Questions
 

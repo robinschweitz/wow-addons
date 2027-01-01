@@ -163,7 +163,6 @@ test("FR-RL-082 a name typed in the ITEM RULES window is shared once the player 
     forge.advance(10, 0.25)
     local from = #forge.addonMessages()
     forge.slash("/ledger rules")
-    forge.frame("RaidLedgerRulesWindow"):Show()
     forge.type("RaidLedgerRuleName", "Heiler")
     forge.advance(0.5, 0.25)
     expect(#sent(from)).toBe(0)                            -- still typing

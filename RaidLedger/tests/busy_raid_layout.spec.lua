@@ -121,7 +121,9 @@ test("FR-RL-075 the PROTOKOLL tab fits a full raid's log with long German names"
     expect(forge.layoutIssues(RaidLedgerFrame)).toEqual({})
     forge.sketch("busy-log", RaidLedgerFrame)
     -- Filtered and searched: the heading counts both numbers.
-    for _ = 1, 3 do forge.click("RaidLedgerLogFilter") end
+    forge.click("RaidLedgerLogFilter")
+    expect(forge.layoutIssues(RaidLedgerNameMenu)).toEqual({})
+    forge.click("RaidLedgerNameMenu4")   -- KORREKTUREN
     expect(forge.text("RaidLedgerLogFilter")).toBe("ZEIGEN: KORREKTUREN")
     forge.type("RaidLedgerLogSearch", "waldläuferin")
     expect(forge.text(RaidLedgerLogPane.heading)).toContain(" VON ")
