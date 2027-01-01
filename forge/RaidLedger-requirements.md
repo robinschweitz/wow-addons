@@ -737,6 +737,14 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Statement:** The code of FR-RL-038, FR-RL-039 and FR-RL-065 MUST live in `Rules.lua`, FR-RL-040 in `Bosses.lua` and FR-RL-041 in `TestMode.lua`, loaded after `RaidLedger.lua` and before `Access.lua` in `RaidLedger.toc`. They MUST reach the core only through `ns` (functions the core exports, such as a hand-out by rule or the test-mode guards), and `RaidLedger.lua` MUST NOT gain more than a few such entry points. `forge check` MUST report no new unknown globals.
 - **Evidence:** None yet.
 
+### NFR-RL-003 - Specs use real raid keys
+- **Status:** Implemented (offline)
+- **Source:** robinschweitz/wow-addons#30 (WEM1, 2026-12-07): three specs broke on keys like `Alice-99` without a real bug (PR #23).
+- **Statement:** Specs MUST build raid keys from the emulated time (`"Alice-" .. (time() - 600)`) or write a 10-digit time, and MUST NOT write a key whose time is a small literal number. GitHub's checks MUST fail on such a key and name its file and line. Roll keys (`Lead-1-1`) are not raid keys.
+- **Rationale:** `Alice-99` stands for a raid of 1970, so a rule that compares raid times breaks the spec although the addon is right.
+- **Limits:** The check reads text: a small time that reaches the key through a variable is not found.
+- **Evidence:** `tools/check_spec_sessions.py` with its tests `tools/test_check_spec_sessions.py`, job `spec-keys` in `.github/workflows/forge.yml`. The key a ledger really makes: `sync_restore.spec.lua`.
+
 ## Message Kinds and Import Formats
 
 Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the group) and import format the addon accepts. Each is dropped when malformed (a field that is not what the format says: never repaired, never read as 0) or when it comes from a sender the addon does not trust; specs named `MSG-... malformed` and `MSG-... unauthorized` show both (Addon Forge FR-14.6). Hardened on 2026-12-02 after those specs found malformed lines that were kept.
