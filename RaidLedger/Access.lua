@@ -159,10 +159,25 @@ local function shareEditors()
     ns.queue(table.concat({ "E", tostring(listTime()), table.concat(names, ",") }, ";"))
 end
 
+local saidRaid, raidHelloAt   -- the raid (key and raid ID) our last hello carried, and when to tell the new one (FR-RL-085)
+
+local function raidOfHello()
+    local db = RaidLedgerDB
+    return db and ((db.session or "") .. ";" .. (db.raidID and tostring(db.raidID) or "")) or ";"
+end
+
+-- raidHello sends the hello alone; its raid and raid ID close it (FR-RL-085).
+local function raidHello()
+    saidRaid = raidOfHello()
+    local db = ns.ensureDatabase()
+    ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0", db.session or "",
+        db.raidID and tostring(db.raidID) or "" }, ";"))
+end
+
 local function sayHello(ask)
     if not ns.groupChannel() then return end
     if ask then ns.queue("HQ;" .. ns.field(ns.playerName())) end
-    ns.queue(table.concat({ "H", VERSION, ns.mayEdit() and "1" or "0" }, ";"))
+    raidHello()
     if ns.hasEditors() and ns.mayEdit() then shareEditors() end
     if ns.rules and ns.rules.share then ns.rules.share() end   -- the item rules (FR-RL-082)
 end
@@ -236,11 +251,16 @@ local cells = {}
 for column = 1, COLUMNS do
     cells[column] = {}
     for row = 1, ROWS do
-        local cell = ns.label(panel, "GameFontNormalSmall", 9, {0.55, 0.55, 0.55})
+        -- A frame, so hovering a member shows its ledger's raid (FR-RL-085).
+        local cell = CreateFrame("Frame", "RaidLedgerGroupCell" .. column .. "_" .. row, panel)
         cell:SetPoint("TOPLEFT", panel, "TOPLEFT", 12 + (column - 1) * 109, -188 - (row - 1) * 17)
         cell:SetWidth(104)
-        cell:SetJustifyH("LEFT")
-        cell:SetWordWrap(false)
+        cell:SetHeight(14)
+        cell:EnableMouse(true)
+        cell.label = ns.label(cell, "GameFontNormalSmall", 9, {0.55, 0.55, 0.55})
+        cell.label:SetAllPoints(cell)
+        cell.label:SetJustifyH("LEFT")
+        cell.label:SetWordWrap(false)
         cells[column][row] = cell
     end
 end
@@ -249,7 +269,7 @@ local legend = ns.label(panel, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
 legend:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 12, 12)
 legend:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", -12, 12)
 legend:SetJustifyH("LEFT")
-legend:SetText(L["Green: RaidLedger (version)  |  blue: RaidWishlist only  |  grey: no addon  |  gold: editor"])
+legend:SetText(L["Green: RaidLedger  |  blue: RaidWishlist only  |  grey: no addon  |  gold: editor  |  !: another raid (hover)"])
 
 -- Options (everything that was a chat command only): roll lengths, the
 -- minimap button, the window position, a sync of the awards.
@@ -377,8 +397,50 @@ ns.tip(syncButton, L["Ask the group's other ledgers for this raid's awards (e.g.
 ns.tip(lootButtonOption, L["Show a button when the loot method does not fit a boss fight"])
 
 local function userOf(name)
-    if ns.isPlayer(name) then return { name = name, ledger = VERSION, editor = ns.mayEdit() } end
+    if ns.isPlayer(name) then
+        local db = ns.ensureDatabase()
+        return { name = name, ledger = VERSION, editor = ns.mayEdit(), raid = db.session or "", raidID = db.raidID }
+    end
     return users[ns.lower(name)]
+end
+
+-- raidOfMaster: the raid the master looter's ledger holds, when it is known (FR-RL-085).
+local function raidOfMaster()
+    for _, member in ipairs(ns.members()) do
+        if isMasterLooter(member.name) then
+            local user = userOf(member.name)
+            return user and user.raid ~= nil and user.raid ~= "" and user.raid or nil
+        end
+    end
+end
+
+-- otherRaid: true when a member's ledger holds another raid than the master looter's.
+local function otherRaid(user)
+    local master = raidOfMaster()
+    return master ~= nil and user ~= nil and user.raid ~= nil and user.raid ~= master
+end
+
+-- raidText: the tooltip of a member in the grid: its ledger's raid.
+local function raidText(name)
+    local user = name and userOf(name)
+    if not user or not user.ledger then return nil end
+    local text
+    if user.raid == nil then
+        text = L["raid unknown (an older RaidLedger)"]
+    elseif user.raid == "" then
+        text = L["no raid yet"]
+    else
+        local start = tonumber(string.match(user.raid, "%-(%d+)$"))
+        text = string.format(L["Raid of %s since %s"], string.match(user.raid, "^(.-)%-%d+$"),
+            date(L["%m/%d %H:%M"], start)) .. (user.raidID and string.format(" (#%d)", user.raidID) or "")
+    end
+    if otherRaid(user) then text = text .. "\n" .. L["not on the master looter's raid"] end
+    return name .. "\n" .. text
+end
+for column = 1, COLUMNS do
+    for row = 1, ROWS do
+        ns.tip(cells[column][row], function(self) return raidText(self.name) end)
+    end
 end
 
 local function refresh()
@@ -409,7 +471,7 @@ local function refresh()
     end
     -- The group, one column per raid group (a party is group 1).
     local members = ns.members()
-    local rows, withAddon = {}, 0
+    local rows, withAddon, other = {}, 0, 0
     for column = 1, COLUMNS do
         rows[column] = 0
         for row = 1, ROWS do cells[column][row]:Hide() end
@@ -417,25 +479,29 @@ local function refresh()
     for _, member in ipairs(members) do
         local user = userOf(member.name)
         if user and (user.ledger or user.wishlist) then withAddon = withAddon + 1 end
+        if user and user.ledger and otherRaid(user) then other = other + 1 end
         local column = math.min(math.max(tonumber(member.group) or 1, 1), COLUMNS)
         if rows[column] < ROWS then
             rows[column] = rows[column] + 1
             local cell = cells[column][rows[column]]
+            cell.name = member.name
             if user and user.ledger then
-                cell:SetText(member.name .. "  " .. user.ledger)
-                if isEditor(member.name) then cell:SetTextColor(1.00, 0.86, 0.45)
-                else cell:SetTextColor(0.45, 0.85, 0.55) end
+                -- "! " marks a ledger on another raid than the master looter's (FR-RL-085).
+                cell.label:SetText((otherRaid(user) and "! " or "") .. member.name .. "  " .. user.ledger)
+                if isEditor(member.name) then cell.label:SetTextColor(1.00, 0.86, 0.45)
+                else cell.label:SetTextColor(0.45, 0.85, 0.55) end
             elseif user and user.wishlist then
-                cell:SetText(member.name .. "  WL " .. user.wishlist)
-                cell:SetTextColor(0.45, 0.70, 1.00)
+                cell.label:SetText(member.name .. "  WL " .. user.wishlist)
+                cell.label:SetTextColor(0.45, 0.70, 1.00)
             else
-                cell:SetText(member.name .. "  -")
-                cell:SetTextColor(0.50, 0.50, 0.50)
+                cell.label:SetText(member.name .. "  -")
+                cell.label:SetTextColor(0.50, 0.50, 0.50)
             end
             cell:Show()
         end
     end
-    usersHeading:SetText(string.format(L["ADDON IN THE GROUP (%d/%d)"], withAddon, table.getn(members)))
+    usersHeading:SetText(string.format(L["ADDON IN THE GROUP (%d/%d)"], withAddon, table.getn(members))
+        .. (other > 0 and "  " .. string.format(L["! %d not on the master looter's raid"], other) or ""))
 end
 ns.refreshSettings = function() if panel:IsShown() then refresh() end end
 settingsButton = ns.addTab("settings", L["SETTINGS"], panel, function() refresh() ns.refreshOptions() end,
@@ -526,6 +592,17 @@ function ns.onMessage(f, sender)
         if not ns.isVersion(f[2]) or (f[3] ~= "0" and f[3] ~= "1") then return true end
         users[key] = users[key] or { name = sender }
         users[key].ledger, users[key].editor = f[2], f[3] == "1"
+        -- Its raid (FR-RL-085): a key "<name>-<time>" and digits, or empty; anything else, or an
+        -- older ledger without them, is unknown (SC-019).
+        local raid, id = f[4], f[5] or ""
+        -- The time has at most 10 digits: date() has nothing to show for a longer one (review of PR #56).
+        local valid = raid == "" or (raid and string.len(raid) <= 40 and string.find(raid, "^[%a\128-\255]+%-%d+$")
+            and string.len(string.match(raid, "%-(%d+)$")) <= 10)
+        if raid and valid and (id == "" or (string.len(id) <= 10 and string.find(id, "^%d+$"))) then
+            users[key].raid, users[key].raidID = raid, tonumber(id)
+        else
+            users[key].raid, users[key].raidID = nil, nil
+        end
     elseif kind == "HW" then
         if not ns.isVersion(f[2]) then return true end
         users[key] = users[key] or { name = sender }
@@ -595,6 +672,8 @@ events:SetScript("OnEvent", function(_, event)
             ForgeTestBridge:RegisterFrame("RaidLedgerSettings", panel)
             ForgeTestBridge:RegisterFrame("RaidLedgerSettingsButton", settingsButton)
             ForgeTestBridge:RegisterFrame("RaidLedgerRulesButton", rulesButton)
+            ForgeTestBridge:RegisterFrame("RaidLedgerCheckButton", checkButton)      -- FR-RL-085
+            ForgeTestBridge:RegisterFrame("RaidLedgerGroupHeading", usersHeading)
         end
     elseif size > groupSize then
         -- Joining a group: ask who runs what. Someone else joining: say hello.
@@ -609,6 +688,15 @@ events:SetScript("OnUpdate", function()
     if not settled and settledAt and GetTime() >= settledAt then
         settled = true
         checkRaid()   -- a raid left while logged out is over
+    end
+    -- The ledger's raid changed (an award, a reset, following another raid): say hello again
+    -- after a short random wait, so SETTINGS elsewhere stops marking it (review of PR #56).
+    if not helloAt and not raidHelloAt and saidRaid and saidRaid ~= raidOfHello() and ns.groupChannel() then
+        raidHelloAt = GetTime() + 2 + math.random() * 4
+    end
+    if raidHelloAt and GetTime() >= raidHelloAt then
+        raidHelloAt = nil
+        if ns.groupChannel() and saidRaid ~= raidOfHello() then raidHello() end
     end
     if helloAt and GetTime() >= helloAt then
         helloAt = nil

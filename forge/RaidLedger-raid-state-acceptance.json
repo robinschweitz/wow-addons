@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": ["master_loot", "raid_group"],
+  "steps": [
+    { "type": "slash", "value": "/ledger newraid confirm" },
+    { "type": "slash", "value": "/ledger reset" },
+    { "type": "slash", "value": "/ledger reset", "client": "member" },
+    { "type": "slash", "value": "/ledger timer 3" },
+    { "type": "wait", "value": 5 },
+    { "type": "slash", "value": "/ledger start" },
+    { "type": "wait", "value": 1 },
+    { "type": "roll", "value": [1, 100] },
+    { "type": "wait_until", "value": ["chat", "gewonnen von {character}", 15] },
+    { "type": "click", "value": "RaidLedgerAward" },
+    { "type": "wait", "value": 3 },
+    { "type": "slash", "value": "/ledger raid 77" },
+    { "type": "wait_until", "value": ["frame", "RaidLedgerStatus", "Raid von {character} seit", 15] },
+    { "type": "slash", "value": "/ledger newraid confirm", "client": "member" },
+    { "type": "wait_until", "value": ["frame", "RaidLedgerStatus", "Neuer Raid, noch keine Beute, zurückgesetzt von {member}", 15], "client": "member" },
+    { "type": "click", "value": "RaidLedgerSettingsButton" },
+    { "type": "click", "value": "RaidLedgerCheckButton" },
+    { "type": "wait_until", "value": ["frame", "RaidLedgerGroupHeading", "! 1 nicht auf dem Raid des Plündermeisters", 20] },
+    { "type": "screenshot", "value": "settings_marked" }
+  ],
+  "checks": [
+    { "type": "frame_text_contains", "frame": "RaidLedgerStatus", "value": "(#77)", "covers": ["FR-RL-084"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerStatus", "value": "Raid von {character} seit", "covers": ["FR-RL-084"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerStatus", "value": "zurückgesetzt von {member}", "client": "member", "covers": ["FR-RL-084"] },
+    { "type": "frame_text_contains", "frame": "RaidLedgerGroupHeading", "value": "! 1 nicht auf dem Raid des Plündermeisters", "covers": ["FR-RL-085"] },
+    { "type": "global_equals", "path": "RaidLedgerDB.raidID", "value": 77 },
+    { "type": "no_lua_errors", "value": true },
+    { "type": "no_lua_errors", "value": true, "client": "member" }
+  ]
+}
