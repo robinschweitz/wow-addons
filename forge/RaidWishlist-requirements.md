@@ -142,6 +142,12 @@
 - **Limits:** The check reads text: a small time that reaches the key through a variable is not found.
 - **Evidence:** `tools/check_spec_sessions.py` with its tests `tools/test_check_spec_sessions.py`, job `spec-keys` in `.github/workflows/forge.yml`. A roll start with a real key: `enhance_points.spec.lua`.
 
+### NFR-RW-003 - Every file keeps room below Lua 5.1's local limit
+- **Status:** Implemented (offline, 2026-12-23)
+- **Source:** robinschweitz/wow-addons#60 (WEM1, 2026-12-23): `RaidWishlist.lua` used all 200 local variables Lua 5.1 allows at a file's top level; one more and it no longer loaded. `Preselect.lua` already took its helpers through `ns.wl` to work around it.
+- **Statement:** Every `.lua` file of RaidWishlist (not `tests/`) MUST use at most 180 local variables at its top level. A part that does not fit moves into its own file with one purpose and reaches the core through `ns`, without changing behaviour. `.github/scripts/check_locals.py` MUST fail CI for a file above 180.
+- **Evidence:** `RaidWishlist.lua` 200 -> 178 top-level locals: the raid's awards moved to `Awards.lua` (`ns.awards`), the minimap button to `Minimap.lua` (`ns.minimap`), the roll ranges to `RollRange.lua` (`ns.rollRange`), each loaded after `RaidWishlist.lua` and taking the core's helpers from `ns.wl`; `Preselect.lua` reads `sortedAwards`, `awardOwner` and `enhancedPoints` from their files. Offline: all 280 specs unchanged pass in enUS and deDE, plus `structure.spec.lua` (each part loads and is reached through `ns`; `/wish` and `/wish minimap` use them) and `wishlist.spec.lua::an off-spec wish rolls 1-99 from the prompt` (no spec rolled a plain off-spec wish before: changing that range went unnoticed). Each new file breaks specs when broken on purpose. CI: `check_locals.py` passes at 178 and fails on the code before the split (200), and for a test file with 181 locals but not 180; step of `.github/workflows/forge.yml`.
+
 ## Message Kinds and Import Formats
 
 Every addon message (prefix `FLLedger`, RAID or PARTY channel, sender in the group) and import format the addon accepts. Each is dropped when malformed (a field that is not what the format says: never repaired, never read as 0) or when it comes from a sender the addon does not trust; specs named `MSG-... malformed` and `MSG-... unauthorized` show both (Addon Forge FR-14.6). Hardened on 2026-12-02 after those specs found malformed lines that were kept.

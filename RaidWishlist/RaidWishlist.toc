@@ -8,4 +8,7 @@
 Locales.lua
 Catalogue.lua
 RaidWishlist.lua
+RollRange.lua
+Awards.lua
+Minimap.lua
 Preselect.lua

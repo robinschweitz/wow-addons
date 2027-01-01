@@ -26,8 +26,8 @@ local function mode() return wl.ensureDatabase().raid.mode or "e" end
 -- focusWins: items this player won with a focus roll in the followed raid.
 local function focusWins()
     local n = 0
-    for _, award in ipairs(wl.sortedAwards()) do
-        if award.spec == "fr" and award.state ~= "deleted" and wl.isPlayer(wl.awardOwner(award)) then n = n + 1 end
+    for _, award in ipairs(ns.awards.sortedAwards()) do
+        if award.spec == "fr" and award.state ~= "deleted" and wl.isPlayer(ns.awards.awardOwner(award)) then n = n + 1 end
     end
     return n
 end
@@ -176,7 +176,7 @@ for name, button in pairs(buttons) do
         if name == "Enhanced" then
             local _, char = wl.ensureDatabase()
             local current = choices()[menu.itemID]
-            local prefill = current and current.kind == "enh" and current.points or wl.enhancedPoints(char)
+            local prefill = current and current.kind == "enh" and current.points or ns.rollRange.enhancedPoints(char)
             points:SetText(prefill and prefill > 0 and tostring(prefill) or "")
             hint:SetText("")
             layout(true)
