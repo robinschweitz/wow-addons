@@ -260,3 +260,30 @@ test("MSG-RL-18 the same choice works when it is valid", function()
     receive("ML;" .. (time() + 60) .. ";Bob", "Alice")
     expect(db().looter.name).toBe("Bob")
 end)
+
+-- MSG-RL-19 asks the group leader, this ledger, for another loot method.
+local switched
+local function asks(...)
+    switched = {}
+    local set, get = SetLootMethod, GetLootMethod
+    forge.stub("SetLootMethod", function(...) table.insert(switched, { ... }) end)
+    forge.stub("GetLootMethod", function() return "group" end)
+    unchanged(...)
+    forge.stub("SetLootMethod", set)
+    forge.stub("GetLootMethod", get)
+    return switched
+end
+
+test("MSG-RL-19 malformed loot method requests are dropped", function()
+    forge.raid({ { name = "Tester", rank = 2 }, "Alice", "Bob" })
+    forge.leader(true)
+    forge.fire("RAID_ROSTER_UPDATE")
+    forge.advance(12, 0.25)
+    expect(asks({ "LM", "Alice" }, { "LM;", "Alice" }, { "LM;freeforall", "Alice" }, { "LM;roundrobin", "Alice" },
+        { "LM;needbeforegreed", "Alice" }, { "LM;MASTER", "Alice" }, { "LM;master;Alice", "Alice" }, { "LM;master;", "Alice" },
+        { "LM;|cffff0000master|r", "Alice" })).toEqual({})
+end)
+
+test("MSG-RL-19 unauthorized loot method requests are dropped", function()
+    expect(asks({ "LM;master", "Bob" }, { "LM;master", "Stranger" }, { "LM;master", "Alice", "WHISPER" })).toEqual({})
+end)

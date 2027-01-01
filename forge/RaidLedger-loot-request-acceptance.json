@@ -1,0 +1,139 @@
+{
+  "version": 1,
+  "addon": "RaidLedger",
+  "character": "Test",
+  "member": "Raidmember",
+  "peers": 0,
+  "fixtures": [
+    "master_loot",
+    "raid_group",
+    "raid_lead"
+  ],
+  "steps": [
+    {
+      "type": "slash",
+      "value": "/ledger reset"
+    },
+    {
+      "type": "wait",
+      "value": 8
+    },
+    {
+      "type": "master_looter",
+      "value": "member"
+    },
+    {
+      "type": "slash",
+      "value": "/ledger lootbutton show",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: PLÜNDERMEISTER",
+        10
+      ],
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: GRUPPE",
+        10
+      ],
+      "client": "member"
+    },
+    {
+      "type": "screenshot",
+      "value": "asked_group",
+      "client": "member"
+    },
+    {
+      "type": "click",
+      "value": "RaidLedgerLootMethod",
+      "client": "member"
+    },
+    {
+      "type": "wait_until",
+      "value": [
+        "frame",
+        "RaidLedgerLootMethod",
+        "BEUTE: PLÜNDERMEISTER",
+        10
+      ],
+      "client": "member"
+    },
+    {
+      "type": "wait",
+      "value": 2
+    },
+    {
+      "type": "screenshot",
+      "value": "asked_master",
+      "client": "member"
+    },
+    {
+      "type": "screenshot",
+      "value": "leader"
+    }
+  ],
+  "checks": [
+    {
+      "type": "chat_contains",
+      "value": "{member} hat Plündern als Gruppe angefragt.",
+      "covers": [
+        "FR-RL-094"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "{member} hat Plündermeister angefragt.",
+      "covers": [
+        "FR-RL-094"
+      ]
+    },
+    {
+      "type": "chat_contains",
+      "value": "{character} gebeten, auf Plündermeister umzustellen.",
+      "client": "member",
+      "covers": [
+        "FR-RL-094"
+      ]
+    },
+    {
+      "type": "global_equals",
+      "path": "RaidLedgerDB.lastLooter.name",
+      "value": "{member}",
+      "covers": [
+        "FR-RL-094"
+      ]
+    },
+    {
+      "type": "frame_text_contains",
+      "frame": "RaidLedgerLootMethod",
+      "value": "BEUTE: PLÜNDERMEISTER",
+      "client": "member",
+      "covers": [
+        "FR-RL-094"
+      ]
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true
+    },
+    {
+      "type": "no_lua_errors",
+      "value": true,
+      "client": "member"
+    }
+  ]
+}

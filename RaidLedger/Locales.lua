@@ -975,3 +975,18 @@ L["How RaidLedger looks, only for you: BLUE, flat like ELVUI, or CLASSIC like Bl
     "Wie RaidLedger aussieht, nur bei dir: BLAU, flach wie ELVUI oder KLASSISCH wie Blizzards eigene Fenster"
 L["usage: /ledger look blue|elvui|classic"] = "Verwendung: /ledger look blue|elvui|classic"
 L["/ledger look blue|elvui|classic - how RaidLedger looks"] = "/ledger look blue|elvui|classic - wie RaidLedger aussieht"
+-- Asking the leader for another loot method (FR-RL-094)
+L["master loot"] = "Plündermeister"
+L["group loot"] = "Plündern als Gruppe"
+L["the loot method is already %s."] = "Die Beuteart ist schon %s."
+L["%s does not run RaidLedger and has to switch the loot method by hand."] =
+    "%s hat kein RaidLedger und muss die Beuteart von Hand umstellen."
+L["asked %s to switch to %s."] = "%s gebeten, auf %s umzustellen."
+L["%s asked for %s."] = "%s hat %s angefragt."
+L["the loot method did not change. %s has to switch it by hand."] =
+    "Die Beuteart hat sich nicht geändert. %s muss sie von Hand umstellen."
+L["Click to ask the group leader for master loot or group loot; drag to move"] =
+    "Klick: den Gruppenleiter um Plündermeister oder Plündern als Gruppe bitten; Ziehen verschiebt den Knopf"
+L["usage: /ledger loot master|group"] = "Verwendung: /ledger loot master|group"
+L["/ledger loot master|group - switch the loot method, or ask the group leader to"] =
+    "/ledger loot master|group - die Beuteart umstellen oder den Gruppenleiter darum bitten"

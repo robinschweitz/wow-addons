@@ -1589,7 +1589,8 @@ end
 
 -- What CatchUp.lua needs to compare ledgers and fill gaps (FR-RL-080).
 ns.syncHooks = {
-    queue = queueOnce, encodeRecord = encodeRecord, encodeLog = encodeLog, findShared = findShared,
+    queue = queueOnce, urgent = function(message) table.insert(outbox, 1, message) end,   -- before a running sync
+    encodeRecord = encodeRecord, encodeLog = encodeLog, findShared = findShared,
     inGroup = inGroup, isName = receivedName, isInstance = instance.valid, follows = saved.follows,
     requestSync = requestSync, acceptSession = acceptSession, answerSync = answerSync, publish = publish,
     over = instance.over, split = split,
