@@ -116,7 +116,7 @@ The raid member's addon. See [`RaidWishlist/README.md`](RaidWishlist/README.md).
 1. On your character page on the website, set main/second spec and Enhanced per wish and click **„Für Addon exportieren“**.
 2. In game: `/wish import` (or **IMPORT**), paste, **IMPORT WISHLIST**.
 3. When the raid lead rolls an item from your list, the window opens and a prompt offers **ROLL MS 21-120** (your spec and EP) or **SKIP**. **AUTO-ROLL** rolls for you, e.g. while you are away.
-4. The window has three tabs, each a full-height list that scrolls with the mouse wheel: **WUNSCHLISTE** (your wishes with note and roll range), **OFFEN** (open items: on the corpse, with the master looter, parked with a raider) and **DIESER RAID** (who got what, with your item and token tally).
+4. The window has four tabs, each a full-height list that scrolls with the mouse wheel: **WUNSCHLISTE** (your wishes with note and roll range), **OFFEN** (open items: on the corpse, with the master looter, parked with a raider) and **DIESER RAID** (who got what, with your item and token tally) and **BIS** (recommended items for your spec, with a button that puts one on your wishlist).
 5. Your wishlist is shared with the raid lead's ledger (`/wish share off` stops that). The minimap button opens the window; drag it to move it, `/wish minimap off` hides it.
 6. The window looks like RaidLedger's in its own color: the color button in its header (or `/wish color`) picks any color, right-click (or `/wish color reset`) goes back to green.
 

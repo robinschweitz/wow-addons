@@ -7,9 +7,11 @@
 ## SavedVariables: RaidWishlistDB
 Locales.lua
 Catalogue.lua
+BisLists.lua
 Look.lua
 RaidWishlist.lua
 RollRange.lua
 Awards.lua
 Minimap.lua
 Preselect.lua
+Bis.lua
