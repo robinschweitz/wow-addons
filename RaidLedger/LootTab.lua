@@ -32,24 +32,36 @@ addOpen:SetPoint("RIGHT", clearLoot, "LEFT", -4, 0)
 local bossSwitch = ns.flatButton(itemPane, L["BOSS"], 48, "RaidLedgerLootGroupByBoss")
 bossSwitch:SetHeight(16)
 bossSwitch:SetPoint("TOPRIGHT", itemPane, "TOPRIGHT", -8, -28)   -- the second line, right of the rules line
+ns.asSwitch(bossSwitch, 14)
 bossSwitch:SetScript("OnClick", function()
     if not ns.setGroupByBoss then return end
     itemOffset = 0
     ns.setGroupByBoss(not ns.groupedByBoss())
 end)
 ns.tip(bossSwitch, L["Group BEUTE and VERGABEN by boss (click again: as before)"])
-local emptyText = ns.label(itemPane, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
+local emptyText = ns.label(itemPane, "GameFontNormalSmall", 11, "empty")
 emptyText:SetPoint("CENTER", itemPane, "CENTER", 0, 10)
 emptyText:SetWidth(LEFT_WIDTH - 30)
 emptyText:SetText(L["Open the master loot window\nPlayers can then use /rnd"])
 emptyText:SetJustifyH("CENTER")
 
 -- The first line: who gets loot by rule (FR-RL-070); the loot rows start below it.
-local rulesLine = ns.label(itemPane, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92}, "RaidLedgerRulesLine")
-rulesLine:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 12, -30)
-rulesLine:SetPoint("RIGHT", bossSwitch, "LEFT", -6, 0)   -- BOSS sits at its right end (FR-RL-043)
+-- It is a button that opens REGELN, where they are set.
+local rulesOpen = ns.flatButton(itemPane, "", 100, "RaidLedgerRulesOpen")
+rulesOpen:SetHeight(16)
+rulesOpen:SetPoint("TOPLEFT", itemPane, "TOPLEFT", 8, -28)
+rulesOpen:SetPoint("RIGHT", bossSwitch, "LEFT", -6, 0)   -- BOSS sits at its right end (FR-RL-043)
+rulesOpen:SetScript("OnClick", function() ns.ui.show("rules") end)
+local rulesLine = ns.label(rulesOpen, "GameFontNormalSmall", 10, "value", "RaidLedgerRulesLine")
+rulesLine:SetPoint("LEFT", rulesOpen, "LEFT", 4, 0)
+rulesLine:SetPoint("RIGHT", rulesOpen, "RIGHT", -4, 0)
 rulesLine:SetJustifyH("LEFT")
 rulesLine:SetWordWrap(false)
+-- The tooltip has room for full names, one per line, and for the master looter.
+ns.tip(rulesOpen, function()
+    return L["Click: RULES, who hands out and who gets the loot"] .. "\n" .. ns.raidLooter.text() .. "\n"
+        .. string.gsub(rulesLine:GetText() or "", "   ", "\n")
+end)
 local LIST_TOP = 28 + ns.ROW_HEIGHT
 
 local itemRows = ns.rowList(function(i)
@@ -62,17 +74,21 @@ end)
 local detail = ns.pane(panel, 0, 0, nil, nil, "RaidLedgerDetailPane")
 ns.sideBySide(itemPane, detail, LEFT_WIDTH)
 detail.heading:SetText(L["SELECTED ITEM"])
+-- When it was looted (FR-RL-087), at the right of the pane's heading.
+local lootedLine = ns.label(detail, "GameFontNormalSmall", 10, "value", "RaidLedgerItemLooted")
+lootedLine:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -10)
+lootedLine:SetJustifyH("RIGHT")
 
 -- The item's name; hovering it shows the item.
 local titleButton = CreateFrame("Button", nil, detail)
 titleButton:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -28)
 titleButton:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
 titleButton:SetHeight(18)
-local itemTitle = ns.label(titleButton, "GameFontHighlight", 13, {0.94, 0.97, 1.00}, "RaidLedgerItem")
+local itemTitle = ns.label(titleButton, "GameFontHighlight", 13, "strong", "RaidLedgerItem")
 itemTitle:SetAllPoints(titleButton)
 itemTitle:SetJustifyH("LEFT")
 itemTitle:SetWordWrap(false)
-local stateLine = ns.label(detail, "GameFontNormalSmall", 10, {0.45, 0.68, 0.80}, "RaidLedgerRollDetail")
+local stateLine = ns.label(detail, "GameFontNormalSmall", 10, "info", "RaidLedgerRollDetail")
 stateLine:SetPoint("TOPLEFT", titleButton, "BOTTOMLEFT", 0, -4)
 stateLine:SetPoint("RIGHT", titleButton, "RIGHT", 0, 0)
 stateLine:SetHeight(14)
@@ -85,12 +101,12 @@ startButton:SetPoint("TOPLEFT", detail, "TOPLEFT", PAD, -68)
 local freeButton = ns.flatButton(detail, L["FREE BOE ROLL"], 130, "RaidLedgerFreeRoll")
 freeButton:SetPoint("LEFT", startButton, "RIGHT", GAP, 0)
 
-local rollHeading = ns.label(detail, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local rollHeading = ns.label(detail, "GameFontNormalSmall", 9, "column")
 rollHeading:SetPoint("TOPLEFT", detail, "TOPLEFT", PAD + 2, -114)
-local soFarHeading = ns.label(detail, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local soFarHeading = ns.label(detail, "GameFontNormalSmall", 9, "column")
 soFarHeading:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -54, -114)
 soFarHeading:SetText(L["SO FAR"])
-local rollValueHeading = ns.label(detail, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local rollValueHeading = ns.label(detail, "GameFontNormalSmall", 9, "column")
 rollValueHeading:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -16, -114)
 rollValueHeading:SetText(L["RESULT"])
 
@@ -100,17 +116,17 @@ local rollRows = ns.rowList(function(i)
     row:SetPoint("RIGHT", detail, "RIGHT", -PAD, 0)
     return row
 end)
-local noRolls = ns.label(detail, "GameFontNormalSmall", 10, {0.42, 0.61, 0.70})
+local noRolls = ns.label(detail, "GameFontNormalSmall", 10, "empty")
 noRolls:SetPoint("TOPLEFT", detail, "TOPLEFT", PAD + 4, -ROLLS_TOP - 4)
 
 -- The give button names the recipient.
-local recipientHint = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local recipientHint = ns.label(detail, "GameFontNormalSmall", 9, "hint")
 recipientHint:SetPoint("TOPLEFT", detail, "BOTTOMLEFT", 110, 102)
 recipientHint:SetPoint("RIGHT", detail, "RIGHT", -PAD, 0)
 recipientHint:SetJustifyH("LEFT")
 recipientHint:SetText(L["click a roll or ALL, or type a name"])
 -- The edit box template draws its border 6 px left of the frame.
-local recipientBox = CreateFrame("EditBox", "RaidLedgerRecipient", detail, "InputBoxTemplate")
+local recipientBox = ns.inputBox("RaidLedgerRecipient", detail)
 recipientBox:SetPoint("TOPLEFT", detail, "BOTTOMLEFT", PAD + 6, 84)
 recipientBox:SetWidth(132)
 recipientBox:SetHeight(22)
@@ -129,8 +145,7 @@ deButton:SetPoint("TOPLEFT", detail, "BOTTOMLEFT", PAD, 40)
 local bankButton = ns.flatButton(detail, L["GUILD BANK"], 130, "RaidLedgerBank")
 bankButton:SetPoint("LEFT", deButton, "RIGHT", GAP, 0)
 for _, button in ipairs({ deButton, bankButton }) do
-    ns.makeBackdrop(button, 0.16, 0.12, 0.24, 0.98)
-    button.baseColor = { 0.16, 0.12, 0.24 }
+    ns.style(button, "button", "special")
 end
 
 -- layoutButtons: step 1 in one or two columns, step 2 in a row that ends at
@@ -168,8 +183,8 @@ local raidBar = CreateFrame("Frame", nil, itemPane)
 raidBar:SetPoint("BOTTOMLEFT", itemPane, "BOTTOMLEFT", 8, 8)
 raidBar:SetPoint("BOTTOMRIGHT", itemPane, "BOTTOMRIGHT", -8, 8)
 raidBar:SetHeight(RAID_BAR - 10)
-ns.makeBackdrop(raidBar, 0.03, 0.06, 0.09, 0.95)
-local disenchanterText = ns.label(raidBar, "GameFontNormalSmall", 10, {0.75, 0.55, 1.00}, "RaidLedgerDisenchanterName")
+ns.style(raidBar, "bar")
+local disenchanterText = ns.label(raidBar, "GameFontNormalSmall", 10, "disenchant", "RaidLedgerDisenchanterName")
 disenchanterText:SetPoint("TOPLEFT", raidBar, "TOPLEFT", 8, -7)
 disenchanterText:SetPoint("RIGHT", raidBar, "RIGHT", -8, 0)
 disenchanterText:SetJustifyH("LEFT")
@@ -193,17 +208,17 @@ picker:SetPoint("BOTTOMLEFT", panel, "BOTTOMLEFT", 0, 146)
 picker:SetPoint("RIGHT", panel, "RIGHT", 0, 0)
 picker:SetHeight(118)
 picker:SetFrameLevel(panel:GetFrameLevel() + 20)
-ns.makeBackdrop(picker, 0.025, 0.052, 0.078, 0.99)
+ns.style(picker, "popup")
 picker:EnableMouse(true)
 picker:Hide()
 picker.headings, picker.cells = {}, {}
 -- What a click on a name does: "recipient" (the name box) or "disenchanter".
 picker.mode = "recipient"
 local PICKER_CAPTIONS = { recipient = L["Who gets the item?"], disenchanter = L["Who disenchants this raid?"] }
-picker.caption = ns.label(picker, "GameFontNormalSmall", 10, {0.94, 0.97, 1.00}, "RaidLedgerMembersCaption")
+picker.caption = ns.label(picker, "GameFontNormalSmall", 10, "strong", "RaidLedgerMembersCaption")
 picker.caption:SetPoint("TOPLEFT", picker, "TOPLEFT", 13, -8)
 for g = 1, 5 do
-    local heading = ns.label(picker, "GameFontNormalSmall", 9, {1.00, 0.80, 0.32})
+    local heading = ns.label(picker, "GameFontNormalSmall", 9, "heading")
     heading:SetText(string.format(L["GROUP %d"], g))
     picker.headings[g] = heading
     picker.cells[g] = {}
@@ -242,10 +257,10 @@ end)
 local menu = CreateFrame("Frame", "RaidLedgerRollMenu", ns.Ledger)
 menu:SetWidth(132)
 menu:SetFrameLevel(ns.Ledger:GetFrameLevel() + 40)
-ns.makeBackdrop(menu, 0.035, 0.070, 0.105, 0.99)
+ns.style(menu, "pane")
 menu:EnableMouse(true)
 menu:Hide()
-menu.title = ns.label(menu, "GameFontNormalSmall", 10, {0.94, 0.97, 1.00})
+menu.title = ns.label(menu, "GameFontNormalSmall", 10, "strong")
 menu.title:SetPoint("TOPLEFT", menu, "TOPLEFT", 10, -8)
 menu.title:SetWidth(112)
 menu.title:SetJustifyH("LEFT")
@@ -260,7 +275,7 @@ for _, option in ipairs({ { "Allow", L["ALLOW"], "allow" }, { "Pass", L["PASS"],
         { "None", L["DOES NOT COUNT"], "none" } }) do
     local button = ns.flatButton(menu, option[2], 112, "RaidLedgerRollMenu" .. option[1])
     button:SetHeight(18)
-    if option[3] == "pass" then ns.makeBackdrop(button, 0.20, 0.12, 0.30, 0.98) end
+    if option[3] == "pass" then ns.style(button, "button", "later") end
     button.how = option[3]
     button:SetScript("OnClick", function(self)
         menu:Hide()
@@ -339,8 +354,8 @@ end
 ---------------------------------------------------------------------------
 -- Drawing
 ---------------------------------------------------------------------------
-local OPEN_COLOR, NOBODY_COLOR = { 0.85, 0.62, 1.00 }, { 0.55, 0.55, 0.55 }
-local BOSS_COLOR = { 1.00, 0.80, 0.32 }
+local OPEN_COLOR, NOBODY_COLOR = "open", "faint"
+local BOSS_COLOR = "heading"
 
 -- lootLines: the drops first, then a heading and the open awards.
 -- byBoss (FR-RL-043): with the grouping on (FR-RL-042, one switch for BEUTE
@@ -399,12 +414,12 @@ end
 
 local function entryStatus(entry)
     local rule = ns.rules and ns.rules.waitingFor(entry)   -- FR-RL-038
-    if rule then return string.format(L["RULE -> %s"], rule), {1.00, 0.79, 0.31} end
-    if entry.winners and entry.winners[1] then return string.format(L["%d WINNERS"], table.getn(entry.winners)), {0.45, 0.85, 0.55} end
-    if entry.winner then return entry.winner.name, {0.45, 0.85, 0.55} end
-    if entry.endsAt then return string.format(L["%ds LEFT"], math.max(0, math.ceil(entry.endsAt - GetTime()))), {1.00, 0.79, 0.31} end
+    if rule then return string.format(L["RULE -> %s"], rule), "roll" end
+    if entry.winners and entry.winners[1] then return string.format(L["%d WINNERS"], table.getn(entry.winners)), "good" end
+    if entry.winner then return entry.winner.name, "good" end
+    if entry.endsAt then return string.format(L["%ds LEFT"], math.max(0, math.ceil(entry.endsAt - GetTime()))), "roll" end
     if entry.nobody then return L["NOBODY"], NOBODY_COLOR end
-    return string.format(L["%d ROLLS"], core.activeRollCount(entry)), {0.58, 0.72, 0.80}
+    return string.format(L["%d ROLLS"], core.activeRollCount(entry)), "count"
 end
 
 -- allNobody: every copy of an open bundle was rolled and nobody won it.
@@ -420,7 +435,7 @@ local function drawItems()
     local lines, openCount = lootLines()
     local selected = core.selectedEntry()
     itemOffset = math.max(0, math.min(itemOffset, table.getn(lines) - table.getn(itemRows)))
-    ns.setPrimary(bossSwitch, ns.groupedByBoss and ns.groupedByBoss() or false)
+    ns.setSwitch(bossSwitch, ns.groupedByBoss and ns.groupedByBoss(), true)
     itemPane.heading:SetText(openCount > 0 and string.format(L["LOOT (%d)  |  %d OPEN"], table.getn(core.active()), openCount)
         or string.format(L["LOOT (%d)"], table.getn(core.active())))
     for i, row in ipairs(itemRows) do
@@ -431,7 +446,7 @@ local function drawItems()
         elseif line.heading then
             row:SetText(line.heading)
             local color = line.boss and BOSS_COLOR or OPEN_COLOR   -- boss headings (FR-RL-043) in gold
-            row.text:SetTextColor(color[1], color[2], color[3])
+            ns.color(row.text, color)
             row.columns[1]:SetText("")
             row.columns[2]:SetText("")
             ns.highlight(row, "heading")
@@ -441,7 +456,7 @@ local function drawItems()
             local itemID = core.itemIDFromLink(item)
             local count = line.entry and line.entry.count or line.records and table.getn(line.records) or 1
             row:SetText((count > 1 and (count .. "x ") or "") .. item)
-            row.text:SetTextColor(0.82, 0.91, 0.96)
+            ns.color(row.text, "text")
             local text, color
             if line.entry then text, color = entryStatus(line.entry)
             elseif line.record and line.record.nobody then text, color = L["NOBODY"], NOBODY_COLOR
@@ -449,10 +464,10 @@ local function drawItems()
             elseif allNobody(line.records) then text, color = L["NOBODY"], NOBODY_COLOR
             else text, color = "", OPEN_COLOR end
             row.columns[1]:SetText(text)
-            row.columns[1]:SetTextColor(color[1], color[2], color[3])
+            ns.color(row.columns[1], color)
             local wished = table.getn(core.wishersOf(itemID))
             row.columns[2]:SetText(core.knowsWishlists() and string.format(L["WL %d"], wished) or "")
-            if wished > 0 then row.columns[2]:SetTextColor(0.45, 0.85, 0.55) else row.columns[2]:SetTextColor(0.5, 0.5, 0.5) end
+            if wished > 0 then ns.color(row.columns[2], "good") else ns.color(row.columns[2], "grey") end
             local isSelected = (line.entry and line.entry == selected) or (line.record and line.record == openRecord)
                 or (line.records and openBundle and line.records[1] == openBundle[1])
             ns.highlight(row, isSelected and "selected" or ((line.record or line.records) and "open") or nil)
@@ -491,9 +506,9 @@ local function drawRolls(entry)
             if not r.note then ns.classColor(row.text, r.name) end
             row.columns[1]:SetText(tostring(r.value))
             row.columns[2]:SetText(r.kind and not r.note and r.kind ~= "boe" and tostring(r.tally or 0) or "")
-            if r.note then row.columns[1]:SetTextColor(0.45, 0.45, 0.45)
-            elseif isWinner then row.columns[1]:SetTextColor(0.45, 0.85, 0.55)
-            else row.columns[1]:SetTextColor(1.00, 0.79, 0.31) end
+            if r.note then ns.color(row.columns[1], "off")
+            elseif isWinner then ns.color(row.columns[1], "good")
+            else ns.color(row.columns[1], "roll") end
             ns.highlight(row, isWinner and "winner" or (r.note and "muted") or nil)
             row:Show()
         else
@@ -561,9 +576,16 @@ local function drawHandOut(enabled, primary)
     ns.setPrimary(deButton, enabled and primary == "de")
 end
 
+-- timed: the ledger items behind a line that carry its loot time (FR-RL-087).
+local function timed(entry, record, records)
+    if entry and entry.disenchanter then return {} end
+    return entry and (entry.records or { entry.record or entry }) or records or { record }
+end
+
 local function drawDetail()
     local entry = core.selectedEntry()
     if entry then openRecord, openBundle = nil, nil end
+    lootedLine:SetText(ns.lootTime.line(timed(entry, openRecord, openBundle)) or "")
     local mayEdit = (not ns.mayEdit or ns.mayEdit()) and true or false
     local rolling = entry and entry.endsAt and not entry.winner
     drawRaidBar(mayEdit)
@@ -734,6 +756,8 @@ itemRows.each(function(row)
             GameTooltip:AddLine(string.format(L["%d tokens"], table.getn(line.records)), 0.85, 0.62, 1.00, true)
         end
         if ns.addSourceLine then ns.addSourceLine(line.entry or line.record or line.records[1]) end   -- FR-RL-040
+        local looted = ns.lootTime.line(timed(line.entry, line.record, line.records))   -- FR-RL-087
+        if looted then GameTooltip:AddLine(looted, 0.8, 0.8, 0.8) end
         GameTooltip:Show()
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -885,28 +909,28 @@ addItem:SetPoint("TOPLEFT", itemPane, "TOPRIGHT", 4, 0)
 addItem:SetFrameStrata("DIALOG")
 addItem:SetToplevel(true)
 addItem:EnableMouse(true)
-ns.makeBackdrop(addItem, 0.018, 0.031, 0.055, 0.98)
+ns.style(addItem, "dialog")
 addItem:Hide()
-local addTitle = ns.label(addItem, "GameFontNormal", 12, {1.00, 0.80, 0.32})
+local addTitle = ns.label(addItem, "GameFontNormal", 12, "heading")
 addTitle:SetPoint("TOPLEFT", addItem, "TOPLEFT", 12, -10)
 addTitle:SetText(L["ADD ITEM"])
 local addClose = ns.flatButton(addItem, "X", 22, "RaidLedgerAddItemClose")
 addClose:SetHeight(18)
 addClose:SetPoint("TOPRIGHT", addItem, "TOPRIGHT", -10, -8)
-local addHint = ns.label(addItem, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local addHint = ns.label(addItem, "GameFontNormalSmall", 9, "hint")
 addHint:SetPoint("TOPLEFT", addItem, "TOPLEFT", 12, -30)
 addHint:SetPoint("RIGHT", addItem, "RIGHT", -12, 0)
 addHint:SetJustifyH("LEFT")
 addHint:SetWordWrap(false)
 addHint:SetText(L["Shift-click the item, then type who has it:"])
 -- The edit box template draws its border 6 px left of the frame.
-local addLink = CreateFrame("EditBox", "RaidLedgerAddItemLink", addItem, "InputBoxTemplate")
+local addLink = ns.inputBox("RaidLedgerAddItemLink", addItem)
 addLink:SetPoint("TOPLEFT", addItem, "TOPLEFT", 18, -46)
 addLink:SetPoint("RIGHT", addItem, "RIGHT", -12, 0)
 addLink:SetHeight(22)
 addLink:SetAutoFocus(false)
 addLink:SetMaxLetters(200)
-local addHolder = CreateFrame("EditBox", "RaidLedgerAddItemHolder", addItem, "InputBoxTemplate")
+local addHolder = ns.inputBox("RaidLedgerAddItemHolder", addItem)
 addHolder:SetPoint("TOPLEFT", addItem, "TOPLEFT", 18, -76)
 addHolder:SetWidth(160)
 addHolder:SetHeight(22)
@@ -963,13 +987,13 @@ masterLoot:SetMovable(true)
 masterLoot:RegisterForDrag("LeftButton")
 masterLoot:SetScript("OnDragStart", function(self) self:StartMoving() end)
 masterLoot:SetScript("OnDragStop", function(self) self:StopMovingOrSizing() end)
-ns.makeBackdrop(masterLoot, 0.018, 0.031, 0.055, 0.98)
+ns.style(masterLoot, "dialog")
 masterLoot:Hide()
 
 -- This is an independent UIParent window, so it does not inherit Ledger's scale.
 function ui.setMasterLootScale(scale) masterLoot:SetScale(scale) end
 
-local masterTitle = ns.label(masterLoot, "GameFontNormal", 12, {1.00, 0.80, 0.32})
+local masterTitle = ns.label(masterLoot, "GameFontNormal", 12, "heading")
 masterTitle:SetPoint("TOPLEFT", masterLoot, "TOPLEFT", 12, -10)
 masterTitle:SetText(L["MASTER LOOT ITEMS"])
 local masterClose = ns.flatButton(masterLoot, "X", 22, "RaidLedgerMasterLootClose")
@@ -1010,15 +1034,15 @@ local masterMembers = CreateFrame("Frame", "RaidLedgerMasterLootMembers", master
 masterMembers:SetPoint("TOPLEFT", masterLoot, "TOPLEFT", 3, -3)
 masterMembers:SetPoint("BOTTOMRIGHT", masterLoot, "BOTTOMRIGHT", -3, 3)
 masterMembers:SetFrameStrata("FULLSCREEN_DIALOG")
-ns.makeBackdrop(masterMembers, 0.025, 0.052, 0.078, 1)
+ns.style(masterMembers, "popup")
 masterMembers:EnableMouse(true)
 masterMembers:Hide()
 local hideMasterMembers
-masterMembers.caption = ns.label(masterMembers, "GameFontNormalSmall", 10, {0.94, 0.97, 1.00})
+masterMembers.caption = ns.label(masterMembers, "GameFontNormalSmall", 10, "strong")
 masterMembers.caption:SetPoint("TOPLEFT", masterMembers, "TOPLEFT", 12, -10)
 masterMembers.cells = {}
 for group = 1, 5 do
-    local heading = ns.label(masterMembers, "GameFontNormalSmall", 9, {1.00, 0.80, 0.32})
+    local heading = ns.label(masterMembers, "GameFontNormalSmall", 9, "heading")
     heading:SetPoint("TOPLEFT", masterMembers, "TOPLEFT", 10 + (group - 1) * 90, -30)
     heading:SetText(string.format(L["GROUP %d"], group))
     masterMembers.cells[group] = {}
@@ -1171,6 +1195,7 @@ events:SetScript("OnEvent", function()
         for row = 1, 5 do ForgeTestBridge:RegisterFrame("RaidLedgerMasterLootMember1_" .. row, masterMembers.cells[1][row]) end
         ForgeTestBridge:RegisterFrame("RaidLedgerItem", itemTitle)
         ForgeTestBridge:RegisterFrame("RaidLedgerRollDetail", stateLine)
+        ForgeTestBridge:RegisterFrame("RaidLedgerItemLooted", lootedLine)   -- FR-RL-087
         ForgeTestBridge:RegisterFrame("RaidLedgerRollHeading", itemPane.heading)
         ForgeTestBridge:RegisterFrame("RaidLedgerAward", giveButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItemOpen", addOpen)
@@ -1178,6 +1203,7 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerAddItem", addItem)
         ForgeTestBridge:RegisterFrame("RaidLedgerRecipient", recipientBox)
         ForgeTestBridge:RegisterFrame("RaidLedgerRulesLine", rulesLine)   -- FR-RL-070
+        ForgeTestBridge:RegisterFrame("RaidLedgerRulesOpen", rulesOpen)
         ForgeTestBridge:RegisterFrame("RaidLedgerStart", startButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerFreeRoll", freeButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerDisenchant", deButton)

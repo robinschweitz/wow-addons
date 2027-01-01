@@ -116,7 +116,7 @@ test("FR-RL-062 a 40-player raid fills eight groups; the add-item and rule boxes
     expect(forge.text("RaidLedgerAddItemHolder")).toBe("Raider06")
 
     forge.slash("/ledger settings")
-    if not forge.frame("RaidLedgerRulesWindow"):IsShown() then forge.click("RaidLedgerRulesButton") end
+    forge.click("RaidLedgerRulesButton")
     forge.click("RaidLedgerRuleNameRaid")
     forge.click("RaidLedgerRaidPicker1_1")
     expect(forge.text("RaidLedgerRuleName")).toBe("Tester")

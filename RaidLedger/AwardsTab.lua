@@ -15,9 +15,9 @@ local awardOffset, logOffset = 0, 0
 local boxRecord, boxRecipient    -- what the recipient box was last filled with
 
 local STATE_COLORS = {
-    given = {0.45, 0.85, 0.55}, held = {1.00, 0.82, 0.30},
-    manual = {0.58, 0.79, 0.88}, deleted = {0.45, 0.45, 0.45}, parked = {0.85, 0.62, 1.00},
-    disenchanted = {0.75, 0.55, 1.00}, bank = {0.95, 0.85, 0.45},
+    given = "good", held = "held",
+    manual = "neutral", deleted = "off", parked = "open",
+    disenchanted = "disenchant", bank = "bank",
 }
 
 local function stateText(record)
@@ -33,21 +33,28 @@ end
 -- Award list
 ---------------------------------------------------------------------------
 local list = ns.pane(panel, 0, 0, LEFT_WIDTH, nil, "RaidLedgerHistoryPane")
-local exportButton = ns.flatButton(list, L["EXPORT"], 70, "RaidLedgerExport")
+local exportButton = ns.flatButton(list, L["EXPORT"], 58, "RaidLedgerExport")
 exportButton:SetHeight(18)
 exportButton:SetPoint("TOPRIGHT", list, "TOPRIGHT", -8, -6)
-local newRaidButton = ns.flatButton(list, L["NEW RAID"], 86)
+local newRaidButton = ns.flatButton(list, L["NEW RAID"], 78)
 newRaidButton:SetHeight(18)
-newRaidButton:SetPoint("RIGHT", exportButton, "LEFT", -6, 0)
+newRaidButton:SetPoint("RIGHT", exportButton, "LEFT", -4, 0)
 -- While a saved raid is shown (HISTORY, FR-RL-024), this button leads back.
 local currentButton = ns.flatButton(list, L["CURRENT RAID"], 104, "RaidLedgerShowCurrent")
 currentButton:SetHeight(18)
 currentButton:SetPoint("RIGHT", exportButton, "LEFT", -6, 0)
 currentButton:Hide()
 -- Grouping by boss (FR-RL-042): off by default, so the list reads as before.
-local bossButton = ns.flatButton(list, L["BOSS"], 48, "RaidLedgerGroupByBoss")
+local bossButton = ns.flatButton(list, L["BOSS"], 42, "RaidLedgerGroupByBoss")
 bossButton:SetHeight(18)
-local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
+ns.asSwitch(bossButton, 14)
+-- SYNC (FR-RL-089): asks the group for every award of this raid again.
+local syncButton = ns.flatButton(list, L["SYNC"], 42, "RaidLedgerSyncAwards")
+syncButton:SetHeight(18)
+syncButton:SetPoint("RIGHT", bossButton, "LEFT", -4, 0)
+syncButton:SetScript("OnClick", function() core.sync() end)
+ns.tip(syncButton, L["Ask the group for all awards of this raid again (after a logout or a lost connection)"])
+local emptyText = ns.label(list, "GameFontNormalSmall", 11, "empty")
 emptyText:SetPoint("CENTER", list, "CENTER", 0, 10)
 emptyText:SetText(L["No awards recorded in this ledger."])
 
@@ -78,20 +85,24 @@ local titleButton = CreateFrame("Button", nil, detail)
 titleButton:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -28)
 titleButton:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
 titleButton:SetHeight(18)
-local awardTitle = ns.label(titleButton, "GameFontHighlight", 12, {0.94, 0.97, 1.00})
+local awardTitle = ns.label(titleButton, "GameFontHighlight", 12, "strong")
 awardTitle:SetAllPoints(titleButton)
 awardTitle:SetJustifyH("LEFT")
 awardTitle:SetWordWrap(false)
-local nowLine = ns.label(detail, "GameFontNormalSmall", 10, {0.45, 0.68, 0.80})
+local nowLine = ns.label(detail, "GameFontNormalSmall", 10, "info")
 nowLine:SetPoint("TOPLEFT", titleButton, "BOTTOMLEFT", 0, -4)
 nowLine:SetPoint("RIGHT", titleButton, "RIGHT", 0, 0)
 nowLine:SetHeight(14)
 nowLine:SetJustifyH("LEFT")
 nowLine:SetWordWrap(false)
 
-local countsLabel = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local countsLabel = ns.label(detail, "GameFontNormalSmall", 9, "hint")
 countsLabel:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -72)
 countsLabel:SetText(L["COUNTS AS"])
+-- When it was looted (FR-RL-087): here and in the tooltip; the rows show no time.
+local lootedLine = ns.label(detail, "GameFontNormalSmall", 10, "value", "RaidLedgerAwardLooted")
+lootedLine:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -70)
+lootedLine:SetJustifyH("RIGHT")
 local specButtons = {}
 -- The kinds an award can count as; the raid's roll mode decides which are shown (FR-RL-079).
 for i, spec in ipairs({ { "ms", L["MAIN"], L["The award counts in the winner's main-spec tally"] },
@@ -128,10 +139,10 @@ local function placeSpecs()
     end
 end
 
-local recipientHint = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local recipientHint = ns.label(detail, "GameFontNormalSmall", 9, "hint")
 recipientHint:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, -112)
 recipientHint:SetText(L["RECIPIENT NAME"])
-local recipientBox = CreateFrame("EditBox", "RaidLedgerAwardRecipient", detail, "InputBoxTemplate")
+local recipientBox = ns.inputBox("RaidLedgerAwardRecipient", detail)
 recipientBox:SetPoint("TOPLEFT", detail, "TOPLEFT", 18, -124)
 recipientBox:SetPoint("TOPRIGHT", detail, "TOP", -3, -124)
 recipientBox:SetHeight(22)
@@ -149,24 +160,24 @@ changeButton:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -124)
 local parkButton = ns.flatButton(detail, L["BACK TO LOOT"], 140, "RaidLedgerAwardPark")
 parkButton:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -152)
 parkButton:SetPoint("TOPRIGHT", detail, "TOP", -3, -152)
-ns.makeBackdrop(parkButton, 0.20, 0.12, 0.30, 0.98)
+ns.style(parkButton, "button", "later")
 local removeButton = ns.flatButton(detail, L["REMOVE"], 90, "RaidLedgerRemove")
 removeButton:SetPoint("TOPLEFT", detail, "TOP", 3, -152)
 removeButton:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -12, -152)
-ns.makeBackdrop(removeButton, 0.28, 0.10, 0.10, 0.98)
+ns.style(removeButton, "button", "danger")
 -- Trade the winner the items the player holds for them (FR-RL-066).
 -- It sits at the right of the pane's heading, so the roll log keeps its rows.
 local tradeButton = ns.flatButton(detail, L["TRADE (%d)"], 110, "RaidLedgerAwardTrade")
 tradeButton:SetHeight(18)
 tradeButton:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -10, -6)
-ns.makeBackdrop(tradeButton, 0.10, 0.26, 0.14, 0.98)
+ns.style(tradeButton, "button", "trade")
 tradeButton:SetScript("OnClick", function()
     local record = core.editing()
     if record and ns.tradeWith then ns.tradeWith(record.recipient) end
 end)
 ns.tip(tradeButton, L["Trade the winner: opens a trade and puts every item you hold for them in the window"])
 
-local logHeading = ns.label(detail, "GameFontNormal", 10, {1.00, 0.80, 0.32})
+local logHeading = ns.label(detail, "GameFontNormal", 10, "heading")
 logHeading:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -188)
 local logRows = ns.rowList(function(i)
     -- RaidLedgerRoll1..: the names the live test plans use for the roll log.
@@ -175,7 +186,7 @@ local logRows = ns.rowList(function(i)
     row:SetPoint("RIGHT", detail, "RIGHT", -10, 0)
     return row
 end)
-local noLog = ns.label(detail, "GameFontNormalSmall", 10, {0.42, 0.61, 0.70})
+local noLog = ns.label(detail, "GameFontNormalSmall", 10, "empty")
 noLog:SetPoint("TOPLEFT", detail, "TOPLEFT", 16, -LOG_TOP - 4)
 noLog:SetPoint("RIGHT", detail, "RIGHT", -16, 0)
 noLog:SetJustifyH("LEFT")
@@ -185,10 +196,10 @@ noLog:SetJustifyH("LEFT")
 ---------------------------------------------------------------------------
 local exportView = CreateFrame("Frame", "RaidLedgerExportPanel", panel)
 exportView:SetAllPoints(panel)
-ns.makeBackdrop(exportView, 0.035, 0.070, 0.105, 0.97)
+ns.style(exportView, "pane")
 exportView:SetFrameLevel(panel:GetFrameLevel() + 10)
 exportView:Hide()
-local exportHeading = ns.label(exportView, "GameFontNormal", 11, {1.00, 0.80, 0.32})
+local exportHeading = ns.label(exportView, "GameFontNormal", 11, "heading")
 exportHeading:SetPoint("TOPLEFT", exportView, "TOPLEFT", 12, -11)
 exportHeading:SetText(string.format(L["WEBSITE EXPORT  (%s LOOT)"], core.EXPORT_FORMAT))
 local backButton = ns.flatButton(exportView, L["BACK"], 70)
@@ -196,7 +207,7 @@ backButton:SetPoint("TOPRIGHT", exportView, "TOPRIGHT", -12, -34)
 local exportBack = CreateFrame("Frame", nil, exportView)
 exportBack:SetPoint("TOPLEFT", exportView, "TOPLEFT", 10, -66)
 exportBack:SetPoint("BOTTOMRIGHT", exportView, "BOTTOMRIGHT", -10, 10)
-ns.makeBackdrop(exportBack, 0.01, 0.02, 0.03, 0.98)
+ns.style(exportBack, "field")
 local exportScroll = CreateFrame("ScrollFrame", nil, exportBack)
 exportScroll:SetPoint("TOPLEFT", exportBack, "TOPLEFT", 8, -8)
 exportScroll:SetPoint("BOTTOMRIGHT", exportBack, "BOTTOMRIGHT", -8, 8)
@@ -299,10 +310,11 @@ local function drawList()
     local past = raid ~= core.current()
     if past then heading = string.format(L["RAID %s (%d)"], core.raidLabel(raid, true), total) end
     list.heading:SetText(heading)
-    if past then newRaidButton:Hide() currentButton:Show() else currentButton:Hide() newRaidButton:Show() end
+    if past then newRaidButton:Hide() syncButton:Hide() currentButton:Show()
+    else currentButton:Hide() newRaidButton:Show() syncButton:Show() end
     bossButton:ClearAllPoints()
-    bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -6, 0)
-    ns.setPrimary(bossButton, groupedByBoss())
+    bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -4, 0)
+    ns.setSwitch(bossButton, groupedByBoss(), true)
     local selected = selectedRecord()
     local delivered = ns.deliveries and ns.deliveries(core.shownRaid()) or {}
     for i, row in ipairs(awardRows) do
@@ -317,12 +329,12 @@ local function drawList()
             ns.highlight(row, "heading")
             row:Show()
         elseif record then
-            local text = string.format("#%d  %s  %s", record.id, record.time or "", record.item)
+            local text = string.format("#%d  %s", record.id, record.item)   -- no time: it is in the details and the tooltip (FR-RL-087)
             if record.state == "deleted" then text = "|cff777777" .. string.gsub(text, "|c%x%x%x%x%x%x%x%x", "") .. "|r" end
             row:SetText(text)
             local state, color = stateText(record)
             row.columns[1]:SetText(state)
-            row.columns[1]:SetTextColor(color[1], color[2], color[3])
+            ns.color(row.columns[1], color)
             row.columns[2]:SetText(record.recipient or "")
             ns.classColor(row.columns[2], record.recipient)
             local mark = delivered[record]
@@ -367,9 +379,9 @@ local function drawLog(record)
             row:SetText(text)
             if not r.note then ns.classColor(row.text, r.name) end
             row.columns[1]:SetText(tostring(r.value))
-            if r.note then row.columns[1]:SetTextColor(0.45, 0.45, 0.45)
-            elseif r == winner then row.columns[1]:SetTextColor(0.45, 0.85, 0.55)
-            else row.columns[1]:SetTextColor(1.00, 0.79, 0.31) end
+            if r.note then ns.color(row.columns[1], "off")
+            elseif r == winner then ns.color(row.columns[1], "good")
+            else ns.color(row.columns[1], "roll") end
             ns.highlight(row, r == winner and "winner" or (r.note and "muted") or nil)
             row:Show()
         else
@@ -394,6 +406,7 @@ local function drawDetail()
         and table.getn(ns.heldFor(record.recipient)) or 0
     tradeButton:SetText(string.format(L["TRADE (%d)"], toTrade))
     ns.setEnabled(tradeButton, toTrade > 0)
+    lootedLine:SetText(ns.lootTime.line({ record }) or "")
     if not record then
         awardTitle:SetText(L["Select an award on the left"])
         nowLine:SetText(L["Here you change its recipient, its tally, or remove it."])
@@ -426,8 +439,7 @@ local function drawDetail()
         local current = button.spec == own
         if roster.offers(button.spec, own, core.shownRaid()) then button:Show() else button:Hide() end
         ns.setEnabled(button, mayEdit and countable)
-        button:SetBackdropColor(current and 0.12 or 0.08, current and 0.36 or 0.25, current and 0.20 or 0.34, 0.98)
-        button:GetFontString():SetTextColor(current and 0.55 or 0.70, current and 1.00 or 0.93, current and 0.65 or 1.00)
+        ns.tone(button, current and "chosen" or nil)
     end
     placeSpecs()
     changeButton:SetText(deleted and L["RESTORE + SET"] or L["CHANGE RECIPIENT"])
@@ -523,6 +535,9 @@ awardRows.each(function(row)
                 kind = record.spec, low = record.low, high = record.high }) or L["spec unknown"]), 0.8, 0.8, 0.8)
         end
         if ns.addSourceLine then ns.addSourceLine(record) end   -- FR-RL-040
+        local recorded = ns.lootTime.recorded(record)   -- FR-RL-087: an older award has only this one
+        if record.lootedAt then GameTooltip:AddLine(ns.lootTime.line({ record }), 0.8, 0.8, 0.8) end
+        if recorded then GameTooltip:AddLine(recorded, 0.8, 0.8, 0.8) end
         local mark = ns.deliveries and ns.deliveries(core.shownRaid())[record]   -- FR-RL-072
         if mark == "has" then
             GameTooltip:AddLine(string.format(L["%s has the item."], record.recipient), 0.45, 0.85, 0.55)
@@ -650,8 +665,10 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardPark", parkButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardTrade", tradeButton)                    -- FR-RL-066
         ForgeTestBridge:RegisterFrame("RaidLedgerGroupByBoss", bossButton)                    -- FR-RL-042
+        ForgeTestBridge:RegisterFrame("RaidLedgerSyncAwards", syncButton)                     -- FR-RL-089
         ForgeTestBridge:RegisterFrame("RaidLedgerBossMenu1", RaidLedgerBossMenu1)             -- FR-RL-063
         ForgeTestBridge:RegisterFrame("RaidLedgerHistory1Received", awardRows[1].received)    -- FR-RL-072
+        ForgeTestBridge:RegisterFrame("RaidLedgerAwardLooted", lootedLine)                    -- FR-RL-087
         ForgeTestBridge:RegisterFrame("RaidLedgerRemove", removeButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardLogHeading", logHeading)
         for _, button in ipairs(specButtons) do ForgeTestBridge:RegisterFrame("RaidLedgerSpec" .. button.spec, button) end

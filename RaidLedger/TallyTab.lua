@@ -17,7 +17,7 @@ local COUNTERS = {
     { key = "tos", tokens = true, spec = "os", caption = L["Tokens off spec"] },
     { key = "fr", caption = L["Focus wins (shown only)"] },   -- FR-RL-079: nothing ranks by them
 }
-local CORRECTED = { 1.00, 0.86, 0.45 }
+local CORRECTED = "accent"
 
 local panel = CreateFrame("Frame", "RaidLedgerTallyTab")
 local playerOffset, selectedName = 0, nil
@@ -26,14 +26,14 @@ local list = ns.pane(panel, 0, 0, LEFT_WIDTH, nil, "RaidLedgerTallyList")
 list.heading:SetText(L["TALLY THIS RAID"])
 local columnHeads = {}
 for i, caption in ipairs({ L["TOK. OS"], L["TOK. MS"], L["ITEMS OS"], L["ITEMS MS"], L["FOCUS"] }) do
-    local head = ns.label(list, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+    local head = ns.label(list, "GameFontNormalSmall", 9, "column")
     head:SetPoint("TOPRIGHT", list, "TOPRIGHT", -16 - (i - 1) * 62, -32)
     head:SetWidth(56)
     head:SetJustifyH("RIGHT")
     head:SetText(caption)
     columnHeads[i] = head
 end
-local nameHead = ns.label(list, "GameFontNormalSmall", 9, {0.55, 0.72, 0.80})
+local nameHead = ns.label(list, "GameFontNormalSmall", 9, "column")
 nameHead:SetPoint("TOPLEFT", list, "TOPLEFT", 17, -32)
 nameHead:SetText(L["PLAYER"])
 
@@ -43,18 +43,18 @@ local playerRows = ns.rowList(function(i)
     row:SetPoint("RIGHT", list, "RIGHT", -10, 0)
     return row
 end)
-local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
+local emptyText = ns.label(list, "GameFontNormalSmall", 11, "empty")
 emptyText:SetPoint("CENTER", list, "CENTER", 0, 10)
 emptyText:SetText(L["Nobody in the group and no awards yet."])
 
 local detail = ns.pane(panel, 0, 0, nil, nil, "RaidLedgerTallyDetail")
 ns.sideBySide(list, detail, LEFT_WIDTH)
 detail.heading:SetText(L["SELECTED PLAYER"])
-local playerTitle = ns.label(detail, "GameFontHighlight", 13, {0.94, 0.97, 1.00})
+local playerTitle = ns.label(detail, "GameFontHighlight", 13, "strong")
 playerTitle:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -28)
 playerTitle:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
 playerTitle:SetJustifyH("LEFT")
-local hint = ns.label(detail, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
+local hint = ns.label(detail, "GameFontNormalSmall", 9, "hint")
 hint:SetPoint("TOPLEFT", detail, "TOPLEFT", 12, -48)
 hint:SetPoint("RIGHT", detail, "RIGHT", -12, 0)
 hint:SetHeight(24)
@@ -66,10 +66,10 @@ hint:SetText(L["- / + corrects a counter (e.g. loot from before the ledger). Sha
 local counterRows = {}
 for i, counter in ipairs(COUNTERS) do
     local y = -80 - (i - 1) * 26
-    local caption = ns.label(detail, "GameFontNormalSmall", 10, {0.75, 0.85, 0.92})
+    local caption = ns.label(detail, "GameFontNormalSmall", 10, "value")
     caption:SetPoint("TOPLEFT", detail, "TOPLEFT", 14, y - 5)
     caption:SetText(counter.caption)
-    local value = ns.label(detail, "GameFontNormal", 11, {0.94, 0.97, 1.00})
+    local value = ns.label(detail, "GameFontNormal", 11, "strong")
     value:SetPoint("TOPRIGHT", detail, "TOPRIGHT", -78, y - 4)
     value:SetWidth(60)
     value:SetJustifyH("RIGHT")
@@ -85,7 +85,7 @@ end
 local resetButton = ns.flatButton(detail, L["RESET CORRECTIONS"], 150, "RaidLedgerTallyReset")
 resetButton:SetHeight(20)
 
-local awardsHeading = ns.label(detail, "GameFontNormal", 10, {1.00, 0.80, 0.32})
+local awardsHeading = ns.label(detail, "GameFontNormal", 10, "heading")
 local awardRows = ns.rowList(function(i)
     local row = ns.listRow(detail, 0, { 34 }, "RaidLedgerTallyAward" .. i)
     row:SetPoint("TOPLEFT", awardsHeading, "TOPLEFT", -2, -16 - (i - 1) * ns.ROW_HEIGHT)
@@ -167,9 +167,9 @@ local function drawList()
             for column, key in ipairs({ "tos", "tms", "os", "ms", "fr" }) do
                 local cell = row.columns[column]
                 cell:SetText(key == "fr" and not focusShown and "" or tostring(c[key].total) .. (c[key].fix ~= 0 and "*" or ""))
-                if c[key].fix ~= 0 then cell:SetTextColor(CORRECTED[1], CORRECTED[2], CORRECTED[3])
-                elseif c[key].total > 0 then cell:SetTextColor(0.94, 0.97, 1.00)
-                else cell:SetTextColor(0.45, 0.55, 0.62) end
+                if c[key].fix ~= 0 then ns.color(cell, CORRECTED)
+                elseif c[key].total > 0 then ns.color(cell, "strong")
+                else ns.color(cell, "zero") end
             end
             ns.highlight(row, ns.lower(name) == ns.lower(selectedName or "") and "selected" or nil)
             row:Show()
@@ -193,7 +193,7 @@ local function drawDetail()
     local mayEdit = not ns.mayEdit or ns.mayEdit()
     if not selectedName then
         playerTitle:SetText(L["Select a player on the left"])
-        playerTitle:SetTextColor(0.94, 0.97, 1.00)
+        ns.color(playerTitle, "strong")
         for _, row in ipairs(counterRows) do
             row.value:SetText("")
             ns.setEnabled(row.minus, false)
@@ -213,9 +213,9 @@ local function drawDetail()
         row.value:SetText(value.fix ~= 0 and string.format("%d (%+d)", value.total, value.fix) or tostring(value.total))
         if value.fix ~= 0 then
             anyFix = true
-            row.value:SetTextColor(CORRECTED[1], CORRECTED[2], CORRECTED[3])
+            ns.color(row.value, CORRECTED)
         else
-            row.value:SetTextColor(0.94, 0.97, 1.00)
+            ns.color(row.value, "strong")
         end
         ns.setEnabled(row.minus, mayEdit and value.total > 0)
         ns.setEnabled(row.plus, mayEdit)

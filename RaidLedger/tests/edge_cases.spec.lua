@@ -61,6 +61,7 @@ end)
 
 test("FR-RL-050 in a party (not a raid) roll announcements reach the party", function()
     forge.party({ "Alice", "Bob" })
+    forge.slash("/ledger newraid confirm")   -- the raid from before the group would ask first (FR-RL-088)
     forge.openLoot({ { id = 20513 } })
     forge.slash("/ledger start")
     expect(sentTo("PARTY", "/rnd now!")).toBe(true)

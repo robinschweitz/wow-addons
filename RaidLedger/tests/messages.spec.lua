@@ -32,6 +32,7 @@ end
 -- The messages change nothing: saved data, messages sent and errors stay as they were.
 local function unchanged(...)
     local messages = { ... }
+    forge.advance(7, 0.25)   -- a hello about an earlier test's raid change goes out first (FR-RL-085)
     local before, sent, errors = dump(db()), #forge.addonMessages(), #forge.errors()
     for _, each in ipairs(messages) do receive(each[1], each[2], each[3]) end
     forge.advance(3, 0.25)
@@ -41,7 +42,7 @@ local function unchanged(...)
 end
 
 -- A raid key like the master looter's; an empty ledger follows the first raid it hears of.
-local SESSION = "Alice-1281052000"
+local SESSION = "Alice-1281059000"
 local function award(n, recipient)
     return "A;" .. SESSION .. ";Alice;" .. n .. ";1;1281052900;20513;;" .. recipient .. ";given;1;ms;50;1;100;" .. recipient .. ";1;;12:01"
 end
@@ -58,6 +59,10 @@ end)
 
 test("MSG-RL-1 malformed award lines are dropped", function()
     unchanged({ "A;" .. SESSION .. ";Alice;x;1;;;", "Alice" }, { "A", "Alice" }, { "A;" .. SESSION, "Alice" },
+        -- fields 6 and 22, the award's and the loot time (FR-RL-087): whole numbers with at most 10 digits
+        { award(10, "Bob") .. ";;;soon", "Alice" }, { award(11, "Bob") .. ";;;12345678901", "Alice" },
+        { award(12, "Bob") .. ";;;-5", "Alice" }, { award(13, "Bob") .. ";;;1.5", "Alice" },
+        { (string.gsub(award(14, "Bob"), ";1281052900;", ";1e300;")), "Alice" },
         { "A;" .. SESSION .. ";Alice;2;1;notatime;abc;;Bob;given;1;ms;50;1;100;Bob;1;;12:01", "Alice" },
         -- field 21, the raid instance's ID (FR-RL-077): digits:digits, each at most 10 digits
         { award(6, "Bob") .. ";;x:1", "Alice" }, { award(7, "Bob") .. ";;12345678901:1", "Alice" },
@@ -190,7 +195,7 @@ end)
 
 test("MSG-RL-14 malformed requests for awards get no answer", function()
     unchanged({ "M", "Alice" }, { "M;" .. SESSION .. ";Alice;Tester;", "Alice" },
-        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-1;Alice;Tester;1", "Alice" },
+        { "M;" .. SESSION .. ";Alice;Tester;1:2", "Alice" }, { "M;Other-" .. (time() - 600) .. ";Alice;Tester;1", "Alice" },
         { "M;" .. SESSION .. ";Alice;Tester;1;2", "Alice" })
 end)
 
@@ -229,11 +234,29 @@ test("MSG-RL-16 malformed new-raid messages are dropped", function()
     local now = time()
     unchanged({ "N", "Alice" }, { "N;", "Alice" }, { "N;Alice", "Alice" }, { "N;Bob-" .. now, "Alice" },
         { "N;Alice-" .. (now + 3600), "Alice" }, { "N;Alice-abc", "Alice" }, { "N;Alice-" .. now .. ";x", "Alice" },
-        { "N;Alice-1", "Alice" }, { "N;Alice-1e9", "Alice" }, { "N;|cffff0000Alice|r-" .. now, "Alice" },
+        { "N;Alice-" .. (now - 7200), "Alice" }, { "N;Alice-1e9", "Alice" }, { "N;|cffff0000Alice|r-" .. now, "Alice" },
         { "N;Alice-" .. now .. "-1", "Alice" })
 end)
 
 test("MSG-RL-16 unauthorized new-raid messages are dropped", function()
     local now = time()
     unchanged({ "N;Stranger-" .. now, "Stranger" }, { "N;Bob-" .. now, "Bob" })
+end)
+
+test("MSG-RL-18 malformed master-looter choices are dropped", function()
+    local at = "ML;" .. (time() + 60) .. ";"
+    unchanged({ "ML", "Alice" }, { at .. "Stranger", "Alice" }, { at, "Alice" }, { "ML;" .. (time() + 60), "Alice" },
+        { at .. "Bob;x", "Alice" }, { at .. "|cffff0000Bob|r", "Alice" }, { at .. "Bob,Alice", "Alice" },
+        { "ML;soon;Bob", "Alice" }, { "ML;-5;Bob", "Alice" }, { "ML;1e9;Bob", "Alice" }, { "ML;;Bob", "Alice" },
+        { "ML;" .. (time() + 3600) .. ";Bob", "Alice" }, { "ML;12345678901;Bob", "Alice" })
+end)
+
+test("MSG-RL-18 unauthorized (FR-RL-086 AC-07) master-looter choices are dropped", function()
+    local at = "ML;" .. (time() + 60) .. ";"
+    unchanged({ at .. "Bob", "Bob" }, { at .. "Bob", "Stranger" }, { at .. "Bob", "Alice", "WHISPER" })
+end)
+
+test("MSG-RL-18 the same choice works when it is valid", function()
+    receive("ML;" .. (time() + 60) .. ";Bob", "Alice")
+    expect(db().looter.name).toBe("Bob")
 end)

@@ -224,7 +224,7 @@ The addons **do not make network requests to the guild website**. Transfers happ
 
 RaidLedger and RaidWishlist are developed here and tested with [Addon Forge](https://github.com/robinschweitz/addon-forge):
 
-- **Offline specs** in `<Addon>/tests/*.spec.lua` run in Forge's headless 3.3.5a emulation, in German and English. The client and the website's zips never load them. GitHub runs them with Forge's static check on every push and pull request (`.github/workflows/forge.yml`, Forge pinned to one commit).
+- **Offline specs** in `<Addon>/tests/*.spec.lua` run in Forge's headless 3.3.5a emulation, in German and English. The client and the website's zips never load them. GitHub runs them with Forge's static check on every push and pull request (`.github/workflows/forge.yml`, Forge pinned to one commit). Raid keys in specs need a real time (`"Alice-" .. (time() - 600)`, never `"Alice-99"`); `python tools/check_spec_sessions.py` finds the others, and GitHub runs it too.
 - **Requirements and live acceptance plans** are in `forge/`: `<Addon>-requirements.md` lists every rule with its status and the spec that proves it; `<Addon>-*-acceptance.json` drive a real 3.3.5a test client on a local AzerothCore test realm.
 
 With Addon Forge installed, from this folder:

@@ -24,7 +24,7 @@ end
 
 local function open(record)
     forge.click("RaidLedgerTabButtonAwards")
-    forge.clickText(string.format("#%d  %s  %s", record.id, record.time, CREST))
+    forge.clickText(string.format("#%d  %s", record.id, CREST))
 end
 
 local function shown(prefix, keys)
