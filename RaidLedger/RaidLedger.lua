@@ -698,6 +698,7 @@ local function recordAward(entry, recipient, state, confirmed)
 end
 
 -- buildExport renders "RS2;LOOT;<raidID>;<recorder>;<startedAt>;<exportedAt>"
+-- (raid ID 0 when none is known: the website imports into the raid staff opened)
 -- followed by "<id>;<awardedAt>;<npcID or ->;<itemID or ->;<recipient>;<state>;
 -- <roll or ->;<ms|os|->;<low-high or ->;<roll winner or ->" per award, oldest
 -- first. The winner tells the website who a held item goes to. The range shows
@@ -3276,8 +3277,8 @@ ns.core = {
         if ns.testMode then return nil end   -- FR-RL-041: test awards never reach the website
         local db = ensureDatabase()
         raid = raid or db
-        if not raid.raidID then return nil end
-        return buildExport(raid.raidID, raid == db and playerName() or raid.recorder or playerName(), raid.startedAt,
+        if table.getn(raid.history) == 0 then return nil end
+        return buildExport(raid.raidID or 0, raid == db and playerName() or raid.recorder or playerName(), raid.startedAt,
             time(), raid.history)
     end,
 }

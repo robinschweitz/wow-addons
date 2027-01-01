@@ -442,7 +442,8 @@ them here is open work (REQUIREMENTS.md FR-14.5).
 - **Status:** Implemented (offline)
 - **Source:** User decision, 2026-10-16 (the core loot rules, listed here on 2026-12-02 for Addon Forge FR-14.5).
 - **Statement:** The ledger MUST export its awards in the `;`-separated RS2 format for the guild website, oldest first, with deleted awards as tombstones and the spec and roll range of each.
-- **Verification:** `corrections_export.spec.lua`, `roll_specs.spec.lua`
+- **Change (2027-01-01, robinschweitz):** the loot and attendance exports MUST NOT ask for the website's raid ID. The header keeps its field, so the format stays RS2: it holds the ID of a read invite list (or `/ledger raid <id>`) when there is one, else `0`. The website imports into the raid staff opened and does not compare the ID (raid-website ADR 135). The RAID ID input is removed; a raid without awards has no loot export and says so.
+- **Verification:** `corrections_export.spec.lua`, `roll_specs.spec.lua`, `attendance_without_id.spec.lua`
 
 ### FR-RL-058 - The ledger is shared with the group
 - **Status:** Implemented (offline)

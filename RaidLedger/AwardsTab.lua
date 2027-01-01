@@ -191,16 +191,6 @@ exportView:Hide()
 local exportHeading = ns.label(exportView, "GameFontNormal", 11, {1.00, 0.80, 0.32})
 exportHeading:SetPoint("TOPLEFT", exportView, "TOPLEFT", 12, -11)
 exportHeading:SetText(string.format(L["WEBSITE EXPORT  (%s LOOT)"], core.EXPORT_FORMAT))
-local raidLabel = ns.label(exportView, "GameFontNormalSmall", 9, {0.45, 0.60, 0.68})
-raidLabel:SetPoint("TOPLEFT", exportView, "TOPLEFT", 12, -40)
-raidLabel:SetText(L["RAID ID"])
-local raidBox = CreateFrame("EditBox", "RaidLedgerRaidID", exportView, "InputBoxTemplate")
-raidBox:SetPoint("LEFT", raidLabel, "RIGHT", 12, 0)
-raidBox:SetWidth(80)
-raidBox:SetHeight(24)
-raidBox:SetAutoFocus(false)
-raidBox:SetNumeric(true)
-raidBox:SetMaxLetters(9)
 local backButton = ns.flatButton(exportView, L["BACK"], 70)
 backButton:SetPoint("TOPRIGHT", exportView, "TOPRIGHT", -12, -34)
 local exportBack = CreateFrame("Frame", nil, exportView)
@@ -241,13 +231,12 @@ end)
 local function drawExport(focus)
     if not exportView:IsShown() then return end
     local raid = core.shownRaid()
-    if not raidBox:HasFocus() then raidBox:SetText(raid.raidID and tostring(raid.raidID) or "") end
     exportText.generated = core.export(raid) or ""
     exportText:SetText(exportText.generated)
     if ns.testMode then
         ui.status(L["No export in test mode."])   -- FR-RL-041
     elseif exportText.generated == "" then
-        ui.status(L["Enter the website's raid ID to build the export."])
+        ui.status(L["No awards to export yet."])
     elseif focus then
         exportText:SetFocus()
         exportText:HighlightText()
@@ -629,16 +618,6 @@ currentButton:SetScript("OnClick", function()
 end)
 exportButton:SetScript("OnClick", function() ui.show(exportView:IsShown() and "awards" or "export") end)
 backButton:SetScript("OnClick", function() ui.show("awards") end)
-raidBox:SetScript("OnTextChanged", function(self)
-    local value = tonumber(self:GetText())
-    local raid = core.shownRaid()
-    if value ~= raid.raidID then
-        if raid == core.current() then ns.setRaidID(value) else raid.raidID = value end
-        drawExport(false)
-    end
-end)
-raidBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() drawExport(true) end)
-raidBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 recipientBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
 recipientBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
 
@@ -653,7 +632,6 @@ ns.tip(changeButton, function()
 end)
 ns.tip(parkButton, L["Back to BEUTE as an open item with whoever holds it: roll it again or hand it out there"])
 ns.tip(removeButton, L["Remove the award (the export keeps it as removed)"])
-ns.tip(raidBox, L["The raid's ID on the website (in its address)"])
 ns.tip(backButton, L["Back to the awards"])
 ns.tip(exportText, L["Ctrl+C copies the export; paste it into the website's loot import"])
 

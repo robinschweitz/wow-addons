@@ -76,11 +76,14 @@ test("/ledger del removes an award but keeps it greyed out in the list", functio
     expect(forge.english(forge.chat())).toContain("no award #99.")
 end)
 
-test("the export needs the website raid ID first", function()
+test("FR-RL-057 the export needs no website raid ID: without one it writes 0", function()
     forge.slash("/ledger export")
     expect("RaidLedgerExportPanel").toBeShown()
-    expect(forge.text("RaidLedgerExportText")).toBe("")
-    expect(forge.findText(forge.L("Enter the website's raid ID to build the export."))).toBeTruthy()
+    expect(db().raidID).toBeNil()
+    expect(forge.english(exportLines()[1])).toBe(string.format("RS2;LOOT;0;Tester;%d;%d", db().startedAt, time()))
+    expect(#exportLines()).toBe(3)
+    expect(RaidLedgerRaidID).toBeNil()   -- the input is gone
+    expect(forge.layoutIssues("RaidLedgerFrame")).toEqual({})
 end)
 
 test("FR-RL-057 the RS2 export lists every award oldest first, with deleted ones as tombstones", function()
@@ -116,6 +119,7 @@ test("a new raid empties the ledger and forgets the raid ID; award numbers keep 
     expect(#db().history).toBe(0)
     expect(db().raidID).toBeNil()
     expect(forge.text("RaidLedgerExportText")).toBe("")
+    expect(forge.findText(forge.L("No awards to export yet."))).toBeTruthy()
     forge.clickText(forge.L("BACK"))
     expect("RaidLedgerExportPanel").toBeHidden()
     forge.party({ "Alice", "Bob" })
