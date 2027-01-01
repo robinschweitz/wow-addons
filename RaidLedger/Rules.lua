@@ -172,6 +172,8 @@ local function setTime()
     return at <= time() + MAX_AHEAD and at or 0
 end
 
+rules.setAt = setTime
+
 local function content()
     local data = db()
     local shard = data.items[SHARD] and data.items[SHARD].name

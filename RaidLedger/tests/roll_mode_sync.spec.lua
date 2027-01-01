@@ -8,7 +8,7 @@ end)
 
 local function db() return forge.saved("RaidLedgerDB") end
 
-local SESSION = "Alice-1281052000"
+local SESSION = "Alice-1281059000"
 
 test("FR-RL-073 a shared focus award stays a focus award", function()
     forge.raid({ "Alice", "Bob" })

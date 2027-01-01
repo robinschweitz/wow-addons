@@ -33,20 +33,26 @@ end
 -- Award list
 ---------------------------------------------------------------------------
 local list = ns.pane(panel, 0, 0, LEFT_WIDTH, nil, "RaidLedgerHistoryPane")
-local exportButton = ns.flatButton(list, L["EXPORT"], 70, "RaidLedgerExport")
+local exportButton = ns.flatButton(list, L["EXPORT"], 58, "RaidLedgerExport")
 exportButton:SetHeight(18)
 exportButton:SetPoint("TOPRIGHT", list, "TOPRIGHT", -8, -6)
-local newRaidButton = ns.flatButton(list, L["NEW RAID"], 86)
+local newRaidButton = ns.flatButton(list, L["NEW RAID"], 78)
 newRaidButton:SetHeight(18)
-newRaidButton:SetPoint("RIGHT", exportButton, "LEFT", -6, 0)
+newRaidButton:SetPoint("RIGHT", exportButton, "LEFT", -4, 0)
 -- While a saved raid is shown (HISTORY, FR-RL-024), this button leads back.
 local currentButton = ns.flatButton(list, L["CURRENT RAID"], 104, "RaidLedgerShowCurrent")
 currentButton:SetHeight(18)
 currentButton:SetPoint("RIGHT", exportButton, "LEFT", -6, 0)
 currentButton:Hide()
 -- Grouping by boss (FR-RL-042): off by default, so the list reads as before.
-local bossButton = ns.flatButton(list, L["BOSS"], 48, "RaidLedgerGroupByBoss")
+local bossButton = ns.flatButton(list, L["BOSS"], 42, "RaidLedgerGroupByBoss")
 bossButton:SetHeight(18)
+-- SYNC (FR-RL-089): asks the group for every award of this raid again.
+local syncButton = ns.flatButton(list, L["SYNC"], 42, "RaidLedgerSyncAwards")
+syncButton:SetHeight(18)
+syncButton:SetPoint("RIGHT", bossButton, "LEFT", -4, 0)
+syncButton:SetScript("OnClick", function() core.sync() end)
+ns.tip(syncButton, L["Ask the group for all awards of this raid again (after a logout or a lost connection)"])
 local emptyText = ns.label(list, "GameFontNormalSmall", 11, {0.42, 0.61, 0.70})
 emptyText:SetPoint("CENTER", list, "CENTER", 0, 10)
 emptyText:SetText(L["No awards recorded in this ledger."])
@@ -310,9 +316,10 @@ local function drawList()
     local past = raid ~= core.current()
     if past then heading = string.format(L["RAID %s (%d)"], core.raidLabel(raid, true), total) end
     list.heading:SetText(heading)
-    if past then newRaidButton:Hide() currentButton:Show() else currentButton:Hide() newRaidButton:Show() end
+    if past then newRaidButton:Hide() syncButton:Hide() currentButton:Show()
+    else currentButton:Hide() newRaidButton:Show() syncButton:Show() end
     bossButton:ClearAllPoints()
-    bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -6, 0)
+    bossButton:SetPoint("RIGHT", past and currentButton or newRaidButton, "LEFT", -4, 0)
     ns.setPrimary(bossButton, groupedByBoss())
     local selected = selectedRecord()
     local delivered = ns.deliveries and ns.deliveries(core.shownRaid()) or {}
@@ -672,6 +679,7 @@ events:SetScript("OnEvent", function()
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardPark", parkButton)
         ForgeTestBridge:RegisterFrame("RaidLedgerAwardTrade", tradeButton)                    -- FR-RL-066
         ForgeTestBridge:RegisterFrame("RaidLedgerGroupByBoss", bossButton)                    -- FR-RL-042
+        ForgeTestBridge:RegisterFrame("RaidLedgerSyncAwards", syncButton)                     -- FR-RL-089
         ForgeTestBridge:RegisterFrame("RaidLedgerBossMenu1", RaidLedgerBossMenu1)             -- FR-RL-063
         ForgeTestBridge:RegisterFrame("RaidLedgerHistory1Received", awardRows[1].received)    -- FR-RL-072
         ForgeTestBridge:RegisterFrame("RaidLedgerRemove", removeButton)

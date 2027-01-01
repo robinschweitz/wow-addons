@@ -925,3 +925,13 @@ L[" Only main-spec roll: %s keeps the points."] = " Einziger Main-Spec-Wurf: %s 
 -- Whether the winner has the item, in VERGABEN (FR-RL-072)
 L["%s has the item."] = "%s hat das Item."
 L["%s still holds it for %s."] = "%s hat es noch für %s."
+-- The group's raid (FR-RL-088) and SYNC (FR-RL-089)
+L["%m/%d"] = "%d.%m."
+L["Last raid is from %s. Start a new raid?"] = "Der letzte Raid ist vom %s Neuen Raid starten?"
+L["the lock of the raid of %s has expired: a new raid starts."] = "Die ID des Raids vom %s ist abgelaufen: ein neuer Raid beginnt."
+L["Checking which raid the group is on..."] = "Prüfe, welchen Raid die Gruppe hat ..."
+L["SYNC"] = "SYNC"
+L["Ask the group for all awards of this raid again (after a logout or a lost connection)"] =
+    "Die Gruppe noch einmal nach allen Vergaben dieses Raids fragen (nach einem Logout oder Verbindungsabbruch)"
+L["sync: no other editor's ledger answered."] = "Abgleich: kein Ledger eines anderen Bearbeiters hat geantwortet."
+L["sync done: %d awards new or changed, %d in this raid."] = "Abgleich fertig: %d Vergaben neu oder geändert, %d in diesem Raid."

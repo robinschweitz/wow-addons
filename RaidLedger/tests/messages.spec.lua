@@ -42,7 +42,7 @@ local function unchanged(...)
 end
 
 -- A raid key like the master looter's; an empty ledger follows the first raid it hears of.
-local SESSION = "Alice-1281052000"
+local SESSION = "Alice-1281059000"
 local function award(n, recipient)
     return "A;" .. SESSION .. ";Alice;" .. n .. ";1;1281052900;20513;;" .. recipient .. ";given;1;ms;50;1;100;" .. recipient .. ";1;;12:01"
 end

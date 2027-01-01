@@ -136,6 +136,7 @@ test("FR-RL-077 a raid with the ID of the player's lock is followed although its
     locks = { lock(7, 22222) }
     forge.fire("UPDATE_INSTANCE_INFO")
     local lead = "Bob-" .. (closedStart - 300)
+    forge.stub("GetLootMethod", function() return "master", nil, 2 end)   -- Bob: in one lock the master looter's raid wins (FR-RL-088)
     awardFrom(lead, "Bob", 2, 21281, "Bob", "7:22222")
     expect(db().session).toBe(lead)
     expect(db().instance).toBe("7:22222")
